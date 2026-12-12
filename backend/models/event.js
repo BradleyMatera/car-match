@@ -29,6 +29,8 @@ const EventSchema = new mongoose.Schema({
   createdByUsername: { type: String, required: true },
   rsvps: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // user ids (string/number)
   threadId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumThread' },
+  sourceKey: { type: String, index: true, sparse: true }, // dedupe key for discovered events
+  refreshedAt: Date, // last time an ingestion run saw this event
 }, { timestamps: true });
 
 module.exports = mongoose.models.Event || mongoose.model('Event', EventSchema);

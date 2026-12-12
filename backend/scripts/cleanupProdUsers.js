@@ -18,7 +18,7 @@ const bcrypt = require('bcrypt');
 const TARGETS = [
   'demo', 'jane', 'mike', 'tony', 'sarah',
   'derek', 'maria', 'kevin', 'ashley', 'jordan',
-  'attacker1', // account created during security testing
+  'attacker1', 'designtest1', 'designtest2', // accounts created during security/design testing
 ];
 
 async function main() {

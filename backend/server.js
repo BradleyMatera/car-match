@@ -8,7 +8,7 @@ const mongoose = require('mongoose');
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
-const { randomUUID } = require('crypto');
+const { randomUUID, createHash } = require('crypto');
 const { logger, securityEvent } = require('./logger');
 const { createRateLimits } = require('./middleware/rateLimits');
 const { ForumThread, ForumPost, ForumCategory, ForumReport } = require('./models/forum');
@@ -3743,7 +3743,7 @@ let discoveredRefreshJob = { running: false, startedAt: null, finishedAt: null, 
 // Runs the SerpAPI refresh end-to-end. Long-running (30+ upstream calls plus
 // per-event DB writes) — invoked in the background by the route below.
 async function runDiscoveredEventsRefresh(queries, requestId) {
-    const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent(q)}&location=United+States&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
+    const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent(q)}&gl=us&hl=en&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
 
     const fetchSerpApi = async (query) => {
       const url = searchUrl(query);
@@ -3806,29 +3806,13 @@ async function runDiscoveredEventsRefresh(queries, requestId) {
       results.push({ query, found: eventsResults.length });
     }
 
-    // Create REAL Event records from SerpAPI data.
-    // These are actual events that show up in the main events list, on the
-    // calendar, and support RSVP — not a separate "discovered" section.
-    // They are tagged with 'discovered' so we can identify and replace them
-    // on each refresh cycle.
+    // Incremental ingest: upsert each discovered event by a stable sourceKey
+    // (title+date+location), stamp refreshedAt, then prune only stale records
+    // — never wipe the feed on a bad upstream day.
     let createdCount = 0;
+    let updatedCount = 0;
+    let prunedCount = 0;
     if (mongoose.connection.readyState === 1 && EventModel) {
-      // Delete previously discovered events (tagged with 'discovered')
-      // and their associated forum threads/posts
-      const oldDiscovered = await EventModel.find({ tags: 'discovered' }).lean();
-      const oldThreadIds = oldDiscovered.filter(e => e.threadId).map(e => e.threadId);
-      if (oldThreadIds.length > 0) {
-        await ForumPost.deleteMany({ threadId: { $in: oldThreadIds } });
-        await ForumThread.deleteMany({ _id: { $in: oldThreadIds } });
-      }
-      await EventModel.deleteMany({ tags: 'discovered' });
-      // Also remove from in-memory cache
-      for (let i = events.length - 1; i >= 0; i--) {
-        if (Array.isArray(events[i].tags) && events[i].tags.includes('discovered')) {
-          events.splice(i, 1);
-        }
-      }
-
       // Find or create a system user to be the "creator" of discovered events
       let systemUser = await UserModel.findOne({ username: 'CarMatch_Discovered' }).lean();
       if (!systemUser) {
@@ -3851,22 +3835,44 @@ async function runDiscoveredEventsRefresh(queries, requestId) {
       }
       const systemUserId = systemUser._id;
 
-      // Create real Event records from SerpAPI data
+      const seenKeys = new Set();
+      const now = new Date();
       for (const doc of allDocs) {
         try {
-          const nextId = await computeNextEventId();
-          // Build a readable location string
+          const keyMaterial = [doc.title, doc.dateText, doc.location.name, doc.location.city, doc.location.state]
+            .join('|').toLowerCase().replace(/\s+/g, ' ').trim();
+          const sourceKey = createHash('sha1').update(keyMaterial).digest('hex');
+          if (seenKeys.has(sourceKey)) continue;
+          seenKeys.add(sourceKey);
+
           const locParts = [];
           if (doc.location.name) locParts.push(doc.location.name);
           if (doc.location.city) locParts.push(doc.location.city);
           if (doc.location.state) locParts.push(doc.location.state);
           const locationStr = locParts.join(', ') || 'See event link for details';
 
+          const existing = await EventModel.findOne({ sourceKey });
+          if (existing) {
+            // Still advertised upstream — refresh timestamp, image + description
+            await EventModel.updateOne({ _id: existing._id }, {
+              $set: {
+                refreshedAt: now,
+                image: doc.thumbnail || existing.image || '',
+                thumbnail: doc.thumbnail || existing.thumbnail || '',
+                date: doc.dateStart ? doc.dateStart.toISOString().split('T')[0] : existing.date,
+                location: locationStr,
+              },
+            });
+            updatedCount++;
+            continue;
+          }
+
           // Build description with link to original source
           let desc = doc.description || '';
           if (doc.dateText) desc = (desc ? desc + '\n\n' : '') + `📅 ${doc.dateText}`;
           if (doc.link) desc = (desc ? desc + '\n' : '') + `🔗 ${doc.link}`;
 
+          const nextId = await computeNextEventId();
           const eventDoc = await EventModel.create({
             id: nextId,
             name: doc.title,
@@ -3877,6 +3883,8 @@ async function runDiscoveredEventsRefresh(queries, requestId) {
             image: doc.thumbnail || '',
             thumbnail: doc.thumbnail || '',
             tags: ['discovered', doc.searchQuery.replace(/\s+/g, '-')],
+            sourceKey,
+            refreshedAt: now,
             createdByUserId: systemUserId,
             createdByUsername: 'CarMatch_Discovered',
             rsvps: [],
@@ -3892,7 +3900,6 @@ async function runDiscoveredEventsRefresh(queries, requestId) {
               authorUsername: 'CarMatch_Discovered',
             });
             await EventModel.updateOne({ _id: eventDoc._id }, { $set: { threadId: thread._id } });
-            // Introductory post with event details
             const introBody = `📅 ${doc.dateText || doc.dateStart?.toDateString() || 'Date TBD'}\n📍 ${locationStr}\n\n${doc.description || ''}${doc.link ? '\n\n🔗 More info: ' + doc.link : ''}`;
             await ForumPost.create({
               threadId: thread._id,
@@ -3904,40 +3911,80 @@ async function runDiscoveredEventsRefresh(queries, requestId) {
             logger.warn('Auto thread create failed for discovered event', { title: doc.title, error: te?.message });
           }
 
-          // Also add to in-memory cache
           events.push(normalizeEventRecord(eventDoc));
           createdCount++;
         } catch (e) {
           logger.warn('Failed to create discovered event', { title: doc.title, error: e?.message });
         }
       }
+
+      // Prune stale discovered events: not seen in this run AND last refreshed
+      // >7 days ago, OR already past-dated. Skipped entirely when the upstream
+      // yield is suspiciously low (<10 docs) — a bad SerpAPI day must not
+      // wipe the feed.
+      if (allDocs.length >= 10) {
+        const grace = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+        const today = new Date().toISOString().split('T')[0];
+        const stale = await EventModel.find({
+          tags: 'discovered',
+          $or: [
+            { sourceKey: { $nin: [...seenKeys] }, refreshedAt: { $lt: grace } },
+            { date: { $lt: today } },
+          ],
+        }).lean();
+        if (stale.length > 0) {
+          const staleIds = stale.map(e => e._id);
+          const staleThreadIds = stale.filter(e => e.threadId).map(e => e.threadId);
+          if (staleThreadIds.length > 0) {
+            await ForumPost.deleteMany({ threadId: { $in: staleThreadIds } });
+            await ForumThread.deleteMany({ _id: { $in: staleThreadIds } });
+          }
+          await EventModel.deleteMany({ _id: { $in: staleIds } });
+          const staleSet = new Set(staleIds.map(String));
+          for (let i = events.length - 1; i >= 0; i--) {
+            if (staleSet.has(String(events[i]._id))) events.splice(i, 1);
+          }
+          prunedCount = stale.length;
+        }
+      } else {
+        logger.warn('refresh-discovered: low upstream yield — keeping existing events', { count: allDocs.length });
+      }
     } else {
       logger.warn('refresh-discovered: MongoDB not connected, events not created', { count: allDocs.length });
     }
 
-    logger.info('Discovered events created as real events', { count: createdCount, total: allDocs.length, queries: queries.length, requestId });
+    logger.info('Discovered events refresh complete', { created: createdCount, updated: updatedCount, pruned: prunedCount, total: allDocs.length, queries: queries.length, requestId });
     return {
       message: 'Discovered events refreshed',
       count: createdCount,
+      updated: updatedCount,
+      pruned: prunedCount,
       total: allDocs.length,
       queries: queries.length,
       results,
     };
 }
 
-// Core queries run daily (5 searches = 150/month, within free tier).
-// Extended queries run weekly or on-demand to fill the calendar.
-const REFRESH_CORE_QUERIES = ['car show', 'cars and coffee', 'auto show', 'car meet', 'track day'];
+// Core queries run daily (within free tier). Google Events only returns
+// results for event-specific phrasings — generic "car show" returns nothing.
+// Verified working: "auto shows near me", "cars and coffee <metro>".
+const REFRESH_CORE_QUERIES = [
+  'auto shows near me',
+  'cars and coffee near me',
+  'car meet near me',
+  'cars and coffee Chicago',
+  'car meet Chicago',
+];
 const REFRESH_EXTENDED_QUERIES = [
-  'cruise night', 'car cruise', 'car rally', 'drag racing', 'drift event',
-  'car auction', 'swap meet', 'car corral', 'concours d elegance',
-  'hot rod show', 'classic car show', 'vintage car show', 'antique car show',
-  'car show Illinois', 'car show Chicago', 'car show Rockford IL',
-  'cars and coffee Chicago', 'car meet Wisconsin', 'car show Iowa',
-  'car show Indiana', 'car show Missouri', 'car show Minnesota',
-  'muscle car show', 'JDM car meet', 'truck show', 'motorcycle rally',
-  'electric vehicle show', 'import car show', 'lowrider show',
-  'car show near me',
+  'auto show Chicago', 'cars and coffee Milwaukee', 'car meet Milwaukee',
+  'cars and coffee Madison WI', 'car meet Indianapolis', 'auto show Indianapolis',
+  'cars and coffee Detroit', 'auto show Detroit', 'car meet St Louis',
+  'cars and coffee Minneapolis', 'car meet Minneapolis', 'auto show Minneapolis',
+  'cars and coffee Des Moines', 'car meet Kansas City', 'auto show St Louis',
+  'cars and coffee Rockford IL', 'car meet Wisconsin', 'auto show Milwaukee',
+  'swap meet Illinois', 'drag racing events Illinois', 'track days Midwest',
+  'classic car show Illinois', 'muscle car show Midwest', 'cars and coffee Peoria',
+  'car meet Springfield IL', 'cars and coffee Bloomington IL', 'auto show Quad Cities',
 ];
 
 // POST /events/refresh-discovered — auth required (admin JWT OR shared refresh secret).
