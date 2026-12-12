@@ -98,6 +98,17 @@ nav.disabled {
   pointer-events: none;
 }
 
+/* Join CTA in nav */
+nav a.nav-join-link {
+  background: var(--gradient-red);
+  color: #fff;
+  font-weight: 700;
+}
+nav a.nav-join-link:hover {
+  background: linear-gradient(135deg, #ff1a0f 0%, #e10600 100%);
+  color: #fff;
+}
+
 /* Logout button */
 .logout-button {
   background: transparent;

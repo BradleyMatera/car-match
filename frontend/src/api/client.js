@@ -19,7 +19,9 @@ const ok = async (resp) => {
       const e = await resp.json();
       if (e && e.message) msg = e.message;
     } catch {}
-    throw new Error(msg);
+    const err = new Error(msg);
+    err.status = resp.status;
+    throw err;
   }
   return resp;
 };
@@ -168,7 +170,7 @@ const api = {
   },
   getDiscoveredEvents: async (params = {}) => {
     const qs = new URLSearchParams(params).toString();
-    return ok(await fetch(`${API_BASE_URL}/events/discovered${qs ? '?' + qs : ''}`)).then(json);
+    return ok(await fetch(`${API_BASE_URL}/events${qs ? '?' + qs : ''}`)).then(json);
   },
 
   getEvent: async (eventId) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}`)).then(json)),

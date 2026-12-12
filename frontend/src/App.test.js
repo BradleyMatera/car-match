@@ -60,10 +60,21 @@ describe('App routing', () => {
     };
   });
 
-  test('renders login page when not authenticated', async () => {
+  test('guests can browse Discover with sign-in links in nav', async () => {
+    window.location.hash = '#/';
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole('heading', { name: /discover your next drive/i })).toBeInTheDocument());
+    expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^join$/i })).toBeInTheDocument();
+    window.location.hash = '';
+  });
+
+  test('login page renders at /login when not authenticated', async () => {
+    window.location.hash = '#/login';
     render(<App />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument());
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
+    window.location.hash = '';
   });
 
   test('renders signup page at /signup when not authenticated', async () => {

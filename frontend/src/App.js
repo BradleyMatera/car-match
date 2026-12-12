@@ -10,6 +10,7 @@ import Login from './components/Login';
 import VehicleLookup from './components/VehicleLookup';
 import BusinessDirectory from './components/BusinessDirectory';
 import Marketplace from './components/Marketplace';
+import MessagesPage from './components/MessagesPage';
 import Layout from './components/Layout';
 import AuthContext, { AuthProvider } from './context/AuthContext';
 import { trackPageView } from './utils/analytics';
@@ -33,7 +34,7 @@ function AppContent() {
     return <div className="app-loading">Loading application...</div>;
   }
 
-  const navLinks = isLoggedIn ? (
+  const publicLinks = (
     <>
       <li><Link to="/">Discover</Link></li>
       <li><Link to="/events">Events</Link></li>
@@ -41,36 +42,45 @@ function AppContent() {
       <li><Link to="/marketplace">Marketplace</Link></li>
       <li><Link to="/businesses">Shops</Link></li>
       <li><Link to="/vehicle-lookup">Garage Tools</Link></li>
+    </>
+  );
+
+  const navLinks = isLoggedIn ? (
+    <>
+      {publicLinks}
+      <li><Link to="/messages">Messages</Link></li>
       <li><Link to="/profile">Profile</Link></li>
       <li><button onClick={logout} className="logout-button">Logout</button></li>
     </>
-  ) : null;
+  ) : (
+    <>
+      {publicLinks}
+      <li><Link to="/login">Sign In</Link></li>
+      <li><Link to="/signup" className="nav-join-link">Join</Link></li>
+    </>
+  );
 
   return (
-    <div className={`App ${!isLoggedIn ? 'modal-active' : ''} ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
+    <div className={`App ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
       <header className="top-nav">
-        <div className="logo">CarMatch</div>
-        {isLoggedIn && (
-          <>
-            <nav className="nav-desktop">
-              <ul>
-                {navLinks}
-              </ul>
-            </nav>
-            <button
-              className="hamburger"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              aria-label="Toggle menu"
-              aria-expanded={mobileMenuOpen}
-            >
-              <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
-              <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
-              <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
-            </button>
-          </>
-        )}
+        <Link to="/" className="logo">CarMatch</Link>
+        <nav className="nav-desktop">
+          <ul>
+            {navLinks}
+          </ul>
+        </nav>
+        <button
+          className="hamburger"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Toggle menu"
+          aria-expanded={mobileMenuOpen}
+        >
+          <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
+          <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
+          <span className={`hamburger-line ${mobileMenuOpen ? 'open' : ''}`}></span>
+        </button>
       </header>
-      {isLoggedIn && mobileMenuOpen && (
+      {mobileMenuOpen && (
         <>
           <div className="mobile-nav-overlay" onClick={() => setMobileMenuOpen(false)} />
           <nav className="nav-mobile">
@@ -82,24 +92,17 @@ function AppContent() {
       )}
       <main>
         <Routes>
-          {!isLoggedIn ? (
-            <>
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<SignUp />} />
-              <Route path="*" element={<Navigate to="/login" />} />
-            </>
-          ) : (
-            <>
-              <Route path="/" element={<Layout><Home /></Layout>} />
-              <Route path="/events" element={<Layout><Events /></Layout>} />
-              <Route path="/forums" element={<Layout><Forums /></Layout>} />
-              <Route path="/vehicle-lookup" element={<Layout><VehicleLookup /></Layout>} />
-              <Route path="/businesses" element={<Layout><BusinessDirectory /></Layout>} />
-              <Route path="/marketplace" element={<Layout><Marketplace /></Layout>} />
-              <Route path="/profile" element={<Layout><Profile /></Layout>} />
-              <Route path="*" element={<Navigate to="/" />} />
-            </>
-          )}
+          <Route path="/" element={<Layout><Home /></Layout>} />
+          <Route path="/events" element={<Layout><Events /></Layout>} />
+          <Route path="/forums" element={<Layout><Forums /></Layout>} />
+          <Route path="/vehicle-lookup" element={<Layout><VehicleLookup /></Layout>} />
+          <Route path="/businesses" element={<Layout><BusinessDirectory /></Layout>} />
+          <Route path="/marketplace" element={<Layout><Marketplace /></Layout>} />
+          <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login />} />
+          <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUp />} />
+          <Route path="/messages" element={isLoggedIn ? <Layout><MessagesPage /></Layout> : <Navigate to="/login" />} />
+          <Route path="/profile" element={isLoggedIn ? <Layout><Profile /></Layout> : <Navigate to="/login" />} />
+          <Route path="*" element={<Navigate to="/" />} />
         </Routes>
       </main>
     </div>

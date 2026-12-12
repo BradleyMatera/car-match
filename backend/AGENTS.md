@@ -6,7 +6,7 @@ Node 18 + Express 5 API. See root `AGENTS.md` for the big picture.
 
 ```bash
 npm i
-node server.js                 # http://localhost:3001, in-memory stores
+NODE_ENV=development JWT_SECRET=dev node server.js   # http://localhost:3001, in-memory stores
 # With persistence:
 MONGODB_URI='mongodb+srv://...' JWT_SECRET=dev node server.js
 # Local HTTPS:

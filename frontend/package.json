@@ -11,7 +11,7 @@
     "react": "19.1.0",
     "react-calendar": "^5.1.0",
     "react-dom": "19.1.0",
-    "react-router-dom": "^6.28.0",
+    "react-router-dom": "^7.18.7",
     "react-scripts": "^5.0.1",
     "react-slick": "^0.30.3",
     "slick-carousel": "^1.8.1",
@@ -35,6 +35,14 @@
     "core-js-pure": "^3.38.1",
     "webpack-dev-server": "^4.15.2",
     "html-webpack-plugin": "^5.6.4"
+  },
+  "jest": {
+    "moduleNameMapper": {
+      "^react-native$": "react-native-web",
+      "^.+\\.module\\.(css|sass|scss)$": "identity-obj-proxy",
+      "^react-router/dom$": "<rootDir>/node_modules/react-router/dist/development/dom-export.js",
+      "^react-router$": "<rootDir>/node_modules/react-router/dist/development/index.js"
+    }
   },
   "eslintConfig": {
     "extends": [
@@ -61,6 +69,6 @@
     ]
   },
   "engines": {
-    "node": ">=18 <22"
+    "node": ">=20"
   }
 }

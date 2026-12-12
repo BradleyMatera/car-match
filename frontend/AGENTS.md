@@ -23,8 +23,8 @@ npm test                       # CRA test runner
 ## Routing
 
 `HashRouter` (so GitHub Pages works without server rewrites). Routes in `App.js`:
-- Logged out: `/login`, `/signup`, everything else redirects to `/login`.
-- Logged in: `/` (Discover/Home), `/events`, `/forums`, `/profile`, `/layout-example`.
+- Guests (logged out) can browse `/` (Discover), `/events`, `/forums`, `/marketplace`, `/businesses`, `/login`, `/signup`. Components gate authed actions individually; protected-only pages (`/profile`, `/messages`, `/settings`, `/layout-example`) redirect to `/login`.
+- Logged in: all of the above plus `/profile`, `/messages`, `/settings`, `/layout-example`.
 
 ## API base URL resolution (`src/api/client.js`)
 

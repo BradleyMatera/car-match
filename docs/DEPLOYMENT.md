@@ -50,8 +50,9 @@ Deploy (build + push + run):
    LOG_DIR: /tmp/logs
    ALLOWED_ORIGINS: "https://bradleymatera.github.io,http://localhost:3000,https://localhost:3000"
    JWT_SECRET: "<strong random secret>"
+   MONGODB_URI: "mongodb+srv://USER:ENCODED_PASS@cluster/car-match?retryWrites=true&w=majority"
    ```
-   (Optional) `MONGODB_URI: "mongodb+srv://USER:ENCODED_PASS@cluster/car-match?retryWrites=true&w=majority"` to enable persistence. Without it the backend runs on in-memory stores.
+   `MONGODB_URI` is **required** in production — the server refuses to boot without it. `ALLOW_EPHEMERAL_MODE=true` is the explicit opt-out for throwaway demo deploys only; it makes the backend lose all data on every restart, so never set it for the real service.
 5) Deploy:
    ```
    gcloud run deploy car-match-backend \
@@ -77,7 +78,7 @@ Free-tier limits to watch (Cloud Run):
 - `--max-instances 3` caps runaway scale. Stay within these and the card on file is not charged.
 
 Local Development
-- Backend: `cd backend && npm i && node server.js`
+- Backend: `cd backend && npm i && NODE_ENV=development JWT_SECRET=dev node server.js` (in-memory stores; demo accounts `demo`/`jane`/`mike` with `password123` are seeded in dev only — production never seeds them. `SEED_DEMO_DATA=true` forces seeding on, which must never be set in production.)
 - Frontend: `cd frontend && npm i && npm start`
 - By default, frontend uses `http://localhost:3001` as API. You can override with `.env` in `frontend`:
   - `REACT_APP_API_BASE_URL=http://localhost:3001`
@@ -85,7 +86,7 @@ Local Development
 
 Notes
 - CORS is restricted via `ALLOWED_ORIGINS`. For local dev, localhost is allowed outside production.
-- The backend is in-memory by default; set `MONGODB_URI` for durability. In-memory data resets when the Cloud Run instance is replaced (deploys, or rare scale-down past the keep-warm window).
+- The backend is in-memory by default outside production; set `MONGODB_URI` for durability. In-memory data resets when the instance is replaced. In production (`NODE_ENV=production`), writes return `503 Storage temporarily unavailable` if MongoDB is disconnected, rather than silently falling back to ephemeral memory.
 - Health endpoint: `GET /health` returns `{ status: "ok", db: { connected: true|false } }`. (`/healthz` also exists but is intercepted by Cloud Run's GFE — use `/health` for monitoring.)
 - The frontend bakes `REACT_APP_API_BASE_URL` at build time. Changing the backend URL requires a new Pages build (push to `main` or manual workflow run).
 - Mixed content: GitHub Pages is HTTPS, so the backend must be HTTPS. Cloud Run provides HTTPS automatically — never point the frontend at an HTTP backend URL.

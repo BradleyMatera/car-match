@@ -34,15 +34,20 @@ const geocodeLocation = async (city, state) => {
   return null;
 };
 const app = express();
-app.set('trust proxy', true);
+// Cloud Run sits behind exactly one Google Front End proxy. Trusting all
+// proxies lets clients spoof X-Forwarded-For and bypass IP rate limiting.
+app.set('trust proxy', 1);
 app.disable('x-powered-by');
 const port = process.env.PORT ? parseInt(process.env.PORT, 10) : 3001;
+const isProduction = process.env.NODE_ENV === 'production';
+const ephemeralAllowed = !isProduction || process.env.ALLOW_EPHEMERAL_MODE === 'true';
 const devHttpsEnabled = /^true|1|yes$/i.test(String(process.env.DEV_HTTPS || '')) && process.env.NODE_ENV !== 'production';
 const parsedDevHttpsPort = parseInt(process.env.DEV_HTTPS_PORT, 10);
 const devHttpsPort = Number.isFinite(parsedDevHttpsPort) ? parsedDevHttpsPort : 3443;
 const devHttpsCertPath = process.env.DEV_HTTPS_CERT || process.env.SSL_CRT_FILE;
 const devHttpsKeyPath = process.env.DEV_HTTPS_KEY || process.env.SSL_KEY_FILE;
-const disableRateLimiting = /^true|1|yes$/i.test(String(process.env.DISABLE_RATE_LIMIT || ''));
+// Rate limiting is a critical protection — it cannot be disabled in production.
+const disableRateLimiting = /^true|1|yes$/i.test(String(process.env.DISABLE_RATE_LIMIT || '')) && !isProduction;
 
 const { generalLimiter, authLimiter, createSensitiveLimiter } = createRateLimits();
 const noopMiddleware = (_req, _res, next) => next();
@@ -190,7 +195,7 @@ app.use(
     },
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '4mb' }));
 app.use(generalLimiterMiddleware);
 
 // In-memory store for users
@@ -277,7 +282,10 @@ const CITY_GEO = {
   'Minneapolis': { lat: 44.9778, lon: -93.2650 },
 };
 
-// Seed demo users with rich, realistic data so the app "feels real"
+// Seed demo users with rich, realistic data so the app "feels real".
+// Demo accounts — including the 'demo' admin — must NEVER exist in production.
+// They only seed when not in production, or when SEED_DEMO_DATA=true is set
+// explicitly for a throwaway demo environment.
 const seedDemoData = () => {
   if (users.length > 0) return; // already seeded
   try {
@@ -524,7 +532,10 @@ const seedDemoData = () => {
     logger.error('Seed demo data failed', { error: e });
   }
 };
-seedDemoData();
+const demoDataSeeded = process.env.SEED_DEMO_DATA === 'true' || !isProduction;
+if (demoDataSeeded) {
+  seedDemoData();
+}
 
 const syncInMemoryUsersWithDatabase = async () => {
   if (mongoose.connection.readyState !== 1 || !UserModel) return;
@@ -613,6 +624,22 @@ const syncInMemoryUsersWithDatabase = async () => {
 
 // MongoDB connection (optional but recommended for persistence)
 const MONGODB_URI = process.env.MONGODB_URI;
+// Production requires durable storage. Without it, accounts, messages, events
+// and listings silently vanish on every instance restart or scale event.
+// ALLOW_EPHEMERAL_MODE=true is the explicit opt-out for throwaway demos.
+if (isProduction && !MONGODB_URI && !ephemeralAllowed) {
+  logger.fatal('MONGODB_URI is required in production. Set ALLOW_EPHEMERAL_MODE=true only for throwaway demo deploys.');
+  process.exit(1);
+}
+// Gate for state-changing routes: in production, writes must hit MongoDB.
+// In dev (or explicit ephemeral mode) the in-memory stores remain usable.
+const writesAllowed = () => mongoose.connection.readyState === 1 || ephemeralAllowed;
+const requireWritableStore = (_req, res, next) => {
+  if (!writesAllowed()) {
+    return res.status(503).json({ message: 'Storage temporarily unavailable. Please try again later.' });
+  }
+  next();
+};
 if (MONGODB_URI) {
   mongoose
     .connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
@@ -877,7 +904,7 @@ app.get('/forums/categories/:categoryId/threads', async (req, res) => {
   try {
     if (mongoose.connection.readyState === 1) {
       const filter = { categoryId };
-      if (search) filter.title = { $regex: String(search), $options: 'i' };
+      if (search) filter.title = { $regex: escapeRegExp(String(search)).slice(0, 100), $options: 'i' };
       // Include auto-created event threads in this category (event sync above ensures presence)
       const total = await ForumThread.countDocuments(filter);
       const items = await ForumThread.find(filter)
@@ -895,7 +922,7 @@ app.get('/forums/categories/:categoryId/threads', async (req, res) => {
   }
 });
 
-app.post('/forums/threads', forumWriteLimiter, authenticateToken, async (req, res) => {
+app.post('/forums/threads', forumWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   const { categoryId, title } = req.body;
   if (!categoryId || !title) return res.status(400).json({ message: 'categoryId and title required' });
   const cat = forumCategories.find(c => c.id === categoryId);
@@ -933,7 +960,7 @@ app.get('/forums/threads/:threadId', async (req, res) => {
   }
 });
 
-app.post('/forums/threads/:threadId/posts', forumWriteLimiter, authenticateToken, async (req, res) => {
+app.post('/forums/threads/:threadId/posts', forumWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   const { threadId } = req.params;
   const { body } = req.body;
   if (!body) return res.status(400).json({ message: 'body required' });
@@ -955,7 +982,7 @@ app.post('/forums/threads/:threadId/posts', forumWriteLimiter, authenticateToken
   }
 });
 
-app.patch('/forums/threads/:threadId/pin', forumModerationLimiter, authenticateToken, async (req, res) => {
+app.patch('/forums/threads/:threadId/pin', forumModerationLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   const { threadId } = req.params;
   const { pinned } = req.body;
   try {
@@ -990,7 +1017,7 @@ app.patch('/forums/threads/:threadId/pin', forumModerationLimiter, authenticateT
   }
 });
 
-app.patch('/forums/threads/:threadId/lock', forumModerationLimiter, authenticateToken, async (req, res) => {
+app.patch('/forums/threads/:threadId/lock', forumModerationLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   const { threadId } = req.params;
   const { locked } = req.body;
   try {
@@ -1024,7 +1051,7 @@ app.patch('/forums/threads/:threadId/lock', forumModerationLimiter, authenticate
   }
 });
 
-app.delete('/forums/threads/:threadId', forumModerationLimiter, authenticateToken, async (req, res) => {
+app.delete('/forums/threads/:threadId', forumModerationLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   const { threadId } = req.params;
   try {
     if (mongoose.connection.readyState === 1) {
@@ -1056,7 +1083,7 @@ app.delete('/forums/threads/:threadId', forumModerationLimiter, authenticateToke
   }
 });
 
-app.post('/forums/posts/:postId/report', forumWriteLimiter, authenticateToken, async (req, res) => {
+app.post('/forums/posts/:postId/report', forumWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   // Store the report when DB is available; otherwise reject.
   const { postId } = req.params;
   const { reason } = req.body || {};
@@ -1085,8 +1112,43 @@ app.post('/forums/posts/:postId/report', forumWriteLimiter, authenticateToken, a
   }
 });
 
+const REGISTRATION_RULES = {
+  username: { min: 3, max: 254 },
+  password: { min: 8, max: 128 },
+  name: { max: 100 },
+  displayTag: { pattern: /^[a-zA-Z0-9_]{3,15}$/ },
+  email: { pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+  state: { pattern: /^[A-Z]{2}$/ },
+  gender: { allowed: ['male', 'female', 'other', 'prefer_not_to_say'] },
+};
+
+const validateRegistration = ({ username, password, name, displayTag, gender, city, state, email }) => {
+  if (!username || !password || !name || !displayTag || !gender || !city || !state) {
+    return 'Username, password, name, displayTag, gender, city, and state are required';
+  }
+  const u = String(username);
+  if (u.length < REGISTRATION_RULES.username.min || u.length > REGISTRATION_RULES.username.max) {
+    return 'Username must be between 3 and 254 characters';
+  }
+  if (u.includes('@') && !REGISTRATION_RULES.email.pattern.test(u)) {
+    return 'Invalid email address';
+  }
+  const pw = String(password);
+  if (pw.length < REGISTRATION_RULES.password.min || pw.length > REGISTRATION_RULES.password.max) {
+    return 'Password must be between 8 and 128 characters';
+  }
+  if (String(name).length > REGISTRATION_RULES.name.max) return 'Name is too long';
+  if (!REGISTRATION_RULES.displayTag.pattern.test(String(displayTag))) {
+    return 'Display tag must be 3-15 characters: letters, numbers, and underscores only';
+  }
+  if (!REGISTRATION_RULES.gender.allowed.includes(String(gender))) return 'Invalid gender option';
+  if (!REGISTRATION_RULES.state.pattern.test(String(state).toUpperCase())) return 'State must be a 2-letter abbreviation';
+  if (email && !REGISTRATION_RULES.email.pattern.test(String(email))) return 'Invalid email address';
+  return null;
+};
+
 // User registration endpoint
-app.post('/register', authLimiterMiddleware, async (req, res) => {
+app.post('/register', authLimiterMiddleware, requireWritableStore, async (req, res) => {
   try {
     const { 
       username, 
@@ -1102,12 +1164,13 @@ app.post('/register', authLimiterMiddleware, async (req, res) => {
       profileImage,
     } = req.body;
 
-    if (!username || !password || !name || !displayTag || !gender || !city || !state) {
-      return res.status(400).json({ message: 'Username, password, name, displayTag, gender, city, and state are required' });
+    const validationError = validateRegistration({ username, password, name, displayTag, gender, city, state, email: rawEmail });
+    if (validationError) {
+      return res.status(400).json({ message: validationError });
     }
 
     // Check if user already exists (in-memory)
-    let existingUser = users.find(user => user.username === username);
+    let existingUser = users.find(user => user.username === username || (rawEmail && user.email === rawEmail));
     // Also check Mongo if available
     if (!existingUser && mongoose.connection.readyState === 1 && UserModel) {
       const email = rawEmail || (username.includes('@') ? username : undefined);
@@ -1208,7 +1271,7 @@ app.post('/login', authLimiterMiddleware, async (req, res) => {
         const ok = await bcrypt.compare(password, dbUser.password);
         if (!ok) {
           securityEvent('Login failed (password mismatch)', { username: loginId, requestId: req.requestId, ip: req.ip });
-          return res.status(401).json({ message: 'Invalid credentials (password mismatch)' });
+          return res.status(401).json({ message: 'Invalid username or password' });
         }
         authenticatedUser = {
           id: dbUser._id.toString(),
@@ -1271,15 +1334,15 @@ app.post('/login', authLimiterMiddleware, async (req, res) => {
     }
 
     if (!authenticatedUser) {
-      const cachedUser = users.find(u => u.username === loginId);
+      const cachedUser = users.find(u => u.username === loginId || u.email === loginId);
       if (!cachedUser) {
         securityEvent('Login failed (user not found)', { username: loginId, requestId: req.requestId, ip: req.ip });
-        return res.status(401).json({ message: 'Invalid credentials (user not found)' });
+        return res.status(401).json({ message: 'Invalid username or password' });
       }
       const isMatch = await bcrypt.compare(password, cachedUser.password);
       if (!isMatch) {
         securityEvent('Login failed (password mismatch)', { username: cachedUser.username, requestId: req.requestId, ip: req.ip });
-        return res.status(401).json({ message: 'Invalid credentials (password mismatch)' });
+        return res.status(401).json({ message: 'Invalid username or password' });
       }
       const canonicalId = mongoose.Types.ObjectId.isValid(cachedUser.id) ? cachedUser.id : String(cachedUser.id);
       cachedUser.id = canonicalId;
@@ -1361,10 +1424,13 @@ async function authenticateToken(req, res, next) {
       securityEvent('Token version mismatch', { requestId: req.requestId, tokenVersion: decodedPayload.tokenVersion, expected: TOKEN_VERSION, ip: req.ip });
       return res.status(401).json({ message: 'Token version expired. Please re-login.' });
     }
-    // Find the full user object to get the most up-to-date status, including developerOverride
+    // Resolve the authoritative user record. When MongoDB is connected it is
+    // checked FIRST — the in-memory array is only a cache and can hold stale
+    // privilege flags (role, developerOverride, premiumStatus) after an admin
+    // action or a restart; in-memory is the source of truth in dev/demo mode.
     const payloadUserId = decodedPayload.userId ? String(decodedPayload.userId) : null;
-    let fullUser = users.find(u => String(u.id) === payloadUserId || u.username === decodedPayload.username);
-    if (!fullUser && mongoose.connection.readyState === 1 && UserModel) {
+    let fullUser = null;
+    if (mongoose.connection.readyState === 1 && UserModel) {
       const orClauses = [];
       if (payloadUserId && mongoose.Types.ObjectId.isValid(payloadUserId)) {
         orClauses.push({ _id: new mongoose.Types.ObjectId(payloadUserId) });
@@ -1411,6 +1477,10 @@ async function authenticateToken(req, res, next) {
         if (idx > -1) users[idx] = cachePayload; else users.push(cachePayload);
       }
     }
+    // Fall back to the in-memory store only when the DB didn't produce a user.
+    if (!fullUser && ephemeralAllowed) {
+      fullUser = users.find(u => String(u.id) === payloadUserId || u.username === decodedPayload.username);
+    }
     if (!fullUser) {
       securityEvent('Authenticated user not found', { requestId: req.requestId, userId: decodedPayload.userId, username: decodedPayload.username });
       return res.sendStatus(401);
@@ -1426,7 +1496,7 @@ async function authenticateToken(req, res, next) {
 }
 
 // Endpoint to simulate upgrading a user to premium
-app.put('/users/:userId/upgrade-to-premium', authenticateToken, async (req, res) => {
+app.put('/users/:userId/upgrade-to-premium', authenticateToken, requireWritableStore, async (req, res) => {
   // In a real app, only an admin or a payment success callback would hit this.
   // For simulation, any authenticated user can call this on THEMSELVES if they are an admin, or if it's for dev testing.
   // For simplicity here, we'll allow an admin (or dev override user) to upgrade anyone.
@@ -1435,9 +1505,11 @@ app.put('/users/:userId/upgrade-to-premium', authenticateToken, async (req, res)
   const targetUserId = String(req.params.userId);
   const actingUser = req.user; // User performing the action
 
-  // Basic check: allow self-upgrade or admin/dev override to upgrade others
-  if (String(actingUser.id || actingUser.userId) !== targetUserId && !(actingUser.premiumStatus || actingUser.developerOverride)) {
-      return res.status(403).json({ message: "Forbidden: You can only upgrade yourself or an admin/dev can upgrade others." });
+  // Self-upgrade is allowed (premium is a simulated tier — no payments yet).
+  // Upgrading OTHER users is admin-only; premium status alone grants nothing.
+  const actingIsAdmin = actingUser.role === 'admin' || actingUser.developerOverride;
+  if (String(actingUser.id || actingUser.userId) !== targetUserId && !actingIsAdmin) {
+      return res.status(403).json({ message: "Forbidden: You can only upgrade yourself." });
   }
 
   const userToUpgrade = users.find(u => String(u.id) === targetUserId);
@@ -1464,14 +1536,20 @@ app.put('/users/:userId/upgrade-to-premium', authenticateToken, async (req, res)
 });
 
 // Endpoint to toggle developer override for a user
-app.put('/users/:userId/toggle-dev-override', authenticateToken, async (req, res) => {
+app.put('/users/:userId/toggle-dev-override', authenticateToken, requireWritableStore, async (req, res) => {
   // Similar authorization logic as above, typically admin-only
   const targetUserId = String(req.params.userId);
   const actingUser = req.user;
 
-  // Only admin or existing dev-override users can toggle dev override (premium users cannot)
-  if (String(actingUser.id || actingUser.userId) !== targetUserId && !(actingUser.developerOverride || actingUser.role === 'admin')) { // Simplistic admin check
-      return res.status(403).json({ message: "Forbidden: Only admins/devs can toggle override for others." });
+  // developerOverride grants admin-equivalent powers across the API, so it may
+  // only ever be granted by an existing admin — never self-granted.
+  if (!(actingUser.developerOverride || actingUser.role === 'admin')) {
+      return res.status(403).json({ message: "Forbidden: Admin or developer access required." });
+  }
+  // Prevent privilege escalation chains: an admin may not toggle their own
+  // override flag (it is either already set, or removing it is meaningless).
+  if (String(actingUser.id || actingUser.userId) === targetUserId) {
+      return res.status(400).json({ message: "Cannot modify your own developer override." });
   }
 
   const userToToggle = users.find(u => String(u.id) === targetUserId);
@@ -1500,7 +1578,7 @@ app.put('/users/:userId/toggle-dev-override', authenticateToken, async (req, res
 });
 
 // Assign role (admin/moderator) endpoint
-app.put('/admin/users/:userId/role', authenticateToken, async (req, res) => {
+app.put('/admin/users/:userId/role', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     if (!(req.user.developerOverride || req.user.role === 'admin')) {
       return res.status(403).json({ message: 'Forbidden: Admin or developer access required.' });
@@ -1567,7 +1645,7 @@ app.get('/users/me', authenticateToken, async (req, res) => {
 });
 
 // Update user profile/settings
-app.patch('/users/:userId', authenticateToken, async (req, res) => {
+app.patch('/users/:userId', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const userId = String(req.params.userId);
     const acting = String(req.user.id || req.user.userId);
@@ -1612,7 +1690,7 @@ app.patch('/users/:userId', authenticateToken, async (req, res) => {
 });
 
 // Delete account (danger zone)
-app.delete('/users/:userId', authenticateToken, async (req, res) => {
+app.delete('/users/:userId', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const userId = String(req.params.userId);
     const acting = String(req.user.id || req.user.userId);
@@ -1631,7 +1709,7 @@ app.delete('/users/:userId', authenticateToken, async (req, res) => {
 });
 
 // Message sending endpoint
-app.post('/messages', messageWriteLimiter, authenticateToken, async (req, res) => {
+app.post('/messages', messageWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { recipientUsername, text } = req.body;
     // req.user.username is the sender's username from the JWT
@@ -1804,7 +1882,7 @@ async function findEventByParam(eventIdParam) {
     if (doc) return { ev: doc, source: 'db' };
   }
   // Fallback to in-memory
-  if (!Number.isNaN(n)) {
+  if (!Number.isNaN(n) && ephemeralAllowed) {
     const evMem = events.find(e => e.id === n);
     if (evMem) return { ev: evMem, source: 'mem' };
   }
@@ -1847,7 +1925,7 @@ function normalizeEventRecord(raw) {
 }
 
 // Mark a message as read or unread
-app.patch('/messages/:messageId/read', authenticateToken, async (req, res) => {
+app.patch('/messages/:messageId/read', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const messageId = req.params.messageId;
     const readStatus = Boolean(req.body.read);
@@ -2074,7 +2152,7 @@ app.get('/messages/inbox', authenticateToken, async (req, res) => {
 });
 
 // Event creation endpoint
-app.post('/events', eventWriteLimiter, authenticateToken, async (req, res) => {
+app.post('/events', eventWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { name, description, date, location, image, thumbnail, schedule = [], tags = [] } = req.body;
     const creatorRawId = req.user.id || req.user.userId;
@@ -2150,7 +2228,7 @@ app.post('/events', eventWriteLimiter, authenticateToken, async (req, res) => {
 });
 
 // RSVP to an event endpoint
-app.post('/events/:eventId/rsvp', rsvpLimiter, authenticateToken, async (req, res) => {
+app.post('/events/:eventId/rsvp', rsvpLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const rsvpUserId = String(req.user.id || req.user.userId);
@@ -2198,7 +2276,7 @@ app.post('/events/:eventId/rsvp', rsvpLimiter, authenticateToken, async (req, re
 });
 
 // Cancel RSVP (toggle off)
-app.delete('/events/:eventId/rsvp', authenticateToken, async (req, res) => {
+app.delete('/events/:eventId/rsvp', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const rsvpUserId = String(req.user.id || req.user.userId);
@@ -2263,7 +2341,7 @@ app.get('/events/:eventId', async (req, res) => {
 });
 
 // Ensure an event has a linked forum thread; create if missing, return normalized event
-app.post('/events/:eventId/ensure-thread', eventWriteLimiter, async (req, res) => {
+app.post('/events/:eventId/ensure-thread', eventWriteLimiter, requireWritableStore, async (req, res) => {
   try {
     if (mongoose.connection.readyState !== 1 || !EventModel) return res.status(503).json({ message: 'Database not available' });
     const { ev, source } = await findEventByParam(req.params.eventId);
@@ -2314,7 +2392,7 @@ app.get('/my-rsvps', authenticateToken, async (req, res) => {
 });
 
 // Event comments
-app.post('/events/:eventId/comments', eventWriteLimiter, authenticateToken, async (req, res) => {
+app.post('/events/:eventId/comments', eventWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const { text } = req.body;
@@ -2350,7 +2428,7 @@ app.post('/events/:eventId/comments', eventWriteLimiter, authenticateToken, asyn
   }
 });
 
-app.put('/events/:eventId/comments/:commentId', authenticateToken, async (req, res) => {
+app.put('/events/:eventId/comments/:commentId', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const commentId = parseInt(req.params.commentId, 10);
@@ -2387,7 +2465,7 @@ app.put('/events/:eventId/comments/:commentId', authenticateToken, async (req, r
   }
 });
 
-app.delete('/events/:eventId/comments/:commentId', authenticateToken, async (req, res) => {
+app.delete('/events/:eventId/comments/:commentId', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const commentId = parseInt(req.params.commentId, 10);
@@ -2423,7 +2501,7 @@ app.delete('/events/:eventId/comments/:commentId', authenticateToken, async (req
   }
 });
 
-app.delete('/events/:eventId', authenticateToken, async (req, res) => {
+app.delete('/events/:eventId', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const { ev, source } = await findEventByParam(eventIdParam);
@@ -2458,7 +2536,7 @@ app.delete('/events/:eventId', authenticateToken, async (req, res) => {
   }
 });
 
-app.put('/events/:eventId', authenticateToken, async (req, res) => {
+app.put('/events/:eventId', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const eventIdParam = req.params.eventId;
     const { ev, source } = await findEventByParam(eventIdParam);
@@ -2770,7 +2848,7 @@ const normalizeListing = (raw) => {
 // --- Business Routes ---
 
 // POST /businesses - create a business listing (auth required)
-app.post('/businesses', authenticateToken, async (req, res) => {
+app.post('/businesses', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const {
       businessName, category, description, services = [], address, city, state,
@@ -2924,7 +3002,7 @@ app.get('/businesses/:id', async (req, res) => {
 });
 
 // PATCH /businesses/:id - update a business (owner or admin only)
-app.patch('/businesses/:id', authenticateToken, async (req, res) => {
+app.patch('/businesses/:id', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = String(req.user.id || req.user.userId);
@@ -2974,7 +3052,7 @@ app.patch('/businesses/:id', authenticateToken, async (req, res) => {
 });
 
 // DELETE /businesses/:id - delete a business (owner or admin only)
-app.delete('/businesses/:id', authenticateToken, async (req, res) => {
+app.delete('/businesses/:id', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = String(req.user.id || req.user.userId);
@@ -3011,7 +3089,7 @@ app.delete('/businesses/:id', authenticateToken, async (req, res) => {
 });
 
 // POST /businesses/:id/reviews - add a review (auth required)
-app.post('/businesses/:id/reviews', authenticateToken, async (req, res) => {
+app.post('/businesses/:id/reviews', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { id } = req.params;
     const { rating, text } = req.body;
@@ -3268,7 +3346,7 @@ app.post('/businesses/refresh-discovered', async (req, res) => {
 // --- Marketplace Routes ---
 
 // POST /marketplace - create a listing (auth required)
-app.post('/marketplace', authenticateToken, async (req, res) => {
+app.post('/marketplace', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const {
       sellerType = 'individual', title, description, category, price, condition,
@@ -3402,7 +3480,7 @@ app.get('/marketplace/:id', async (req, res) => {
 });
 
 // PATCH /marketplace/:id - update a listing (seller or admin only)
-app.patch('/marketplace/:id', authenticateToken, async (req, res) => {
+app.patch('/marketplace/:id', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = String(req.user.id || req.user.userId);
@@ -3443,7 +3521,7 @@ app.patch('/marketplace/:id', authenticateToken, async (req, res) => {
 });
 
 // DELETE /marketplace/:id - soft delete a listing (seller or admin only)
-app.delete('/marketplace/:id', authenticateToken, async (req, res) => {
+app.delete('/marketplace/:id', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = String(req.user.id || req.user.userId);
@@ -3479,7 +3557,7 @@ app.delete('/marketplace/:id', authenticateToken, async (req, res) => {
 });
 
 // PATCH /marketplace/:id/sold - mark a listing as sold (seller or admin only)
-app.patch('/marketplace/:id/sold', authenticateToken, async (req, res) => {
+app.patch('/marketplace/:id/sold', authenticateToken, requireWritableStore, async (req, res) => {
   try {
     const { id } = req.params;
     const userId = String(req.user.id || req.user.userId);
@@ -3770,9 +3848,9 @@ app.post('/events/refresh-discovered', async (req, res) => {
           displayTag: 'CarMatch',
           gender: 'prefer_not_to_say',
           location: { city: 'USA', state: 'US', geoCoordinates: { lat: 0, lon: 0 } },
-          role: 'admin',
+          role: 'user',
           developerOverride: false,
-          premiumStatus: true,
+          premiumStatus: false,
           biography: 'Automated event discovery via SerpAPI',
           profileImage: '',
           carInterests: [],
@@ -3858,6 +3936,24 @@ app.post('/events/refresh-discovered', async (req, res) => {
   }
 });
 
+// JSON 404 for unmatched API routes
+app.use((req, res) => {
+  res.status(404).json({ message: 'Not found' });
+});
+
+// Centralized error handler — JSON parse errors, unexpected throws
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, _next) => {
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ message: 'Request body too large' });
+  }
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'Invalid JSON body' });
+  }
+  logger.error('Unhandled error', { error: err, requestId: req.requestId, path: req.originalUrl });
+  res.status(500).json({ message: 'Internal server error' });
+});
+
 const httpServer = http.createServer(app);
 
 // When MongoDB is configured, wait for it to connect before listening so
@@ -3869,27 +3965,29 @@ const startServer = () => {
   });
 };
 
-if (MONGODB_URI) {
-  // The mongoose.connect() promise resolves when connected. Wait for it
-  // (or a 10s timeout) before starting the HTTP server.
-  const mongoReady = new Promise((resolve) => {
-    if (mongoose.connection.readyState === 1) return resolve();
-    mongoose.connection.once('connected', () => resolve());
-    setTimeout(() => resolve(), 10000); // Don't block forever
-  });
-  mongoReady.then(() => {
-    if (mongoose.connection.readyState === 1) {
-      logger.info('MongoDB ready, starting HTTP server');
-    } else {
-      logger.warn('MongoDB not ready after 10s, starting HTTP server with in-memory fallback');
-    }
+if (require.main === module) {
+  if (MONGODB_URI) {
+    // The mongoose.connect() promise resolves when connected. Wait for it
+    // (or a 10s timeout) before starting the HTTP server.
+    const mongoReady = new Promise((resolve) => {
+      if (mongoose.connection.readyState === 1) return resolve();
+      mongoose.connection.once('connected', () => resolve());
+      setTimeout(() => resolve(), 10000); // Don't block forever
+    });
+    mongoReady.then(() => {
+      if (mongoose.connection.readyState === 1) {
+        logger.info('MongoDB ready, starting HTTP server');
+      } else {
+        logger.warn('MongoDB not ready after 10s, starting HTTP server with in-memory fallback');
+      }
+      startServer();
+    });
+  } else {
     startServer();
-  });
-} else {
-  startServer();
+  }
 }
 
-if (devHttpsEnabled) {
+if (require.main === module && devHttpsEnabled) {
   if (!devHttpsCertPath || !devHttpsKeyPath) {
     logger.warn('DEV_HTTPS enabled but DEV_HTTPS_CERT/DEV_HTTPS_KEY not provided. HTTPS server not started.');
   } else {
@@ -3907,3 +4005,5 @@ if (devHttpsEnabled) {
     }
   }
 }
+
+module.exports = { app, httpServer };

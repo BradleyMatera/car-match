@@ -43,7 +43,16 @@ export const AuthProvider = ({ children }) => {
             const refreshed = await api.getCurrentUser();
             if (!cancelled) persistSession(storedToken, refreshed);
           } catch (err) {
-            console.warn('Unable to refresh user session', err);
+            // A 401/403 means the token is rejected by the server — the cached
+            // session is invalid and must be dropped, not silently retained.
+            if (!cancelled && (err.status === 401 || err.status === 403)) {
+              localStorage.removeItem('authToken');
+              localStorage.removeItem('currentUser');
+              setToken(null);
+              setCurrentUser(null);
+            } else {
+              console.warn('Unable to refresh user session', err);
+            }
           }
         }
       } finally {
