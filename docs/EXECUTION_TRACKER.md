@@ -54,18 +54,23 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 | F1 | `/events/refresh-discovered` full refresh exceeds 60s → 504 | High | proposed: make async (202 + background) |
 | F2 | Scheduled GH workflows were disabled (60-day inactivity) — re-enabled | High | resolved; monitor next scheduled runs |
 | F3 | `PUT` w/o body → GFE 411 HTML | Low | documented; frontend always sends bodies |
-| F4 | Remaining 69 frontend vulns — CRA dev-toolchain only | Medium | planned: Vite migration |
-| F5 | server.js ~4,000 lines monolith | High | planned: modularize after Vite |
-| F6 | index.html: empty JSON-LD block, generic title, relative og:image, duplicate manifest | Medium | planned |
-| F7 | HashRouter limits SEO | High | Vite migration → BrowserRouter w/ history fallback |
+| F4 | Remaining 69 frontend vulns — CRA dev-toolchain only | Medium | resolved: Vite migration, 0 vulns |
+| F5 | server.js ~4,000 lines monolith | High | planned: modularize |
+| F6 | index.html: empty JSON-LD block, generic title, relative og:image, duplicate manifest | Medium | resolved |
+| F7 | HashRouter limits SEO | High | planned: BrowserRouter w/ Pages fallback |
 | F8 | Premium = simulated; no real monetization | Info | deferred per audit guidance |
 | F9 | Events feed real but thin images via gstatic hotlinks | Medium | review source attribution |
-| F10 | 115 Dependabot alerts on default branch (GitHub's count incl. dev) | Info | partially resolved; revisit post-Vite |
+| F10 | 115 Dependabot alerts on default branch (GitHub's count incl. dev) | Info | resolved: Vite tree, 0 vulns |
+| F11 | Generic dark-SaaS design (emoji chrome, Inter, centered hero, uniform rounded cards) | High | in-progress: motorsport-instrumentation identity deployed (dd94bb3); remaining pages polish |
+| F12 | react-slick CJS interop crash under Vite (/events blank) | High | resolved |
+| F13 | Profile banner heavy red gradient; featured-event flyer noise | Medium | proposed |
 
 ## Blocked / needs Bradley
 
 - Nothing currently blocked — gcloud + gh + Atlas access all working.
+- Test accounts in prod DB: `attacker1` (audit era), `designtest1` (design verification) — remove in next Atlas cleanup pass.
 
 ## Verification log
 
 - 2026-12-12: prod privesc 403s; demo login 401; register validates; 176 real events live; frontend guest-browse deployed; cleanup script run on prod Atlas.
+- 2026-12-12: redesign v1 live on prod (bundle DaSJ14mR) — wordmark+rev-line nav, tach hero, spec-plate dates, instrument stats, ranked trending, checkered footer; Home/Events/Forums/Login/Marketplace/Profile verified via screenshots w/ real data; 82/82 tests.
