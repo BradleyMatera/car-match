@@ -1,7 +1,7 @@
 let initialized = false;
 
 export const initAnalytics = () => {
-  const measurementId = process.env.REACT_APP_GA_MEASUREMENT_ID;
+  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
   if (!measurementId || initialized || typeof document === 'undefined') return;
 
   window.dataLayer = window.dataLayer || [];
@@ -19,7 +19,7 @@ export const initAnalytics = () => {
 };
 
 export const trackPageView = (path) => {
-  const measurementId = process.env.REACT_APP_GA_MEASUREMENT_ID;
+  const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID;
   if (!measurementId || typeof window === 'undefined' || typeof window.gtag !== 'function') return;
   window.gtag('config', measurementId, { page_path: path });
 };

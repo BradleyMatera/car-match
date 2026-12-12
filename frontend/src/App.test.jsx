@@ -2,41 +2,41 @@ import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 
 // Mock the api client so AuthProvider hydration doesn't hit the network.
-jest.mock('./api/client', () => ({
+vi.mock('./api/client', async () => ({
   __esModule: true,
   default: {
-    getCurrentUser: jest.fn().mockRejectedValue(new Error('Not authenticated')),
-    getEvents: jest.fn().mockResolvedValue([]),
-    getSiteStats: jest.fn().mockResolvedValue({ users: 0, threads: 0, posts: 0, events: 0 }),
-    getForumStats: jest.fn().mockResolvedValue([]),
-    getForumCategories: jest.fn().mockResolvedValue([]),
-    getThreadsByCategory: jest.fn().mockResolvedValue([]),
-    getMyRsvps: jest.fn().mockResolvedValue([]),
-    getUserEvents: jest.fn().mockResolvedValue([]),
-    fetchMessages: jest.fn().mockResolvedValue([]),
-    getBusinesses: jest.fn().mockResolvedValue([]),
-    getListings: jest.fn().mockResolvedValue([]),
-    decodeVin: jest.fn().mockResolvedValue({ decoded: {} }),
+    getCurrentUser: vi.fn().mockRejectedValue(new Error('Not authenticated')),
+    getEvents: vi.fn().mockResolvedValue([]),
+    getSiteStats: vi.fn().mockResolvedValue({ users: 0, threads: 0, posts: 0, events: 0 }),
+    getForumStats: vi.fn().mockResolvedValue([]),
+    getForumCategories: vi.fn().mockResolvedValue([]),
+    getThreadsByCategory: vi.fn().mockResolvedValue([]),
+    getMyRsvps: vi.fn().mockResolvedValue([]),
+    getUserEvents: vi.fn().mockResolvedValue([]),
+    fetchMessages: vi.fn().mockResolvedValue([]),
+    getBusinesses: vi.fn().mockResolvedValue([]),
+    getListings: vi.fn().mockResolvedValue([]),
+    decodeVin: vi.fn().mockResolvedValue({ decoded: {} }),
   },
 }));
 
 // Mock analytics so trackPageView is a no-op.
-jest.mock('./utils/analytics', () => ({
-  trackPageView: jest.fn(),
+vi.mock('./utils/analytics', async () => ({
+  trackPageView: vi.fn(),
 }));
 
 // Mutable auth value so individual tests can control auth state.
 let mockAuthValue = {
   currentUser: null,
   token: null,
-  login: jest.fn(),
-  logout: jest.fn(),
-  updateCurrentUser: jest.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
+  updateCurrentUser: vi.fn(),
   loadingAuth: false,
 };
 
-jest.mock('./context/AuthContext', () => {
-  const React = require('react');
+vi.mock('./context/AuthContext', async () => {
+  const React = await import('react');
   const ctx = React.createContext(null);
   return {
     __esModule: true,
@@ -46,16 +46,16 @@ jest.mock('./context/AuthContext', () => {
 });
 
 // Import App AFTER mocks are set up.
-const App = require('./App').default;
+import App from './App';
 
 describe('App routing', () => {
   afterEach(() => {
     mockAuthValue = {
       currentUser: null,
       token: null,
-      login: jest.fn(),
-      logout: jest.fn(),
-      updateCurrentUser: jest.fn(),
+      login: vi.fn(),
+      logout: vi.fn(),
+      updateCurrentUser: vi.fn(),
       loadingAuth: false,
     };
   });

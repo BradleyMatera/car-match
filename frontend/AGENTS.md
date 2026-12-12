@@ -1,24 +1,25 @@
 # AGENTS.md — frontend/
 
-React 19 SPA (Create React App) deployed to GitHub Pages. See root `AGENTS.md` for the big picture.
+React 19 SPA (Vite 8) deployed to GitHub Pages. See root `AGENTS.md` for the big picture.
 
 ## Run
 
 ```bash
 npm i
-npm start                      # http://localhost:3000
-npm run build                  # production build to ./build
-npm test                       # CRA test runner
+npm start                      # vite dev — http://localhost:3000/car-match/
+npm run build                  # vite build → ./build
+npm test                       # vitest run
+npm run preview                # serve the production build locally
 ```
 
 ## Layout
 
-- `src/index.js` — React entry. `src/App.js` — root component, `HashRouter`, route table.
-- `src/api/client.js` — **the only module that talks to the backend**. All 36 fetch calls live here. Add new endpoints here; do not `fetch` from components.
-- `src/context/AuthContext.js` — session state (`currentUser`, `token`, `login`, `logout`, `updateCurrentUser`). Token + user persisted in `localStorage` (`authToken`, `currentUser`). Hydrates on mount via `api.getCurrentUser()`.
-- `src/components/<Feature>/` — one folder per feature: `Home`, `Events`, `Forums`, `Profile`, `Messages`/`MessagesPage`, `Login`, `SignUp`, `Settings`, `Layout`/`LayoutExample`, plus design-system primitives (`Container`, `Flex`, `Grid`, `Section`, `Spacing`). Each has `index.js`, `<Feature>.css`, and usually a `README.md`.
+- `index.html` (root) — Vite entry HTML with all SEO/meta/JSON-LD. `src/index.jsx` — React entry. `src/App.jsx` — root component, `HashRouter`, route table.
+- `src/api/client.js` — **the only module that talks to the backend**. All fetch calls live here. Add new endpoints here; do not `fetch` from components.
+- `src/context/AuthContext.jsx` — session state (`currentUser`, `token`, `login`, `logout`, `updateCurrentUser`). Token + user persisted in `localStorage` (`authToken`, `currentUser`). Hydrates on mount via `api.getCurrentUser()`; clears stale session on failure.
+- `src/components/<Feature>/` — one folder per feature: `Home`, `Events`, `Forums`, `Profile`, `MessagesPage`, `Login`, `SignUp`, `Layout`, plus design-system primitives (`Container`, `Flex`, `Grid`, `Section`, `Spacing`). Each has `index.jsx`, `<Feature>.css`, and usually a `README.md`. Tests live as `*.test.jsx` beside components.
 - `src/utils/seo.js` — `applySEO({ title, description, canonical, jsonLd })` per page. `src/utils/analytics.js` — `trackPageView`.
-- `public/` — `index.html`, manifest, robots.txt, static assets.
+- `public/` — manifest, robots.txt, static assets (copied verbatim into `build/`).
 
 ## Routing
 
@@ -29,7 +30,7 @@ npm test                       # CRA test runner
 ## API base URL resolution (`src/api/client.js`)
 
 Priority:
-1. `process.env.REACT_APP_API_BASE_URL` (build-time, set as a GitHub repo variable for Pages builds).
+1. `import.meta.env.VITE_API_BASE_URL` (build-time; the deploy workflow maps repo variable `REACT_APP_API_BASE_URL` → `VITE_API_BASE_URL`).
 2. If on `github.io` → the Cloud Run backend URL.
 3. Else → `${protocol}//${hostname}:3001` (local dev).
 
@@ -37,9 +38,8 @@ Changing the backend URL = rebuild + redeploy the frontend (it's baked at build 
 
 ## Env (build time)
 
-- `REACT_APP_API_BASE_URL` — backend URL (Cloud Run `*.run.app`).
-- `REACT_APP_USE_REAL_EVENTS=true` — use backend `/events`.
-- `.env.development.sample` shows local HTTPS cert wiring.
+- `VITE_API_BASE_URL` — backend URL (Cloud Run `*.run.app`). `.env.development.sample` shows local wiring.
+- `VITE_GA_MEASUREMENT_ID` — optional GA4 measurement ID.
 
 ## Deploy (GitHub Pages)
 
@@ -55,6 +55,7 @@ Changing the backend URL = rebuild + redeploy the frontend (it's baked at build 
 - Functional components + hooks. Context for auth only.
 - All backend calls go through `src/api/client.js`. Components consume `api.*` methods + read `currentUser`/`token` from `AuthContext`.
 - Loading state: components that fetch should show a loading indicator (spinner/skeleton) — important because the backend is on Cloud Run and may have a rare ~1-5s cold start (mitigated by the keep-warm workflow).
+- Files with JSX use `.jsx`; `import.meta.env` (not `process.env`) for env vars; tests use `vi.*` (Vitest), not `jest.*`.
 - `eslint-plugin-security` with `security/detect-object-injection: error` is enabled — avoid dynamic property access patterns that trip it.
 
 ## Verification

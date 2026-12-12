@@ -1,3 +1,4 @@
+import AuthCtx from '../../context/AuthContext';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,8 +6,8 @@ import { MemoryRouter } from 'react-router-dom';
 import Marketplace from './index';
 
 // Mock AuthContext.
-jest.mock('../../context/AuthContext', () => {
-  const React = require('react');
+vi.mock('../../context/AuthContext', async () => {
+  const React = await import('react');
   const ctx = React.createContext(null);
   return {
     __esModule: true,
@@ -17,24 +18,24 @@ jest.mock('../../context/AuthContext', () => {
 const mockAuthValue = {
   currentUser: { id: '1', username: 'tester', name: 'Tester', role: 'user' },
   token: 'fake-token',
-  login: jest.fn(),
-  logout: jest.fn(),
-  updateCurrentUser: jest.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
+  updateCurrentUser: vi.fn(),
   loadingAuth: false,
 };
 
-// Mock the api client with bare jest.fn() — implementations set in beforeEach.
-jest.mock('../../api/client', () => ({
+// Mock the api client with bare vi.fn() — implementations set in beforeEach.
+vi.mock('../../api/client', async () => ({
   __esModule: true,
   default: {
-    getListings: jest.fn(),
+    getListings: vi.fn(),
   },
 }));
 
-const api = require('../../api/client').default;
+import api from '../../api/client';
 
 const renderMarketplace = () => {
-  const ctx = require('../../context/AuthContext').default;
+  const ctx = AuthCtx;
   return render(
     <ctx.Provider value={mockAuthValue}>
       <MemoryRouter>

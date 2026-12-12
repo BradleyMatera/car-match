@@ -1,3 +1,4 @@
+import AuthCtx from '../../context/AuthContext';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,16 +6,16 @@ import { MemoryRouter } from 'react-router-dom';
 import SignUp from './index';
 
 // Mock the api client.
-jest.mock('../../api/client', () => ({
+vi.mock('../../api/client', async () => ({
   __esModule: true,
   default: {
-    registerUser: jest.fn().mockResolvedValue({}),
+    registerUser: vi.fn().mockResolvedValue({}),
   },
 }));
 
 // Mock AuthContext.
-jest.mock('../../context/AuthContext', () => {
-  const React = require('react');
+vi.mock('../../context/AuthContext', async () => {
+  const React = await import('react');
   const ctx = React.createContext(null);
   return {
     __esModule: true,
@@ -25,14 +26,14 @@ jest.mock('../../context/AuthContext', () => {
 const mockAuthValue = {
   currentUser: null,
   token: null,
-  login: jest.fn().mockResolvedValue({ id: '1', username: 'tester' }),
-  logout: jest.fn(),
-  updateCurrentUser: jest.fn(),
+  login: vi.fn().mockResolvedValue({ id: '1', username: 'tester' }),
+  logout: vi.fn(),
+  updateCurrentUser: vi.fn(),
   loadingAuth: false,
 };
 
 const renderSignUp = () => {
-  const ctx = require('../../context/AuthContext').default;
+  const ctx = AuthCtx;
   return render(
     <ctx.Provider value={mockAuthValue}>
       <MemoryRouter>

@@ -1,3 +1,4 @@
+import AuthCtx from '../../context/AuthContext';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,8 +6,8 @@ import { MemoryRouter } from 'react-router-dom';
 import Profile from './index';
 
 // Mock AuthContext.
-jest.mock('../../context/AuthContext', () => {
-  const React = require('react');
+vi.mock('../../context/AuthContext', async () => {
+  const React = await import('react');
   const ctx = React.createContext(null);
   return {
     __esModule: true,
@@ -33,27 +34,27 @@ const mockUser = {
 const mockAuthValue = {
   currentUser: mockUser,
   token: 'fake-token',
-  login: jest.fn(),
-  logout: jest.fn(),
-  updateCurrentUser: jest.fn().mockResolvedValue(mockUser),
+  login: vi.fn(),
+  logout: vi.fn(),
+  updateCurrentUser: vi.fn().mockResolvedValue(mockUser),
   loadingAuth: false,
 };
 
 // Mock the api client — factory must not reference outer variables that aren't
 // initialized at hoist time, so we use plain static return values.
-jest.mock('../../api/client', () => ({
+vi.mock('../../api/client', async () => ({
   __esModule: true,
   default: {
-    getUserEvents: jest.fn().mockResolvedValue([]),
-    getMyRsvps: jest.fn().mockResolvedValue([]),
-    fetchMessages: jest.fn().mockResolvedValue([]),
-    updateUser: jest.fn().mockResolvedValue({ user: { id: '1', username: 'tester' } }),
-    deleteUser: jest.fn().mockResolvedValue({}),
+    getUserEvents: vi.fn().mockResolvedValue([]),
+    getMyRsvps: vi.fn().mockResolvedValue([]),
+    fetchMessages: vi.fn().mockResolvedValue([]),
+    updateUser: vi.fn().mockResolvedValue({ user: { id: '1', username: 'tester' } }),
+    deleteUser: vi.fn().mockResolvedValue({}),
   },
 }));
 
 const renderProfile = () => {
-  const ctx = require('../../context/AuthContext').default;
+  const ctx = AuthCtx;
   return render(
     <ctx.Provider value={mockAuthValue}>
       <MemoryRouter>

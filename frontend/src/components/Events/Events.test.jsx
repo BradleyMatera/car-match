@@ -1,3 +1,4 @@
+import AuthCtx from '../../context/AuthContext';
 import React from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -5,8 +6,8 @@ import { MemoryRouter } from 'react-router-dom';
 import Events from './index';
 
 // Mock AuthContext.
-jest.mock('../../context/AuthContext', () => {
-  const React = require('react');
+vi.mock('../../context/AuthContext', async () => {
+  const React = await import('react');
   const ctx = React.createContext(null);
   return {
     __esModule: true,
@@ -17,27 +18,27 @@ jest.mock('../../context/AuthContext', () => {
 const mockAuthValue = {
   currentUser: { id: '1', username: 'tester', name: 'Tester', role: 'user' },
   token: 'fake-token',
-  login: jest.fn(),
-  logout: jest.fn(),
-  updateCurrentUser: jest.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
+  updateCurrentUser: vi.fn(),
   loadingAuth: false,
 };
 
 // Mock the api client.
-jest.mock('../../api/client', () => ({
+vi.mock('../../api/client', async () => ({
   __esModule: true,
   default: {
-    getEvents: jest.fn().mockResolvedValue([
+    getEvents: vi.fn().mockResolvedValue([
       { id: 'e1', title: 'Summer Car Meet', date: '2025-07-15', location: 'Chicago, IL', rsvpCount: 12, image: '' },
       { id: 'e2', title: 'Track Day', date: '2025-08-20', location: 'Road America, WI', rsvpCount: 5, image: '' },
     ]),
-    getMyRsvps: jest.fn().mockResolvedValue([]),
-    getEvent: jest.fn().mockResolvedValue(null),
+    getMyRsvps: vi.fn().mockResolvedValue([]),
+    getEvent: vi.fn().mockResolvedValue(null),
   },
 }));
 
 const renderEvents = () => {
-  const ctx = require('../../context/AuthContext').default;
+  const ctx = AuthCtx;
   return render(
     <ctx.Provider value={mockAuthValue}>
       <MemoryRouter>

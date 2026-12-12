@@ -110,7 +110,6 @@ const Login = () => {
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
                   placeholder="you@email.com"
-                  required
                   disabled={loading}
                   autoFocus
                 />
@@ -147,7 +146,6 @@ const Login = () => {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="you@email.com"
-              required
               disabled={loading}
               autoFocus
             />
@@ -162,7 +160,6 @@ const Login = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                required
                 disabled={loading}
               />
               <button

@@ -3,21 +3,21 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from './index';
 
-// Mock the api client with bare jest.fn() — implementations set in beforeEach.
-jest.mock('../../api/client', () => ({
+// Mock the api client with bare vi.fn() — implementations set in beforeEach.
+vi.mock('../../api/client', async () => ({
   __esModule: true,
   default: {
-    getSiteStats: jest.fn(),
-    getForumStats: jest.fn(),
-    getForumCategories: jest.fn(),
-    getThreadsByCategory: jest.fn(),
-    getEvents: jest.fn(),
-    getListings: jest.fn(),
-    getBusinesses: jest.fn(),
+    getSiteStats: vi.fn(),
+    getForumStats: vi.fn(),
+    getForumCategories: vi.fn(),
+    getThreadsByCategory: vi.fn(),
+    getEvents: vi.fn(),
+    getListings: vi.fn(),
+    getBusinesses: vi.fn(),
   },
 }));
 
-const api = require('../../api/client').default;
+import api from '../../api/client';
 
 const renderHome = () => render(<MemoryRouter><Home /></MemoryRouter>);
 

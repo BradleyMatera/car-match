@@ -2,7 +2,7 @@
 // Falls back to localhost in development when no base URL override is provided.
 
 const API_BASE_URL = (
-  (typeof process !== 'undefined' && process.env && process.env.REACT_APP_API_BASE_URL)
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE_URL)
   || (typeof window !== 'undefined' && window.location?.hostname && (
       /github\.io$/.test(window.location.hostname)
         ? 'https://car-match-backend-235262169348.us-central1.run.app'

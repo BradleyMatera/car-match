@@ -4,15 +4,15 @@ import { AuthProvider } from './AuthContext';
 import AuthContext from './AuthContext';
 
 // Mock the api client.
-jest.mock('../api/client', () => ({
+vi.mock('../api/client', async () => ({
   __esModule: true,
   default: {
-    getCurrentUser: jest.fn(),
-    loginUser: jest.fn(),
+    getCurrentUser: vi.fn(),
+    loginUser: vi.fn(),
   },
 }));
 
-const api = require('../api/client').default;
+import api from '../api/client';
 
 const renderWithProvider = (ui) => {
   return render(<AuthProvider>{ui}</AuthProvider>);
@@ -27,7 +27,7 @@ const Consumer = ({ onValue }) => {
 describe('AuthContext', () => {
   beforeEach(() => {
     localStorage.clear();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     api.getCurrentUser.mockResolvedValue({ id: '1', username: 'stored', name: 'Stored User' });
   });
 

@@ -3,14 +3,13 @@ import { render, screen } from '@testing-library/react';
 import Section from './index';
 
 // Mock the Container component
-jest.mock('../Container', () => {
-  return function MockContainer({ children, size, ...props }) {
-    return (
-      <div data-testid="mock-container" data-size={size} {...props}>
-        {children}
-      </div>
-    );
-  };
+vi.mock('../Container', async () => {
+  const MockContainer = ({ children, size, ...props }) => (
+    <div data-testid="mock-container" data-size={size} {...props}>
+      {children}
+    </div>
+  );
+  return { __esModule: true, default: MockContainer };
 });
 
 describe('Section Component', () => {

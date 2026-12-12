@@ -1,0 +1,62 @@
+# CarMatch Execution Tracker
+
+Living record of findings, decisions, status and verification evidence.
+Status codes: **proposed / in-progress / implemented / tested / deployed / verified-prod / deferred / blocked**
+
+## Deployment state (verified 2026-12-12)
+
+- Backend: Cloud Run `car-match-backend-00032-9xz` @ `https://car-match-backend-235262169348.us-central1.run.app` — Node 22 image, mongoose 9, `db.connected=true`
+- Frontend: `main.bd662edf.js` on GitHub Pages — guest browsing live
+- DB: 0 privileged accounts remain; 10 demo accounts stripped (role=user, devOverride=false, passwords invalidated); 3 stray devOverride accounts neutralized; `attacker1` absent; `verify_user1` (my verify account) removed
+- Sessions: `TOKEN_VERSION=2` — all pre-fix JWTs invalidated
+
+## P0 — Security & data integrity — DONE + VERIFIED-PROD
+
+| Finding | Resolution | Evidence |
+|---|---|---|
+| Self-grant devOverride/premium, escalate to admin | Admin-only endpoints; self-grant rejected | curl on prod: 403 both endpoints (commit c6d74f9) |
+| Seeded admin `demo`/`password123` + 9 demo accounts | Seed gated to non-prod; prod accounts stripped in Atlas | login `demo` → 401 uniform error on prod |
+| Stray devOverride accounts (car_lover, dev_dave, dev.admin@example.com) | Stripped in Atlas | `remaining privileged: []` |
+| `CarMatch_Discovered` had role=admin | role=user in code + Atlas row fixed | verified |
+| Registration/login stored to memory silently | requireWritableStore → 503; prod refuses boot w/o MONGODB_URI | tests + code |
+| User-enumerating login errors | Uniform 401 message | curl prod |
+| No registration validation | Centralized validator (pw 8-128, displayTag, state, gender, email) | curl prod: weak pw rejected |
+| trust proxy: true | 1 hop | code |
+| DISABLE_RATE_LIMIT honored in prod | Forced off in prod | code |
+| ReDoS in forum search | escapeRegExp | code |
+| proxy-addr/mongodb critical vulns | mongoose 9.13.4 | npm audit: 0 vulns |
+| Old JWTs valid after fixes | TOKEN_VERSION=2 on deploy | rev 00032 |
+
+## P1 — Deployed
+
+| Finding | Resolution | Status |
+|---|---|---|
+| Auth wall on all routes | Guest browsing (Discover/Events/Forums/Marketplace/Shops) | verified-prod (bundle bd662edf) |
+| MessagesPage unrouted | `/messages` + nav | deployed |
+| Stale localStorage session | Cleared on hydration failure | deployed |
+| No backend tests | 16 node:test cases | local-CI |
+| react-router 6 advisories | v7 + jest fixes | tests pass |
+| Dockerfile node:18 vs engines>=20 | node:22-slim | deployed rev 00032 |
+
+## Open findings (prioritized)
+
+| # | Finding | Severity | Status |
+|---|---|---|---|
+| F1 | `/events/refresh-discovered` full refresh exceeds 60s → 504 | High | proposed: make async (202 + background) |
+| F2 | Scheduled GH workflows were disabled (60-day inactivity) — re-enabled | High | resolved; monitor next scheduled runs |
+| F3 | `PUT` w/o body → GFE 411 HTML | Low | documented; frontend always sends bodies |
+| F4 | Remaining 69 frontend vulns — CRA dev-toolchain only | Medium | planned: Vite migration |
+| F5 | server.js ~4,000 lines monolith | High | planned: modularize after Vite |
+| F6 | index.html: empty JSON-LD block, generic title, relative og:image, duplicate manifest | Medium | planned |
+| F7 | HashRouter limits SEO | High | Vite migration → BrowserRouter w/ history fallback |
+| F8 | Premium = simulated; no real monetization | Info | deferred per audit guidance |
+| F9 | Events feed real but thin images via gstatic hotlinks | Medium | review source attribution |
+| F10 | 115 Dependabot alerts on default branch (GitHub's count incl. dev) | Info | partially resolved; revisit post-Vite |
+
+## Blocked / needs Bradley
+
+- Nothing currently blocked — gcloud + gh + Atlas access all working.
+
+## Verification log
+
+- 2026-12-12: prod privesc 403s; demo login 401; register validates; 176 real events live; frontend guest-browse deployed; cleanup script run on prod Atlas.

@@ -1,19 +1,20 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useContext, useEffect, useState } from 'react';
 import { HashRouter as Router, Route, Routes, Navigate, Link, useLocation } from 'react-router-dom';
 import './App.css';
 import Home from './components/Home';
-import Events from './components/Events';
-import Profile from './components/Profile';
-import Forums from './components/Forums';
-import SignUp from './components/SignUp';
 import Login from './components/Login';
-import VehicleLookup from './components/VehicleLookup';
-import BusinessDirectory from './components/BusinessDirectory';
-import Marketplace from './components/Marketplace';
-import MessagesPage from './components/MessagesPage';
 import Layout from './components/Layout';
 import AuthContext, { AuthProvider } from './context/AuthContext';
 import { trackPageView } from './utils/analytics';
+
+const Events = lazy(() => import('./components/Events'));
+const Profile = lazy(() => import('./components/Profile'));
+const Forums = lazy(() => import('./components/Forums'));
+const SignUp = lazy(() => import('./components/SignUp'));
+const VehicleLookup = lazy(() => import('./components/VehicleLookup'));
+const BusinessDirectory = lazy(() => import('./components/BusinessDirectory'));
+const Marketplace = lazy(() => import('./components/Marketplace'));
+const MessagesPage = lazy(() => import('./components/MessagesPage'));
 
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
@@ -91,6 +92,7 @@ function AppContent() {
         </>
       )}
       <main>
+        <Suspense fallback={<div className="app-loading">Loading...</div>}>
         <Routes>
           <Route path="/" element={<Layout><Home /></Layout>} />
           <Route path="/events" element={<Layout><Events /></Layout>} />
@@ -104,6 +106,7 @@ function AppContent() {
           <Route path="/profile" element={isLoggedIn ? <Layout><Profile /></Layout> : <Navigate to="/login" />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        </Suspense>
       </main>
     </div>
   );

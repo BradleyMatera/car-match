@@ -33,9 +33,7 @@ jobs:
 
       - name: Build
         env:
-          # Set your deployed backend URL here, e.g., from repo variables/secrets
-          REACT_APP_API_BASE_URL: ${{ vars.REACT_APP_API_BASE_URL }}
-          REACT_APP_USE_REAL_EVENTS: ${{ vars.REACT_APP_USE_REAL_EVENTS }}
+          VITE_API_BASE_URL: ${{ vars.REACT_APP_API_BASE_URL }}
         run: npm run build
 
       - name: Check backend health (warn only)

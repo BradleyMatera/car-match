@@ -4,15 +4,15 @@ import userEvent from '@testing-library/user-event';
 import VehicleLookup from './index';
 
 // Mock the api client.
-jest.mock('../../api/client', () => ({
+vi.mock('../../api/client', async () => ({
   __esModule: true,
   default: {
-    decodeVin: jest.fn().mockResolvedValue({
+    decodeVin: vi.fn().mockResolvedValue({
       decoded: { make: 'Honda', model: 'Civic', year: '2020', modelYear: '2020' },
     }),
-    getRecalls: jest.fn().mockResolvedValue({ Count: 0, results: [] }),
-    getSafetyRatings: jest.fn().mockResolvedValue({}),
-    getComplaints: jest.fn().mockResolvedValue({ complaints: [], count: 0 }),
+    getRecalls: vi.fn().mockResolvedValue({ Count: 0, results: [] }),
+    getSafetyRatings: vi.fn().mockResolvedValue({}),
+    getComplaints: vi.fn().mockResolvedValue({ complaints: [], count: 0 }),
   },
 }));
 
