@@ -2328,6 +2328,12 @@ app.get('/events', async (req, res) => {
 });
 
 // Get single event (by numeric id or ObjectId)
+// Refresh job status — registered before the :eventId param route.
+app.get('/events/refresh-status', (req, res) => {
+  if (!checkRefreshAuth(req, res)) return;
+  return res.json(discoveredRefreshJob);
+});
+
 app.get('/events/:eventId', async (req, res) => {
   try {
     const { ev, source } = await findEventByParam(req.params.eventId);
@@ -3705,51 +3711,38 @@ const parseSerpApiDateText = (text) => {
   return null;
 };
 
-// POST /events/refresh-discovered — auth required (admin JWT OR shared refresh secret).
-// Runs SerpAPI Google Events searches for car-event keywords and caches results.
-app.post('/events/refresh-discovered', async (req, res) => {
+// Auth check shared by the refresh trigger + status endpoints:
+// shared secret (GitHub Actions cron) OR admin JWT.
+const checkRefreshAuth = (req, res) => {
+  const hasRefreshSecret = REFRESH_SECRET && req.headers['x-refresh-secret'] === REFRESH_SECRET;
+  if (hasRefreshSecret) return true;
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ message: 'Authentication required' });
+    return false;
+  }
   try {
-    // Allow shared secret (for GitHub Actions cron) as alternative to JWT
-    const hasRefreshSecret = REFRESH_SECRET && req.headers['x-refresh-secret'] === REFRESH_SECRET;
-    if (!hasRefreshSecret) {
-      // Fall back to JWT auth — need to manually verify since we're not using the middleware
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ message: 'Authentication required' });
-      }
-      try {
-        const decoded = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
-        const isAdmin = decoded.role === 'admin' || decoded.developerOverride === true;
-        if (!isAdmin) {
-          securityEvent('Unauthorized discovered-events refresh attempt', { requestId: req.requestId, userId: decoded.id || decoded.userId, ip: req.ip });
-          return res.status(403).json({ message: 'Forbidden: admin only' });
-        }
-      } catch (e) {
-        return res.status(401).json({ message: 'Invalid token' });
-      }
+    const decoded = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
+    const isAdmin = decoded.role === 'admin' || decoded.developerOverride === true;
+    if (!isAdmin) {
+      securityEvent('Unauthorized discovered-events refresh attempt', { requestId: req.requestId, userId: decoded.id || decoded.userId, ip: req.ip });
+      res.status(403).json({ message: 'Forbidden: admin only' });
+      return false;
     }
+    return true;
+  } catch (e) {
+    res.status(401).json({ message: 'Invalid token' });
+    return false;
+  }
+};
 
-    if (!SERPAPI_KEY) {
-      return res.status(503).json({ message: 'SerpAPI key not configured' });
-    }
+// In-process job state for the last discovered-events refresh. Cloud Run
+// can host multiple instances — this tracks the job on THIS instance only.
+let discoveredRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
 
-    // Core queries run daily (5 searches = 150/month, within free tier)
-    // Extended queries run weekly or on-demand to fill the calendar
-    const coreQueries = ['car show', 'cars and coffee', 'auto show', 'car meet', 'track day'];
-    const extendedQueries = [
-      'cruise night', 'car cruise', 'car rally', 'drag racing', 'drift event',
-      'car auction', 'swap meet', 'car corral', 'concours d elegance',
-      'hot rod show', 'classic car show', 'vintage car show', 'antique car show',
-      'car show Illinois', 'car show Chicago', 'car show Rockford IL',
-      'cars and coffee Chicago', 'car meet Wisconsin', 'car show Iowa',
-      'car show Indiana', 'car show Missouri', 'car show Minnesota',
-      'muscle car show', 'JDM car meet', 'truck show', 'motorcycle rally',
-      'electric vehicle show', 'import car show', 'lowrider show',
-      'car show near me',
-    ];
-    const isFullRefresh = req.query.full === '1' || req.query.full === 'true' || req.body?.full === true;
-    const queries = isFullRefresh ? [...coreQueries, ...extendedQueries] : coreQueries;
-    logger.info('Event refresh mode', { full: isFullRefresh, queryCount: queries.length, requestId: req.requestId });
+// Runs the SerpAPI refresh end-to-end. Long-running (30+ upstream calls plus
+// per-event DB writes) — invoked in the background by the route below.
+async function runDiscoveredEventsRefresh(queries, requestId) {
     const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent(q)}&location=United+States&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
 
     const fetchSerpApi = async (query) => {
@@ -3922,19 +3915,65 @@ app.post('/events/refresh-discovered', async (req, res) => {
       logger.warn('refresh-discovered: MongoDB not connected, events not created', { count: allDocs.length });
     }
 
-    logger.info('Discovered events created as real events', { count: createdCount, total: allDocs.length, queries: queries.length, requestId: req.requestId });
-    return res.json({
+    logger.info('Discovered events created as real events', { count: createdCount, total: allDocs.length, queries: queries.length, requestId });
+    return {
       message: 'Discovered events refreshed',
       count: createdCount,
       total: allDocs.length,
       queries: queries.length,
       results,
-    });
-  } catch (error) {
-    logger.error('POST /events/refresh-discovered error', { error: error?.message || error, requestId: req.requestId });
-    return res.status(500).json({ message: 'Error refreshing discovered events' });
+    };
+}
+
+// Core queries run daily (5 searches = 150/month, within free tier).
+// Extended queries run weekly or on-demand to fill the calendar.
+const REFRESH_CORE_QUERIES = ['car show', 'cars and coffee', 'auto show', 'car meet', 'track day'];
+const REFRESH_EXTENDED_QUERIES = [
+  'cruise night', 'car cruise', 'car rally', 'drag racing', 'drift event',
+  'car auction', 'swap meet', 'car corral', 'concours d elegance',
+  'hot rod show', 'classic car show', 'vintage car show', 'antique car show',
+  'car show Illinois', 'car show Chicago', 'car show Rockford IL',
+  'cars and coffee Chicago', 'car meet Wisconsin', 'car show Iowa',
+  'car show Indiana', 'car show Missouri', 'car show Minnesota',
+  'muscle car show', 'JDM car meet', 'truck show', 'motorcycle rally',
+  'electric vehicle show', 'import car show', 'lowrider show',
+  'car show near me',
+];
+
+// POST /events/refresh-discovered — auth required (admin JWT OR shared refresh secret).
+// The work takes minutes (many SerpAPI calls + per-event writes), so the route
+// returns 202 immediately and runs it in the background. Poll GET
+// /events/refresh-status for progress — the result is also logged.
+app.post('/events/refresh-discovered', async (req, res) => {
+  if (!checkRefreshAuth(req, res)) return;
+  if (!SERPAPI_KEY) {
+    return res.status(503).json({ message: 'SerpAPI key not configured' });
   }
+  if (discoveredRefreshJob.running) {
+    return res.status(202).json({ message: 'Refresh already running', running: true, startedAt: discoveredRefreshJob.startedAt });
+  }
+
+  const isFullRefresh = req.query.full === '1' || req.query.full === 'true' || req.body?.full === true;
+  const queries = isFullRefresh ? [...REFRESH_CORE_QUERIES, ...REFRESH_EXTENDED_QUERIES] : REFRESH_CORE_QUERIES;
+  const requestId = req.requestId;
+  logger.info('Event refresh mode', { full: isFullRefresh, queryCount: queries.length, requestId });
+
+  discoveredRefreshJob = { running: true, startedAt: new Date().toISOString(), finishedAt: null, result: null, error: null };
+  runDiscoveredEventsRefresh(queries, requestId)
+    .then((result) => {
+      discoveredRefreshJob = { running: false, startedAt: discoveredRefreshJob.startedAt, finishedAt: new Date().toISOString(), result, error: null };
+    })
+    .catch((error) => {
+      logger.error('Discovered events refresh failed', { error: error?.message || error, requestId });
+      discoveredRefreshJob = { running: false, startedAt: discoveredRefreshJob.startedAt, finishedAt: new Date().toISOString(), result: null, error: String(error?.message || error) };
+    });
+
+  return res.status(202).json({ message: 'Refresh started', running: true, queryCount: queries.length });
 });
+
+// GET /events/refresh-status — same auth as the trigger; reports last job state.
+// NOTE: also registered before /events/:eventId further down so it isn't
+// swallowed by the param route.
 
 // JSON 404 for unmatched API routes
 app.use((req, res) => {

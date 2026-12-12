@@ -38,7 +38,7 @@ jobs:
           if [ "${{ steps.mode.outputs.full }}" = "1" ]; then
             FULL_PARAM="?full=1"
           fi
-          RESPONSE=$(curl -sS -m 300 -w "\n%{http_code}" \
+          RESPONSE=$(curl -sS -m 60 -w "\n%{http_code}" \
             -X POST \
             "${{ vars.CLOUD_RUN_URL }}/events/refresh-discovered${FULL_PARAM}" \
             -H "Content-Type: application/json" \
@@ -47,8 +47,22 @@ jobs:
           BODY=$(echo "$RESPONSE" | head -n -1)
           echo "HTTP Status: $HTTP_CODE"
           echo "Response: $BODY"
-          if [ "$HTTP_CODE" != "200" ]; then
+          if [ "$HTTP_CODE" != "202" ]; then
             echo "Refresh failed with HTTP $HTTP_CODE"
             exit 1
           fi
-          echo "Discovered events refreshed successfully."
+          echo "Refresh started — polling status."
+
+      - name: Wait for refresh to finish
+        run: |
+          for i in $(seq 1 60); do
+            STATUS=$(curl -sS -m 30 \
+              "${{ vars.CLOUD_RUN_URL }}/events/refresh-status" \
+              -H "x-refresh-secret: ${{ secrets.REFRESH_SECRET }}")
+            RUNNING=$(echo "$STATUS" | grep -o '"running":true' || true)
+            if [ -z "$RUNNING" ]; then
+              echo "$STATUS"
+              break
+            fi
+            echo "still running ($i)..."; sleep 10
+          done
