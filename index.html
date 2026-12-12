@@ -13,6 +13,23 @@
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://bradleymatera.github.io/car-match/" />
 
+    <!-- GitHub Pages SPA: decode the ?p= redirect emitted by 404.html so
+         deep links like /car-match/events resolve in BrowserRouter. -->
+    <script>
+      (function (l) {
+        if (l.search.charAt(1) === 'p') {
+          var params = {};
+          l.search.slice(1).split('&').forEach(function (v) {
+            var s = v.split('=');
+            params[s[0]] = s.slice(1).join('=').replace(/~and~/g, '&');
+          });
+          window.history.replaceState(null, null,
+            l.pathname + decodeURIComponent(params.p || '') +
+            (params.q ? '?' + params.q : '') + l.hash);
+        }
+      }(window.location));
+    </script>
+
     <!-- Geo Tags -->
     <meta name="geo.region" content="US-IL" />
     <meta name="geo.placename" content="Davis, Illinois" />
@@ -64,7 +81,7 @@
       }
     </script>
     <title>CarMatch — Car shows, builds &amp; automotive community</title>
-    <script type="module" crossorigin src="/car-match/assets/index-BBUsb-Gp.js"></script>
+    <script type="module" crossorigin src="/car-match/assets/index-B7gF0ork.js"></script>
     <link rel="stylesheet" crossorigin href="/car-match/assets/index-DjMrNWCZ.css">
   </head>
   <body>
