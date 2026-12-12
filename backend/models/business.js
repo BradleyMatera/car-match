@@ -32,6 +32,8 @@ const BusinessSchema = new mongoose.Schema({
   rating: { type: Number, default: 0 },
   reviewCount: { type: Number, default: 0 },
   tags: { type: [String], default: [] },
+  sourceKey: { type: String, index: true, sparse: true },
+  refreshedAt: { type: Date },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

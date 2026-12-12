@@ -2981,6 +2981,12 @@ app.get('/businesses', async (req, res) => {
 });
 
 // GET /businesses/:id - single business with reviews
+// Must precede /businesses/:id so the literal path wins over the param route.
+app.get('/businesses/refresh-status', async (req, res) => {
+  if (!checkRefreshAuth(req, res)) return;
+  return res.json(businessRefreshJob);
+});
+
 app.get('/businesses/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -3207,61 +3213,27 @@ const BUSINESS_SEARCH_QUERIES = [
   { q: 'transmission repair', category: 'repair-shop' },
 ];
 
-app.post('/businesses/refresh-discovered', async (req, res) => {
-  try {
-    const hasRefreshSecret = REFRESH_SECRET && req.headers['x-refresh-secret'] === REFRESH_SECRET;
-    if (!hasRefreshSecret) {
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return res.status(401).json({ message: 'Authentication required' });
-      }
-      try {
-        const decoded = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
-        const isAdmin = decoded.role === 'admin' || decoded.developerOverride === true;
-        if (!isAdmin) {
-          return res.status(403).json({ message: 'Forbidden: admin only' });
-        }
-      } catch (e) {
-        return res.status(401).json({ message: 'Invalid token' });
-      }
-    }
+// In-process job state for the last discovered-businesses refresh.
+let businessRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
 
-    if (!SERPAPI_KEY) {
-      return res.status(503).json({ message: 'SerpAPI key not configured' });
-    }
-    // Wait for MongoDB connection if still connecting (Cloud Run cold start)
+// Long-running SerpAPI google_maps refresh — pooled fetches + incremental
+// upserts keyed on title|address; never wipes on a bad upstream day.
+async function runDiscoveredBusinessesRefresh(requestId) {
     if (mongoose.connection.readyState !== 1) {
-      try {
-        await mongoose.connection.asPromise();
-      } catch (e) {
-        return res.status(503).json({ message: 'Database not connected' });
-      }
+      await mongoose.connection.asPromise();
     }
     if (!BusinessModel) {
-      // Models might not be loaded yet — try loading them
-      try {
-        ({ BusinessModel, ReviewModel, MarketplaceModel } = require('./models/business'));
-      } catch (e) {
-        return res.status(503).json({ message: 'Business models not available' });
-      }
+      ({ BusinessModel, ReviewModel, MarketplaceModel } = require('./models/business'));
     }
+    if (!BusinessModel) throw new Error('Business models not available');
 
     // Davis, IL coordinates (Lee County) — 50 mile radius
-    // @41.8,-89.2,12z is roughly the center; we search with broader zoom for 50mi
     const ll = '@41.8,-89.2,11z';
     const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_maps&q=${encodeURIComponent(q)}&type=search&ll=${encodeURIComponent(ll)}&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
 
-    const fetchOne = async ({ q, category }) => {
-      const url = searchUrl(q);
-      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if (!resp.ok) throw new Error(`SerpAPI HTTP ${resp.status} for "${q}"`);
-      const json = await resp.json();
-      return { q, category, json };
-    };
+    const fetchOne = async ({ q, category }) => ({ q, category, json: await serpApiFetch(searchUrl(q), q) });
+    const settled = await runPool(BUSINESS_SEARCH_QUERIES, fetchOne, 4);
 
-    const settled = await Promise.allSettled(BUSINESS_SEARCH_QUERIES.map(fetchOne));
-
-    // Collect all unique businesses (dedupe by place_id or title+address)
     const seen = new Set();
     const allDocs = [];
     const results = [];
@@ -3280,7 +3252,6 @@ app.post('/businesses/refresh-discovered', async (req, res) => {
         if (seen.has(dedupeKey)) continue;
         seen.add(dedupeKey);
 
-        // Parse address to extract city, state, zip
         const addrParts = (p.address || '').split(',').map(s => s.trim());
         let city = '', state = '', zip = '', streetAddr = '';
         if (addrParts.length >= 3) {
@@ -3295,6 +3266,7 @@ app.post('/businesses/refresh-discovered', async (req, res) => {
         }
 
         allDocs.push({
+          sourceKey: createHash('sha1').update(String(dedupeKey).toLowerCase().trim()).digest('hex'),
           businessName: p.title || 'Unknown',
           category,
           description: p.description || `${p.type || q} in ${city || 'the area'}`,
@@ -3321,32 +3293,92 @@ app.post('/businesses/refresh-discovered', async (req, res) => {
       results.push({ query: q, found: count });
     }
 
-    // Delete previously discovered businesses and their reviews
-    const oldDiscovered = await BusinessModel.find({ tags: 'discovered' }).lean();
-    const oldIds = oldDiscovered.map(b => b._id);
-    if (oldIds.length > 0) {
-      await ReviewModel.deleteMany({ businessId: { $in: oldIds } });
-      await BusinessModel.deleteMany({ tags: 'discovered' });
-    }
-
-    // Insert new discovered businesses
+    // Incremental ingest: upsert on sourceKey, then prune only records that
+    // disappeared upstream AND are >30 days stale. Low yield (<10) skips the
+    // prune entirely — a bad SerpAPI day must not wipe the directory.
     let createdCount = 0;
-    if (allDocs.length > 0) {
-      const inserted = await BusinessModel.insertMany(allDocs, { ordered: false });
-      createdCount = inserted.length;
+    let updatedCount = 0;
+    let prunedCount = 0;
+    const now = new Date();
+    for (const doc of allDocs) {
+      try {
+        const existing = await BusinessModel.findOne({ sourceKey: doc.sourceKey }).lean();
+        if (existing) {
+          await BusinessModel.updateOne({ _id: existing._id }, {
+            $set: {
+              refreshedAt: now, rating: doc.rating, reviewCount: doc.reviewCount,
+              phone: doc.phone || existing.phone, website: doc.website || existing.website,
+              hours: doc.hours || existing.hours, logo: doc.logo || existing.logo,
+              updatedAt: now,
+            },
+          });
+          updatedCount++;
+        } else {
+          await BusinessModel.create({ ...doc, refreshedAt: now });
+          createdCount++;
+        }
+      } catch (e) {
+        logger.warn('Failed to upsert discovered business', { name: doc.businessName, error: e?.message });
+      }
     }
 
-    logger.info('Discovered businesses refreshed', { count: createdCount, total: allDocs.length, requestId: req.requestId });
-    return res.json({
+    if (allDocs.length >= 10) {
+      const grace = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+      const stale = await BusinessModel.find({
+        tags: 'discovered',
+        sourceKey: { $nin: allDocs.map(d => d.sourceKey) },
+        refreshedAt: { $lt: grace },
+      }).lean();
+      if (stale.length > 0) {
+        const staleIds = stale.map(b => b._id);
+        await ReviewModel.deleteMany({ businessId: { $in: staleIds } });
+        await BusinessModel.deleteMany({ _id: { $in: staleIds } });
+        prunedCount = stale.length;
+      }
+    } else {
+      logger.warn('businesses/refresh-discovered: low upstream yield — keeping existing listings', { count: allDocs.length });
+    }
+
+    logger.info('Discovered businesses refresh complete', { created: createdCount, updated: updatedCount, pruned: prunedCount, total: allDocs.length, requestId });
+    return {
       message: 'Discovered businesses refreshed',
       count: createdCount,
+      updated: updatedCount,
+      pruned: prunedCount,
       total: allDocs.length,
       results,
-    });
-  } catch (error) {
-    logger.error('POST /businesses/refresh-discovered error', { error: error?.message || error, requestId: req.requestId });
-    return res.status(500).json({ message: 'Error refreshing discovered businesses' });
+    };
+}
+
+app.post('/businesses/refresh-discovered', async (req, res) => {
+  if (!checkRefreshAuth(req, res)) return;
+  if (!SERPAPI_KEY) {
+    return res.status(503).json({ message: 'SerpAPI key not configured' });
   }
+  if (businessRefreshJob.running) {
+    return res.status(202).json({ message: 'Refresh already running', running: true, startedAt: businessRefreshJob.startedAt });
+  }
+
+  const requestId = req.requestId;
+  businessRefreshJob = { running: true, startedAt: new Date().toISOString(), finishedAt: null, result: null, error: null };
+  const watchdog = setTimeout(() => {
+    if (businessRefreshJob.running) {
+      logger.error('Businesses refresh watchdog timeout', { requestId });
+      businessRefreshJob = { running: false, startedAt: businessRefreshJob.startedAt, finishedAt: new Date().toISOString(), result: null, error: 'Job exceeded 12 minute watchdog' };
+    }
+  }, 12 * 60 * 1000);
+  watchdog.unref();
+  runDiscoveredBusinessesRefresh(requestId)
+    .finally(() => clearTimeout(watchdog))
+    .then((result) => {
+      businessRefreshJob = { running: false, startedAt: businessRefreshJob.startedAt, finishedAt: new Date().toISOString(), result, error: null };
+    })
+    .catch((error) => {
+      logger.error('Discovered businesses refresh failed', { error: error?.message || error, requestId });
+      businessRefreshJob = { running: false, startedAt: businessRefreshJob.startedAt, finishedAt: new Date().toISOString(), result: null, error: String(error?.message || error) };
+    });
+
+  return res.status(202).json({ message: 'Refresh started', running: true, queryCount: BUSINESS_SEARCH_QUERIES.length });
 });
 
 // --- Marketplace Routes ---
@@ -3740,51 +3772,53 @@ const checkRefreshAuth = (req, res) => {
 // can host multiple instances — this tracks the job on THIS instance only.
 let discoveredRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
 
+// Bounded-concurrency pool: SerpAPI throttles parallel bursts (connections get
+// reset/stalled), so refresh jobs run a small pool instead of firing all
+// queries at once. Returns Promise.allSettled-shaped results.
+const runPool = async (items, worker, size = 4, gapMs = 400) => {
+  const out = new Array(items.length);
+  let i = 0;
+  const next = async () => {
+    while (i < items.length) {
+      const idx = i++;
+      try {
+        out[idx] = { status: 'fulfilled', value: await worker(items[idx]) };
+      } catch (reason) {
+        out[idx] = { status: 'rejected', reason };
+      }
+      await new Promise((r) => setTimeout(r, gapMs));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, next));
+  return out;
+};
+
+// Fetch one SerpAPI URL with a hard timeout and one retry — bursts get
+// throttled, and an un-timeoutted fetch can pin a background job forever.
+const serpApiFetch = async (url, label) => {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const resp = await fetch(url, {
+        headers: { 'Accept': 'application/json' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!resp.ok) {
+        throw new Error(`SerpAPI HTTP ${resp.status} for "${label}"`);
+      }
+      return await resp.json();
+    } catch (e) {
+      if (attempt === 1) throw e;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+};
+
 // Runs the SerpAPI refresh end-to-end. Long-running (30+ upstream calls plus
 // per-event DB writes) — invoked in the background by the route below.
 async function runDiscoveredEventsRefresh(queries, requestId) {
     const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent(q)}&gl=us&hl=en&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
 
-    const fetchSerpApi = async (query) => {
-      const url = searchUrl(query);
-      // SerpAPI rate-limits bursts — one retry after a short pause.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const resp = await fetch(url, {
-            headers: { 'Accept': 'application/json' },
-            signal: AbortSignal.timeout(20000),
-          });
-          if (!resp.ok) {
-            throw new Error(`SerpAPI HTTP ${resp.status} for query "${query}"`);
-          }
-          const json = await resp.json();
-          return { query, json };
-        } catch (e) {
-          if (attempt === 1) throw e;
-          await new Promise((r) => setTimeout(r, 2000));
-        }
-      }
-    };
-
-    // Bounded concurrency: SerpAPI throttles parallel bursts (connections get
-    // reset/stalled), so run a small pool instead of firing all queries at once.
-    const runPool = async (items, worker, size) => {
-      const out = new Array(items.length);
-      let i = 0;
-      const next = async () => {
-        while (i < items.length) {
-          const idx = i++;
-          try {
-            out[idx] = { status: 'fulfilled', value: await worker(items[idx]) };
-          } catch (reason) {
-            out[idx] = { status: 'rejected', reason };
-          }
-          await new Promise((r) => setTimeout(r, 400));
-        }
-      };
-      await Promise.all(Array.from({ length: Math.min(size, items.length) }, next));
-      return out;
-    };
+    const fetchSerpApi = async (query) => ({ query, json: await serpApiFetch(searchUrl(query), query) });
     const settled = await runPool(queries, fetchSerpApi, 4);
 
     const allDocs = [];
