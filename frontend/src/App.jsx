@@ -31,6 +31,11 @@ function AppContent() {
     setMobileMenuOpen(false);
   }, [location]);
 
+  useEffect(() => {
+    document.documentElement.dataset.textSize =
+      currentUser?.preferences?.display?.textSize === 'large' ? 'large' : '';
+  }, [currentUser?.preferences?.display?.textSize]);
+
   if (loadingAuth) {
     return <div className="app-loading">Loading application...</div>;
   }

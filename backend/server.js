@@ -1682,7 +1682,14 @@ app.patch('/users/:userId', authenticateToken, requireWritableStore, async (req,
     // Update in-memory if exists
     const memIdx = users.findIndex(u => String(u.id) === userId);
     if (memIdx > -1) {
-      users[memIdx] = { ...users[memIdx], ...set, preferences: { ...(users[memIdx].preferences||{}), ...(set.preferences||{}) } };
+      const { ['preferences.notifications']: n, ['preferences.privacy']: pv, ['preferences.display']: d, ['preferences.connections']: c, ...flat } = set;
+      users[memIdx] = { ...users[memIdx], ...flat, preferences: {
+        ...(users[memIdx].preferences || {}),
+        ...(n !== undefined ? { notifications: n } : {}),
+        ...(pv !== undefined ? { privacy: pv } : {}),
+        ...(d !== undefined ? { display: d } : {}),
+        ...(c !== undefined ? { connections: c } : {}),
+      } };
     }
     // Update Mongo if connected
     let updated;

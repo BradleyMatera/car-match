@@ -842,8 +842,7 @@ const Profile = () => {
             <p><strong>Display Tag:</strong> {currentUser.displayTag}</p>
             <p><strong>Gender:</strong> {currentUser.gender}</p>
             <p><strong>Location:</strong> {currentUser.location?.city}, {currentUser.location?.state}</p>
-            <p><strong>Theme:</strong> {currentUser.preferences?.display?.theme || 'system'} • <strong>Text Size:</strong> {currentUser.preferences?.display?.textSize || 'normal'}</p>
-            <p><strong>Notifications:</strong> msgs {currentUser.preferences?.notifications?.messagesEmail ? 'on' : 'off'}, replies {currentUser.preferences?.notifications?.forumRepliesEmail ? 'on' : 'off'}, events {currentUser.preferences?.notifications?.eventRemindersEmail ? 'on' : 'off'}</p>
+            <p><strong>Text Size:</strong> {currentUser.preferences?.display?.textSize || 'normal'}</p>
             <button className="btn btn-primary" onClick={() => setEditing(true)}>Edit Settings</button>
           </div>
         )}
@@ -857,31 +856,8 @@ const Profile = () => {
         <h2>Preferences</h2>
         <div className="settings-sections">
           <div className="settings-section-card">
-            <div className="settings-section-title">Notifications</div>
-            <div className="settings-form">
-              <label><input type="checkbox" checked={!!prefs.notifications?.messagesEmail} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), messagesEmail: e.target.checked } })}/> Email me for messages</label>
-              <label><input type="checkbox" checked={!!prefs.notifications?.forumRepliesEmail} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), forumRepliesEmail: e.target.checked } })}/> Email me for forum replies</label>
-              <label><input type="checkbox" checked={!!prefs.notifications?.eventRemindersEmail} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), eventRemindersEmail: e.target.checked } })}/> Email me event reminders</label>
-            </div>
-          </div>
-          <div className="settings-section-card">
-            <div className="settings-section-title">Privacy</div>
-            <div className="settings-form">
-              <label><input type="checkbox" checked={prefs.privacy?.showProfile !== false} onChange={e=> persistPrefs({ ...prefs, privacy: { ...(prefs.privacy||{}), showProfile: e.target.checked } })}/> Show my profile</label>
-              <label><input type="checkbox" checked={!!prefs.privacy?.showEmail} onChange={e=> persistPrefs({ ...prefs, privacy: { ...(prefs.privacy||{}), showEmail: e.target.checked } })}/> Show my email</label>
-              <label><input type="checkbox" checked={prefs.privacy?.searchable !== false} onChange={e=> persistPrefs({ ...prefs, privacy: { ...(prefs.privacy||{}), searchable: e.target.checked } })}/> Allow search indexing</label>
-            </div>
-          </div>
-          <div className="settings-section-card">
             <div className="settings-section-title">Display & Accessibility</div>
             <div className="settings-form">
-              <label>Theme:
-                <select value={prefs.display?.theme || 'system'} onChange={e=> persistPrefs({ ...prefs, display: { ...(prefs.display||{}), theme: e.target.value } })}>
-                  <option value="system">System</option>
-                  <option value="light">Light</option>
-                  <option value="dark">Dark</option>
-                </select>
-              </label>
               <label>Text Size:
                 <select value={prefs.display?.textSize || 'normal'} onChange={e=> persistPrefs({ ...prefs, display: { ...(prefs.display||{}), textSize: e.target.value } })}>
                   <option value="normal">Normal</option>

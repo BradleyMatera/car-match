@@ -647,3 +647,5 @@ textarea:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+html[data-text-size="large"] { font-size: 17px; }
