@@ -1,0 +1,646 @@
+// SerpAPI discovery refresh pipeline — events (google_events) + businesses
+// (google_maps). Long-running pooled fetches + incremental upserts; invoked
+// as fire-and-forget background jobs behind 202 endpoints.
+//
+// Requires --no-cpu-throttling on Cloud Run: after the 202 response the
+// instance's CPU is throttled to near-zero otherwise and jobs stall.
+const { createHash } = require('crypto');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+const mongoose = require('mongoose');
+const { logger, securityEvent } = require('../logger');
+const { ForumThread, ForumPost } = require('../models/forum');
+
+const SERPAPI_KEY = process.env.SERPAPI_KEY;
+const REFRESH_SECRET = process.env.REFRESH_SECRET;
+const JWT_SECRET = process.env.JWT_SECRET;
+const saltRounds = 10;
+
+// Auth check shared by the refresh trigger + status endpoints:
+// shared secret (GitHub Actions cron) OR admin JWT.
+const checkRefreshAuth = (req, res) => {
+  const hasRefreshSecret = REFRESH_SECRET && req.headers['x-refresh-secret'] === REFRESH_SECRET;
+  if (hasRefreshSecret) return true;
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    res.status(401).json({ message: 'Authentication required' });
+    return false;
+  }
+  try {
+    const decoded = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
+    const isAdmin = decoded.role === 'admin' || decoded.developerOverride === true;
+    if (!isAdmin) {
+      securityEvent('Unauthorized discovered-events refresh attempt', { requestId: req.requestId, userId: decoded.id || decoded.userId, ip: req.ip });
+      res.status(403).json({ message: 'Forbidden: admin only' });
+      return false;
+    }
+    return true;
+  } catch (e) {
+    res.status(401).json({ message: 'Invalid token' });
+    return false;
+  }
+};
+
+// Bounded-concurrency pool: SerpAPI throttles parallel bursts (connections get
+// reset/stalled), so refresh jobs run a small pool instead of firing all
+// queries at once. Returns Promise.allSettled-shaped results.
+const runPool = async (items, worker, size = 4, gapMs = 400) => {
+  const out = new Array(items.length);
+  let i = 0;
+  const next = async () => {
+    while (i < items.length) {
+      const idx = i++;
+      try {
+        out[idx] = { status: 'fulfilled', value: await worker(items[idx]) };
+      } catch (reason) {
+        out[idx] = { status: 'rejected', reason };
+      }
+      await new Promise((r) => setTimeout(r, gapMs));
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, next));
+  return out;
+};
+
+// Fetch one SerpAPI URL with a hard timeout and one retry — bursts get
+// throttled, and an un-timeoutted fetch can pin a background job forever.
+const serpApiFetch = async (url, label) => {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const resp = await fetch(url, {
+        headers: { 'Accept': 'application/json' },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!resp.ok) {
+        throw new Error(`SerpAPI HTTP ${resp.status} for "${label}"`);
+      }
+      return await resp.json();
+    } catch (e) {
+      if (attempt === 1) throw e;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+};
+
+// Best-effort parser for SerpAPI Google Events date text into a JS Date.
+// Handles "Today", "Tomorrow", "Yesterday", and common date formats. Returns
+// null when the text can't be confidently parsed.
+const parseSerpApiDateText = (text) => {
+  if (!text || typeof text !== 'string') return null;
+  const lower = text.toLowerCase();
+  const now = new Date();
+  try {
+    if (lower.startsWith('today')) {
+      const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+        const ap = timeMatch[3].toLowerCase();
+        if (ap === 'pm' && h !== 12) h += 12;
+        if (ap === 'am' && h === 12) h = 0;
+        d.setHours(h, m, 0, 0);
+      }
+      return d;
+    }
+    if (lower.startsWith('tomorrow')) {
+      const timeMatch = text.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+      const d = new Date(now);
+      d.setDate(d.getDate() + 1);
+      d.setHours(0, 0, 0, 0);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = timeMatch[2] ? parseInt(timeMatch[2], 10) : 0;
+        const ap = timeMatch[3].toLowerCase();
+        if (ap === 'pm' && h !== 12) h += 12;
+        if (ap === 'am' && h === 12) h = 0;
+        d.setHours(h, m, 0, 0);
+      }
+      return d;
+    }
+    if (lower.startsWith('yesterday')) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 1);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    // Try native Date parse for formats like "Mon, Jan 15, 2025" or "Jan 15, 2025"
+    const parsed = new Date(text);
+    if (!Number.isNaN(parsed.getTime()) && parsed.getFullYear() >= 2020) {
+      return parsed;
+    }
+    // Try extracting a full date "Jan 15, 2025"
+    const dateSub = text.match(/[A-Za-z]{3,9}\s+\d{1,2},?\s+\d{4}/);
+    if (dateSub) {
+      const d2 = new Date(dateSub[0]);
+      if (!Number.isNaN(d2.getTime())) return d2;
+    }
+    // Try "Jul 25" or "Jul 25 – Jul 26" (no year — assume current or next year)
+    const monthDayMatch = text.match(/([A-Za-z]{3,9})\s+(\d{1,2})(?:\s*[–-]\s*(?:[A-Za-z]{3,9}\s+)?(\d{1,2}))?/);
+    if (monthDayMatch) {
+      const monthStr = monthDayMatch[1];
+      const day = parseInt(monthDayMatch[2], 10);
+      const yearGuess = now.getFullYear();
+      const d3 = new Date(`${monthStr} ${day}, ${yearGuess}`);
+      if (!Number.isNaN(d3.getTime())) {
+        // If the date is in the past by more than 30 days, assume next year
+        if (d3 < now && (now - d3) > 30 * 86400000) {
+          d3.setFullYear(yearGuess + 1);
+        }
+        d3.setHours(0, 0, 0, 0);
+        return d3;
+      }
+    }
+    // Try day-of-week only "Sat, 10 AM – 3 PM" — find next occurrence of that weekday
+    const dowMatch = text.match(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)/i);
+    if (dowMatch) {
+      const dows = ['sun','mon','tue','wed','thu','fri','sat'];
+      const targetDow = dows.indexOf(dowMatch[1].toLowerCase());
+      if (targetDow >= 0) {
+        const d4 = new Date(now);
+        d4.setHours(0, 0, 0, 0);
+        let diff = (targetDow - d4.getDay() + 7) % 7;
+        if (diff === 0) diff = 7; // If today is that day, use next week
+        d4.setDate(d4.getDate() + diff);
+        return d4;
+      }
+    }
+  } catch (e) {
+    // best-effort; leave null
+  }
+  return null;
+};
+
+const BUSINESS_SEARCH_QUERIES = [
+  { q: 'auto repair shop', category: 'repair-shop' },
+  { q: 'auto parts store', category: 'parts-store' },
+  { q: 'performance auto shop', category: 'performance-shop' },
+  { q: 'car detailing', category: 'detailing' },
+  { q: 'towing service', category: 'towing' },
+  { q: 'tire shop', category: 'general-automotive' },
+  { q: 'car dealership', category: 'general-automotive' },
+  { q: 'auto body repair', category: 'repair-shop' },
+  { q: 'oil change', category: 'general-automotive' },
+  { q: 'transmission repair', category: 'repair-shop' },
+];
+
+// Core queries run daily (within free tier). Google Events only returns
+// results for event-specific phrasings — generic "car show" returns nothing.
+// Verified working: "auto shows near me", "cars and coffee <metro>".
+const REFRESH_CORE_QUERIES = [
+  'auto shows near me',
+  'cars and coffee near me',
+  'car meet near me',
+  'cars and coffee Chicago',
+  'car meet Chicago',
+];
+
+// Extended queries run when ?full=1 — metro-specific phrasings that verified
+// to return real google_events results (state/city names matter).
+const REFRESH_EXTENDED_QUERIES = [
+  'auto show Chicago', 'cars and coffee Milwaukee', 'car meet Milwaukee',
+  'cars and coffee Madison WI', 'car meet Indianapolis', 'auto show Indianapolis',
+  'cars and coffee Detroit', 'auto show Detroit', 'car meet St Louis',
+  'cars and coffee Minneapolis', 'car meet Minneapolis', 'auto show Minneapolis',
+  'cars and coffee Des Moines', 'car meet Kansas City', 'auto show St Louis',
+  'cars and coffee Rockford IL', 'car meet Wisconsin', 'auto show Milwaukee',
+  'swap meet Illinois', 'drag racing events Illinois', 'track days Midwest',
+  'classic car show Illinois', 'muscle car show Midwest', 'cars and coffee Peoria',
+  'car meet Springfield IL', 'cars and coffee Bloomington IL', 'auto show Quad Cities',
+];
+
+// In-process job state — tracks the job on THIS instance only (Cloud Run can
+// host multiple instances).
+let discoveredRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
+let businessRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
+
+// deps: { computeNextEventId, normalizeEventRecord, events }
+//   events — the in-memory mirror array GET /events reads from in memory mode.
+module.exports = function createRefresh(deps) {
+  const { computeNextEventId, normalizeEventRecord, events } = deps;
+
+  // Long-running SerpAPI google_maps refresh — pooled fetches + incremental
+  // upserts keyed on title|address; never wipes on a bad upstream day.
+  async function runDiscoveredBusinessesRefresh(requestId) {
+    if (mongoose.connection.readyState !== 1) {
+      await mongoose.connection.asPromise();
+    }
+    const { BusinessModel, ReviewModel } = require('../models/business');
+    if (!BusinessModel) throw new Error('Business models not available');
+
+    // Davis, IL coordinates (Lee County) — 50 mile radius
+    const ll = '@41.8,-89.2,11z';
+    const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_maps&q=${encodeURIComponent(q)}&type=search&ll=${encodeURIComponent(ll)}&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
+
+    const fetchOne = async ({ q, category }) => ({ q, category, json: await serpApiFetch(searchUrl(q), q) });
+    const settled = await runPool(BUSINESS_SEARCH_QUERIES, fetchOne, 4);
+
+    const seen = new Set();
+    const allDocs = [];
+    const results = [];
+
+    for (const r of settled) {
+      if (r.status !== 'fulfilled') {
+        const sq = BUSINESS_SEARCH_QUERIES[settled.indexOf(r)];
+        results.push({ query: sq.q, found: 0, error: String(r.reason?.message || r.reason) });
+        continue;
+      }
+      const { q, category, json } = r.value;
+      const places = Array.isArray(json?.local_results) ? json.local_results : [];
+      let count = 0;
+      for (const p of places) {
+        const dedupeKey = p.place_id || `${p.title}|${p.address}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+
+        const addrParts = (p.address || '').split(',').map(s => s.trim());
+        let city = '', state = '', zip = '', streetAddr = '';
+        if (addrParts.length >= 3) {
+          streetAddr = addrParts[0];
+          city = addrParts[1];
+          const stateZip = addrParts[2].match(/^([A-Z]{2})\s+(\d{5})/);
+          if (stateZip) { state = stateZip[1]; zip = stateZip[2]; }
+        } else if (addrParts.length === 2) {
+          streetAddr = addrParts[0];
+          const stateZip = addrParts[1].match(/^([A-Z]{2})\s+(\d{5})/);
+          if (stateZip) { state = stateZip[1]; zip = stateZip[2]; }
+        }
+
+        allDocs.push({
+          sourceKey: createHash('sha1').update(String(dedupeKey).toLowerCase().trim()).digest('hex'),
+          businessName: p.title || 'Unknown',
+          category,
+          description: p.description || `${p.type || q} in ${city || 'the area'}`,
+          services: p.types ? p.types.filter(Boolean) : [p.type || q],
+          address: p.address || '',
+          city,
+          state,
+          zipCode: zip,
+          geoCoordinates: p.gps_coordinates ? { lat: p.gps_coordinates.latitude, lon: p.gps_coordinates.longitude } : { lat: 0, lon: 0 },
+          phone: p.phone || '',
+          website: p.website || '',
+          hours: p.open_state || '',
+          logo: p.thumbnail || p.serpapi_thumbnail || '',
+          photos: p.thumbnail ? [p.thumbnail] : [],
+          rating: p.rating || 0,
+          reviewCount: p.reviews || 0,
+          verified: true,
+          tags: ['discovered', category],
+          ownerId: 'discovered-system',
+          ownerUsername: 'CarMatch_Discovered',
+        });
+        count++;
+      }
+      results.push({ query: q, found: count });
+    }
+
+    // Incremental ingest: upsert on sourceKey, then prune only records that
+    // disappeared upstream AND are >30 days stale. Low yield (<10) skips the
+    // prune entirely — a bad SerpAPI day must not wipe the directory.
+    let createdCount = 0;
+    let updatedCount = 0;
+    let prunedCount = 0;
+    const now = new Date();
+    for (const doc of allDocs) {
+      try {
+        const existing = await BusinessModel.findOne({ sourceKey: doc.sourceKey }).lean();
+        if (existing) {
+          await BusinessModel.updateOne({ _id: existing._id }, {
+            $set: {
+              refreshedAt: now, rating: doc.rating, reviewCount: doc.reviewCount,
+              phone: doc.phone || existing.phone, website: doc.website || existing.website,
+              hours: doc.hours || existing.hours, logo: doc.logo || existing.logo,
+              updatedAt: now,
+            },
+          });
+          updatedCount++;
+        } else {
+          await BusinessModel.create({ ...doc, refreshedAt: now });
+          createdCount++;
+        }
+      } catch (e) {
+        logger.warn('Failed to upsert discovered business', { name: doc.businessName, error: e?.message });
+      }
+    }
+
+    if (allDocs.length >= 10) {
+      const grace = new Date(Date.now() - 30 * 24 * 3600 * 1000);
+      const stale = await BusinessModel.find({
+        tags: 'discovered',
+        sourceKey: { $nin: allDocs.map(d => d.sourceKey) },
+        refreshedAt: { $lt: grace },
+      }).lean();
+      if (stale.length > 0) {
+        const staleIds = stale.map(b => b._id);
+        await ReviewModel.deleteMany({ businessId: { $in: staleIds } });
+        await BusinessModel.deleteMany({ _id: { $in: staleIds } });
+        prunedCount = stale.length;
+      }
+    } else {
+      logger.warn('businesses/refresh-discovered: low upstream yield — keeping existing listings', { count: allDocs.length });
+    }
+
+    logger.info('Discovered businesses refresh complete', { created: createdCount, updated: updatedCount, pruned: prunedCount, total: allDocs.length, requestId });
+    return {
+      message: 'Discovered businesses refreshed',
+      count: createdCount,
+      updated: updatedCount,
+      pruned: prunedCount,
+      total: allDocs.length,
+      results,
+    };
+  }
+
+  // Runs the SerpAPI google_events refresh end-to-end. Long-running (30+
+  // upstream calls plus per-event DB writes) — invoked in the background.
+  async function runDiscoveredEventsRefresh(queries, requestId) {
+    const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent(q)}&gl=us&hl=en&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
+
+    const fetchSerpApi = async (query) => ({ query, json: await serpApiFetch(searchUrl(query), query) });
+    const settled = await runPool(queries, fetchSerpApi, 4);
+
+    const allDocs = [];
+    const results = [];
+    for (const r of settled) {
+      if (r.status !== 'fulfilled') {
+        const query = queries[settled.indexOf(r)];
+        logger.warn('SerpAPI query failed', { query, error: r.reason?.message || r.reason });
+        results.push({ query, found: 0, error: String(r.reason?.message || r.reason) });
+        continue;
+      }
+      const { query, json } = r.value;
+      const eventsResults = Array.isArray(json?.events_results) ? json.events_results : [];
+      for (const ev of eventsResults) {
+        const dateText = ev?.date?.when || ev?.date?.start_date || (typeof ev?.date === 'string' ? ev.date : null);
+        let parsedDate = parseSerpApiDateText(ev?.date?.when);
+        if (!parsedDate && ev?.date?.start_date) {
+          parsedDate = parseSerpApiDateText(ev.date.start_date);
+        }
+        const addressArr = Array.isArray(ev?.address) ? ev.address : [];
+        const venueName = ev?.venue?.name || '';
+        const cityMatch = addressArr.find((a) => /,\s*[A-Z]{2}/.test(a || ''));
+        let city = '';
+        let state = '';
+        if (cityMatch) {
+          const parts = cityMatch.split(',').map((s) => s.trim());
+          city = parts[0] || '';
+          const stateZip = (parts[1] || '').trim().split(/\s+/);
+          state = stateZip[0] || '';
+        }
+        allDocs.push({
+          title: ev?.title || 'Untitled event',
+          dateText: dateText || '',
+          dateStart: parsedDate,
+          location: {
+            name: venueName,
+            address: addressArr,
+            city,
+            state,
+          },
+          link: ev?.link || '',
+          thumbnail: ev?.thumbnail || ev?.image || '',
+          description: ev?.description || '',
+          searchQuery: query,
+          source: 'google_events',
+        });
+      }
+      results.push({ query, found: eventsResults.length });
+    }
+
+    // Incremental ingest: upsert each discovered event by a stable sourceKey
+    // (title+date+location), stamp refreshedAt, then prune only stale records
+    // — never wipe the feed on a bad upstream day.
+    let createdCount = 0;
+    let updatedCount = 0;
+    let prunedCount = 0;
+    if (mongoose.connection.readyState === 1) {
+      const UserModel = require('../models/user');
+      const EventModel = require('../models/event');
+      if (!UserModel || !EventModel) throw new Error('Event models not available');
+      // Find or create a system user to be the "creator" of discovered events
+      let systemUser = await UserModel.findOne({ username: 'CarMatch_Discovered' }).lean();
+      if (!systemUser) {
+        systemUser = await UserModel.create({
+          mockId: '0',
+          username: 'CarMatch_Discovered',
+          email: 'discovered@carmatch.internal',
+          password: await bcrypt.hash(Math.random().toString(36), saltRounds),
+          name: 'CarMatch Events',
+          displayTag: 'CarMatch',
+          gender: 'prefer_not_to_say',
+          location: { city: 'USA', state: 'US', geoCoordinates: { lat: 0, lon: 0 } },
+          role: 'user',
+          developerOverride: false,
+          premiumStatus: false,
+          biography: 'Automated event discovery via SerpAPI',
+          profileImage: '',
+          carInterests: [],
+        });
+      }
+      const systemUserId = systemUser._id;
+
+      const seenKeys = new Set();
+      const now = new Date();
+      for (const doc of allDocs) {
+        try {
+          const keyMaterial = [doc.title, doc.dateText, doc.location.name, doc.location.city, doc.location.state]
+            .join('|').toLowerCase().replace(/\s+/g, ' ').trim();
+          const sourceKey = createHash('sha1').update(keyMaterial).digest('hex');
+          if (seenKeys.has(sourceKey)) continue;
+          seenKeys.add(sourceKey);
+
+          const locParts = [];
+          if (doc.location.name) locParts.push(doc.location.name);
+          if (doc.location.city) locParts.push(doc.location.city);
+          if (doc.location.state) locParts.push(doc.location.state);
+          const locationStr = locParts.join(', ') || 'See event link for details';
+
+          const existing = await EventModel.findOne({ sourceKey });
+          if (existing) {
+            // Still advertised upstream — refresh timestamp, image + description
+            await EventModel.updateOne({ _id: existing._id }, {
+              $set: {
+                refreshedAt: now,
+                image: doc.thumbnail || existing.image || '',
+                thumbnail: doc.thumbnail || existing.thumbnail || '',
+                date: doc.dateStart ? doc.dateStart.toISOString().split('T')[0] : existing.date,
+                location: locationStr,
+              },
+            });
+            updatedCount++;
+            continue;
+          }
+
+          // Build description with link to original source
+          let desc = doc.description || '';
+          if (doc.dateText) desc = (desc ? desc + '\n\n' : '') + `📅 ${doc.dateText}`;
+          if (doc.link) desc = (desc ? desc + '\n' : '') + `🔗 ${doc.link}`;
+
+          const nextId = await computeNextEventId();
+          const eventDoc = await EventModel.create({
+            id: nextId,
+            name: doc.title,
+            title: doc.title,
+            description: desc,
+            date: doc.dateStart ? doc.dateStart.toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+            location: locationStr,
+            image: doc.thumbnail || '',
+            thumbnail: doc.thumbnail || '',
+            tags: ['discovered', doc.searchQuery.replace(/\s+/g, '-')],
+            sourceKey,
+            refreshedAt: now,
+            createdByUserId: systemUserId,
+            createdByUsername: 'CarMatch_Discovered',
+            rsvps: [],
+            comments: [],
+          });
+
+          // Auto-create a discussion thread for this event
+          try {
+            const thread = await ForumThread.create({
+              categoryId: 'cat3',
+              title: doc.title,
+              authorId: systemUserId,
+              authorUsername: 'CarMatch_Discovered',
+            });
+            await EventModel.updateOne({ _id: eventDoc._id }, { $set: { threadId: thread._id } });
+            const introBody = `📅 ${doc.dateText || doc.dateStart?.toDateString() || 'Date TBD'}\n📍 ${locationStr}\n\n${doc.description || ''}${doc.link ? '\n\n🔗 More info: ' + doc.link : ''}`;
+            await ForumPost.create({
+              threadId: thread._id,
+              authorId: systemUserId,
+              authorUsername: 'CarMatch_Discovered',
+              body: introBody,
+            });
+          } catch (te) {
+            logger.warn('Auto thread create failed for discovered event', { title: doc.title, error: te?.message });
+          }
+
+          events.push(normalizeEventRecord(eventDoc));
+          createdCount++;
+        } catch (e) {
+          logger.warn('Failed to create discovered event', { title: doc.title, error: e?.message });
+        }
+      }
+
+      // Prune stale discovered events: not seen in this run AND last refreshed
+      // >7 days ago, OR already past-dated. Skipped entirely when the upstream
+      // yield is suspiciously low (<10 docs) — a bad SerpAPI day must not
+      // wipe the feed.
+      if (allDocs.length >= 10) {
+        const grace = new Date(Date.now() - 7 * 24 * 3600 * 1000);
+        const today = new Date().toISOString().split('T')[0];
+        const stale = await EventModel.find({
+          tags: 'discovered',
+          $or: [
+            { sourceKey: { $nin: [...seenKeys] }, refreshedAt: { $lt: grace } },
+            { date: { $lt: today } },
+          ],
+        }).lean();
+        if (stale.length > 0) {
+          const staleIds = stale.map(e => e._id);
+          const staleThreadIds = stale.filter(e => e.threadId).map(e => e.threadId);
+          if (staleThreadIds.length > 0) {
+            await ForumPost.deleteMany({ threadId: { $in: staleThreadIds } });
+            await ForumThread.deleteMany({ _id: { $in: staleThreadIds } });
+          }
+          await EventModel.deleteMany({ _id: { $in: staleIds } });
+          const staleSet = new Set(staleIds.map(String));
+          for (let i = events.length - 1; i >= 0; i--) {
+            if (staleSet.has(String(events[i]._id))) events.splice(i, 1);
+          }
+          prunedCount = stale.length;
+        }
+      } else {
+        logger.warn('refresh-discovered: low upstream yield — keeping existing events', { count: allDocs.length });
+      }
+    } else {
+      logger.warn('refresh-discovered: MongoDB not connected, events not created', { count: allDocs.length });
+    }
+
+    logger.info('Discovered events refresh complete', { created: createdCount, updated: updatedCount, pruned: prunedCount, total: allDocs.length, queries: queries.length, requestId });
+    return {
+      message: 'Discovered events refreshed',
+      count: createdCount,
+      updated: updatedCount,
+      pruned: prunedCount,
+      total: allDocs.length,
+      queries: queries.length,
+      results,
+    };
+  }
+
+  // Shared 202-trigger: check auth, reject if already running, flag the job,
+  // arm a watchdog so `running` can never stick, run in background.
+  const makeTrigger = (getJob, setJob, run, failLabel, getQueryCount, isEvents) => (req, res) => {
+    if (!checkRefreshAuth(req, res)) return;
+    if (!SERPAPI_KEY) {
+      return res.status(503).json({ message: 'SerpAPI key not configured' });
+    }
+    const job = getJob();
+    if (job.running) {
+      return res.status(202).json({ message: 'Refresh already running', running: true, startedAt: job.startedAt });
+    }
+
+    const requestId = req.requestId;
+    const runArgs = [];
+    if (isEvents) {
+      const isFullRefresh = req.query.full === '1' || req.query.full === 'true' || req.body?.full === true;
+      const queries = isFullRefresh ? [...REFRESH_CORE_QUERIES, ...REFRESH_EXTENDED_QUERIES] : REFRESH_CORE_QUERIES;
+      logger.info('Event refresh mode', { full: isFullRefresh, queryCount: queries.length, requestId });
+      runArgs.push(queries);
+    }
+    runArgs.push(requestId);
+
+    setJob({ running: true, startedAt: new Date().toISOString(), finishedAt: null, result: null, error: null });
+    const watchdog = setTimeout(() => {
+      const j = getJob();
+      if (j.running) {
+        logger.error(`${failLabel} refresh watchdog timeout`, { requestId });
+        setJob({ running: false, startedAt: j.startedAt, finishedAt: new Date().toISOString(), result: null, error: 'Job exceeded 12 minute watchdog' });
+      }
+    }, 12 * 60 * 1000);
+    watchdog.unref();
+    run(...runArgs)
+      .finally(() => clearTimeout(watchdog))
+      .then((result) => {
+        const j = getJob();
+        setJob({ running: false, startedAt: j.startedAt, finishedAt: new Date().toISOString(), result, error: null });
+      })
+      .catch((error) => {
+        logger.error(`${failLabel} refresh failed`, { error: error?.message || error, requestId });
+        const j = getJob();
+        setJob({ running: false, startedAt: j.startedAt, finishedAt: new Date().toISOString(), result: null, error: String(error?.message || error) });
+      });
+
+    return res.status(202).json({ message: 'Refresh started', running: true, queryCount: getQueryCount(req) });
+  };
+
+  const makeStatus = (getJob) => (req, res) => {
+    if (!checkRefreshAuth(req, res)) return;
+    return res.json(getJob());
+  };
+
+  return {
+    eventsRefreshTrigger: makeTrigger(
+      () => discoveredRefreshJob,
+      (j) => { discoveredRefreshJob = j; },
+      runDiscoveredEventsRefresh,
+      'Discovered events',
+      (req) => (req.query.full === '1' || req.query.full === 'true' || req.body?.full === true
+        ? REFRESH_CORE_QUERIES.length + REFRESH_EXTENDED_QUERIES.length
+        : REFRESH_CORE_QUERIES.length),
+      true,
+    ),
+    eventsRefreshStatus: makeStatus(() => discoveredRefreshJob),
+    businessesRefreshTrigger: makeTrigger(
+      () => businessRefreshJob,
+      (j) => { businessRefreshJob = j; },
+      runDiscoveredBusinessesRefresh,
+      'Discovered businesses',
+      () => BUSINESS_SEARCH_QUERIES.length,
+      false,
+    ),
+    businessesRefreshStatus: makeStatus(() => businessRefreshJob),
+  };
+};
