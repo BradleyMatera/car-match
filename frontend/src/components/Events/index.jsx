@@ -6,12 +6,14 @@ import 'react-calendar/dist/Calendar.css';
 import './Events.css';
 import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
-import Slider from 'react-slick';
+import SliderPkg from 'react-slick';
+const Slider = SliderPkg.default || SliderPkg;
 import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import Section from '../Section';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
+import Icon from '../Icons';
 
 const Events = () => {
   const [events, setEvents] = useState([]);
@@ -404,7 +406,7 @@ const Events = () => {
         )}
         {!loadingEvents && events.length === 0 && (
           <div className="events-empty-state">
-            <div className="empty-state-icon">📅</div>
+            <div className="empty-state-icon"><Icon name="calendar" size={36} /></div>
             <h3>No events yet. Be the first to create one!</h3>
             {currentUser ? (
               <button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Event</button>
@@ -415,7 +417,7 @@ const Events = () => {
         )}
         {!loadingEvents && events.length > 0 && filteredEvents.length === 0 && (
           <div className="events-empty-state">
-            <div className="empty-state-icon">🔍</div>
+            <div className="empty-state-icon"><Icon name="search" size={36} /></div>
             <h3>No events match your search.</h3>
             <button className="btn" onClick={() => { setSearchQuery(''); setDateFilter('all'); }}>Clear filters</button>
           </div>
@@ -428,7 +430,7 @@ const Events = () => {
               const hasThread = Boolean(event.threadId);
               const organizerDisplay = isMine ? 'You' : event.createdByUsername || 'Unknown';
               const canEnsureThread = hasThread || isMine || currentUser?.developerOverride || userRole === 'admin';
-              const rsvpLabel = isMine ? 'Organizer' : (isRsvped(eventId) ? '✅ Going' : 'RSVP');
+              const rsvpLabel = isMine ? 'Organizer' : (isRsvped(eventId) ? 'Going' : 'RSVP');
 
               const handleCardClick = async () => {
                 try {
@@ -482,8 +484,8 @@ const Events = () => {
                           : 'Date TBA'}
                       </p>
                       <div className="event-meta">
-                        <span>📍 {event.location || 'TBD'}</span>
-                        <span>👥 {event.rsvpCount || 0} attending</span>
+                        <span><Icon name="pin" size={13} /> {event.location || 'TBD'}</span>
+                        <span><Icon name="users" size={13} /> {event.rsvpCount || 0} attending</span>
                       </div>
                       <div className="organizer-meta">
                         <span>Organizer: {organizerDisplay}</span>
@@ -537,9 +539,9 @@ const Events = () => {
                 </div>
                 <h2>{selectedEvent.title}</h2>
                 <div className="hero-meta">
-                  <span>📅 {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) : 'Date TBA'}</span>
-                  <span>📍 {selectedEvent.location || 'TBD'}</span>
-                  <span>👥 {selectedEvent.rsvpCount || 0} attending</span>
+                  <span><Icon name="calendar" size={13} /> {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) : 'Date TBA'}</span>
+                  <span><Icon name="pin" size={13} /> {selectedEvent.location || 'TBD'}</span>
+                  <span><Icon name="users" size={13} /> {selectedEvent.rsvpCount || 0} attending</span>
                 </div>
               </div>
             </div>
@@ -597,7 +599,7 @@ const Events = () => {
                     disabled={isOwner || pendingRsvp === selectedEventId}
                     onClick={() => handleRsvpToggle(selectedEvent.id)}
                   >
-                    {pendingRsvp === selectedEventId ? 'Updating…' : (isOwner ? 'Organizer' : (selectedEventRsvped ? '✅ Going' : 'RSVP to Event'))}
+                    {pendingRsvp === selectedEventId ? 'Updating…' : (isOwner ? 'Organizer' : (selectedEventRsvped ? 'Going' : 'RSVP to Event'))}
                   </button>
                   {selectedEventRsvped && !isOwner && <p className="rsvp-confirmation">You are confirmed for this event!</p>}
                   {isOwner && <p className="rsvp-confirmation">Organizers are automatically listed for their events.</p>}
@@ -605,9 +607,9 @@ const Events = () => {
                 <div className="side-card">
                   <h4>Event at a Glance</h4>
                   <ul className="glance-list">
-                    <li>📅 {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString() : 'Date TBA'}</li>
-                    <li>📍 {selectedEvent.location || 'TBD'}</li>
-                    <li>🧑‍💼 Organizer: {isOwner ? 'You' : selectedEvent.createdByUsername || 'Unknown'}</li>
+                    <li><Icon name="calendar" size={13} /> {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString() : 'Date TBA'}</li>
+                    <li><Icon name="pin" size={13} /> {selectedEvent.location || 'TBD'}</li>
+                    <li><Icon name="user" size={13} /> Organizer: {isOwner ? 'You' : selectedEvent.createdByUsername || 'Unknown'}</li>
                   </ul>
                 </div>
                 <div className="side-card">

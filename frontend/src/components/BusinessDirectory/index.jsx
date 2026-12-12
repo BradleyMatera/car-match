@@ -4,6 +4,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
+import Icon from '../Icons';
 
 const CATEGORIES = [
   { value: '', label: 'All Categories' },
@@ -214,7 +215,7 @@ const BusinessDirectory = () => {
 
       {!loading && !error && businesses.length === 0 && (
         <div className="bd-empty-state">
-          <div className="bd-empty-icon">🏪</div>
+          <div className="bd-empty-icon"><Icon name="wrench" size={34} /></div>
           <h3>No businesses found</h3>
           <p>{currentUser ? 'Be the first to list your business!' : 'Log in to list your business.'}</p>
         </div>
@@ -225,7 +226,7 @@ const BusinessDirectory = () => {
           {businesses.map(biz => (
             <div key={biz.id || biz._id} className="bd-card" onClick={() => openBusiness(biz)}>
               <div className="bd-card-header">
-                {biz.logo ? <img src={biz.logo} alt={biz.businessName} className="bd-card-logo" onError={(e) => e.target.style.display = 'none'} /> : <div className="bd-card-logo-placeholder">🔧</div>}
+                {biz.logo ? <img src={biz.logo} alt={biz.businessName} className="bd-card-logo" onError={(e) => e.target.style.display = 'none'} /> : <div className="bd-card-logo-placeholder"><Icon name="wrench" size={22} /></div>}
                 <div>
                   <h3>{biz.businessName}</h3>
                   <span className="bd-card-category">{CATEGORY_LABELS[biz.category] || biz.category}</span>

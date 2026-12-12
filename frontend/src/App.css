@@ -26,31 +26,43 @@ main {
   justify-content: space-between;
   align-items: center;
   padding: 0 32px;
-  height: 64px;
-  background: rgba(10, 10, 15, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  height: 60px;
+  background: rgba(13, 14, 16, 0.92);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-light);
   z-index: 1000;
   transition: all var(--transition);
 }
 
-.top-nav:hover {
-  border-bottom-color: var(--border);
+/* Rev-line: the 2px red edge under the nav — the one constant brand mark */
+.top-nav::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary) 0%, var(--primary) 32%, transparent 32%);
 }
 
 .logo {
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-  background: var(--gradient-red);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-primary);
   cursor: pointer;
-  transition: transform var(--transition-spring);
+  transition: color var(--transition);
 }
-.logo:hover { transform: scale(1.05); }
+.logo:hover { color: var(--primary); }
+.logo .cm-icon { color: var(--primary); }
+.logo .logo-text em {
+  font-style: normal;
+  color: var(--primary);
+}
 
 /* Desktop nav — hidden on mobile */
 .nav-desktop {
@@ -69,8 +81,9 @@ nav a {
   color: var(--text-secondary);
   text-decoration: none;
   font-weight: 500;
-  font-size: 14px;
-  padding: 8px 14px;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  padding: 8px 13px;
   border-radius: var(--radius-sm);
   transition: all var(--transition);
   display: inline-block;
@@ -86,11 +99,12 @@ nav a:active {
   transform: scale(0.97);
 }
 
-/* Active nav link */
+/* Active nav link — underlined in signal red, pit-lane style */
 nav a[aria-current="page"],
 nav a.active {
-  color: var(--primary);
-  background: var(--primary-glow);
+  color: var(--text-primary);
+  box-shadow: inset 0 -2px 0 var(--primary);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
 nav.disabled {
@@ -100,12 +114,16 @@ nav.disabled {
 
 /* Join CTA in nav */
 nav a.nav-join-link {
-  background: var(--gradient-red);
+  background: var(--primary);
   color: #fff;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 12.5px;
+  padding: 8px 16px;
 }
 nav a.nav-join-link:hover {
-  background: linear-gradient(135deg, #ff1a0f 0%, #e10600 100%);
+  background: var(--primary-hover);
   color: #fff;
 }
 
@@ -259,7 +277,7 @@ nav a.nav-join-link:hover {
 
 .hero {
   position: relative;
-  min-height: 500px;
+  min-height: 480px;
   background: var(--gradient-hero);
   color: var(--text-primary);
   display: flex;
@@ -267,42 +285,61 @@ nav a.nav-join-link:hover {
   overflow: hidden;
 }
 
+/* Carbon weave over the hero — geometry, not a photo filter */
 .hero::before {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0; bottom: 0;
-  background: radial-gradient(ellipse at top right, var(--primary-glow), transparent 60%);
-  opacity: 0.5;
+  inset: 0;
+  background: var(--texture-carbon);
+}
+
+/* Faint red horizon bottom-left — like a lit start/finish strip */
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--primary) 0%, rgba(225,6,0,0.5) 35%, transparent 70%);
 }
 
 .hero-content {
-  max-width: 800px;
+  max-width: var(--container-xl);
+  width: 100%;
   margin: 0 auto;
-  text-align: center;
   padding: var(--space-2xl) var(--space-xl);
   position: relative;
   z-index: 1;
 }
 
+.hero-eyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-left: 2px solid var(--primary);
+  padding-left: 12px;
+  margin-bottom: var(--space-md);
+}
+
 .hero h1 {
-  font-size: 3.5rem;
-  font-weight: 900;
+  font-size: clamp(3rem, 7vw, 5.25rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
   margin-bottom: var(--space-lg);
+  max-width: 14ch;
   animation: fadeIn 0.8s ease-out;
-  background: linear-gradient(135deg, #f0f0f5 0%, #a0a0b5 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
 }
 
 .hero-text {
-  font-size: 1.25rem;
+  font-size: 1.15rem;
   color: var(--text-secondary);
   margin-bottom: var(--space-xl);
-  line-height: 1.7;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
+  line-height: 1.65;
+  max-width: 480px;
   animation: fadeIn 1.2s ease-out;
 }
 

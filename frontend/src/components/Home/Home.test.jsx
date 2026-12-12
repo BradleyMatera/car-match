@@ -38,9 +38,9 @@ describe('Home component', () => {
     api.getBusinesses.mockResolvedValue([]);
   });
 
-  test('renders hero section with "Discover Your Next Drive"', () => {
+  test('renders hero section', () => {
     renderHome();
-    expect(screen.getByRole('heading', { name: /discover your next drive/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /home of automotive culture/i })).toBeInTheDocument();
   });
 
   test('renders community stats section', async () => {

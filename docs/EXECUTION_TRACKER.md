@@ -6,9 +6,10 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 ## Deployment state (verified 2026-12-12)
 
 - Backend: Cloud Run `car-match-backend-00032-9xz` @ `https://car-match-backend-235262169348.us-central1.run.app` — Node 22 image, mongoose 9, `db.connected=true`
-- Frontend: `main.bd662edf.js` on GitHub Pages — guest browsing live
+- Frontend: **Vite 8** build on GitHub Pages — guest browsing + real events live; initial JS 83KB gzip (was 135KB)
 - DB: 0 privileged accounts remain; 10 demo accounts stripped (role=user, devOverride=false, passwords invalidated); 3 stray devOverride accounts neutralized; `attacker1` absent; `verify_user1` (my verify account) removed
 - Sessions: `TOKEN_VERSION=2` — all pre-fix JWTs invalidated
+- Vulns: backend 0, frontend 0 (was 69+1 critical under CRA toolchain)
 
 ## P0 — Security & data integrity — DONE + VERIFIED-PROD
 
@@ -28,6 +29,14 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 | Old JWTs valid after fixes | TOKEN_VERSION=2 on deploy | rev 00032 |
 
 ## P1 — Deployed
+
+| Finding | Resolution | Status |
+|---|---|---|
+| CRA toolchain (deprecated, 69 dev vulns) | Migrated to Vite 8 + Vitest; .js→.jsx, jest→vi, require→import | verified-prod (deploy 19s) |
+| Single 483KB bundle | Route-level code splitting → 264KB initial | verified-prod |
+| Empty JSON-LD, dup manifest, relative og:image, generic title, dead FAQ/sameAs schema | Rewritten index.html | verified-prod |
+| Login custom validation dead code (native required blocked it) | Removed required attrs; app validation runs | deployed |
+| refresh-events/businesses/keep-warm workflows disabled | Re-enabled; manual run populated 176 events | verified-prod |
 
 | Finding | Resolution | Status |
 |---|---|---|

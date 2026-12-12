@@ -8,6 +8,7 @@ import Grid from '../Grid';
 import Spacing from '../Spacing';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
+import Icon from '../Icons';
 
 const UpgradeModal = ({ show, onClose, onUpgrade }) => {
   if (!show) return null;
@@ -480,7 +481,7 @@ const Profile = () => {
   };
 
   const renderProfilePhoto = () => {
-    const fallback = currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : '🚗';
+    const fallback = currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'CM';
     if (photoFailed) {
       return (
         <div className="profile-photo profile-photo-fallback" role="img" aria-label="Profile avatar">
@@ -528,7 +529,7 @@ const Profile = () => {
       const url = conns.website.startsWith('http') ? conns.website : `https://${conns.website}`;
       links.push(
         <a key="web" className="social-link" href={url} target="_blank" rel="noopener noreferrer" title="Website" aria-label="Website">
-          <span>🔗</span>
+          <Icon name="link" size={16} />
         </a>
       );
     }
@@ -597,7 +598,7 @@ const Profile = () => {
             <div className="profile-avatar-ring">
               {renderProfilePhoto()}
             </div>
-            <div className="profile-photo-edit" onClick={() => document.getElementById('profile-photo-input')?.click()} style={{ cursor: 'pointer' }} title="Update profile photo"><span>📷</span></div>
+            <div className="profile-photo-edit" onClick={() => document.getElementById('profile-photo-input')?.click()} style={{ cursor: 'pointer' }} title="Update profile photo"><Icon name="camera" size={15} /></div>
             <input id="profile-photo-input" type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file || !token) return;
@@ -622,9 +623,9 @@ const Profile = () => {
             {currentUser.displayTag && <span className="profile-display-tag">@{currentUser.displayTag}</span>}
             <div className="profile-meta-row">
               <p className="location">
-                <span>📍</span> {currentUser.location?.city || 'Unknown City'}, {currentUser.location?.state || 'N/A'}
+                <Icon name="pin" size={14} /> {currentUser.location?.city || 'Unknown City'}, {currentUser.location?.state || 'N/A'}
               </p>
-              <span className="profile-member-since">🗓 Member since {formatMemberSince(currentUser.createdAt || currentUser.joinedDate)}</span>
+              <span className="profile-member-since"><Icon name="calendar" size={13} /> Member since {formatMemberSince(currentUser.createdAt || currentUser.joinedDate)}</span>
             </div>
             <div className="car-interests">
               {(currentUser.carInterests || []).map((interest) => (
@@ -670,7 +671,7 @@ const Profile = () => {
         <h2>My Garage</h2>
         {(currentUser.cars || []).length === 0 && !showAddVehicle && (
           <div className="card empty">
-            <div className="empty-illustration">🚗</div>
+            <div className="empty-illustration"><Icon name="car" size={40} /></div>
             <div className="h3">No vehicles in your garage yet</div>
             <div className="empty-text">Add your first ride to show off your build to the community.</div>
             <button className="btn btn-primary" onClick={() => setShowAddVehicle(true)}>Add Vehicle</button>
@@ -765,14 +766,14 @@ const Profile = () => {
               return (
                 <div key={eid} className="event-card">
                   <div className="title">{ev.title}</div>
-                  {going && <span className="rsvp-status">✅ You're Attending</span>}
+                  {going && <span className="rsvp-status"><Icon name="check" size={13} /> You're Attending</span>}
                   <div className="meta">
-                    <span>📅 {ev.date ? new Date(ev.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'TBD'}</span>
-                    <span>📍 {ev.location || 'TBD'}</span>
+                    <span><Icon name="calendar" size={13} /> {ev.date ? new Date(ev.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'TBD'}</span>
+                    <span><Icon name="pin" size={13} /> {ev.location || 'TBD'}</span>
                   </div>
                   <div className="actions">
                     <button className={`btn btn-small rsvp-toggle ${going ? 'going' : ''}`} onClick={()=> toggleRsvp(eid)}>
-                      {going ? '✅ Going (Cancel)' : 'RSVP'}
+                      {going ? 'Going (Cancel)' : 'RSVP'}
                     </button>
                     <a className="btn btn-small" href={`#/events?event=${encodeURIComponent(eid)}`}>View</a>
                   </div>
@@ -782,7 +783,7 @@ const Profile = () => {
           </Grid>
         ) : (
           <div className="card empty">
-            <div className="empty-illustration">📅</div>
+            <div className="empty-illustration"><Icon name="calendar" size={40} /></div>
             <div className="h3">You haven't created any events yet</div>
             <div className="empty-text">Create an event to bring the community together.</div>
             <a className="btn btn-primary" href="#/events">Browse Events</a>
@@ -966,7 +967,7 @@ const Profile = () => {
             </div>
           ) : (
             <div className="message-filters filter-locked">
-              <span className="filter-lock-icon">🔒 Premium filters locked — upgrade to filter by gender, radius & proximity</span>
+              <span className="filter-lock-icon"><Icon name="lock" size={13} /> Premium filters locked — upgrade to filter by gender, radius & proximity</span>
             </div>
           )
         )}
@@ -984,7 +985,7 @@ const Profile = () => {
                 <strong className={isUnread ? 'unread-sender' : ''}>
                   {msg.senderId === currentUser.id ? `To: ${msg.recipientUsername}` : `From: ${msg.senderUsername}`}
                 </strong> 
-                {msg.senderEffectivePremiumStatus && msg.senderId !== currentUser.id && !msg.systemMessage && <span className="premium-sender-badge">👑 Premium</span>}
+                {msg.senderEffectivePremiumStatus && msg.senderId !== currentUser.id && !msg.systemMessage && <span className="premium-sender-badge"><Icon name="star" size={12} /> Premium</span>}
               </p>
               <p className="message-text">{msg.text}</p>
               <small>{new Date(msg.timestamp).toLocaleString()} {!msg.systemMessage && (msg.read ? '- Read' : '- Unread')}</small>
@@ -1001,7 +1002,7 @@ const Profile = () => {
                       {msg.read ? 'Mark Unread' : 'Mark Read'}
                     </button>
                   )}
-                  <button onClick={() => handleDeleteMessage(msg.id || msg._id)} className="btn-small btn-danger message-delete-btn" title="Delete message" aria-label="Delete message">🗑</button>
+                  <button onClick={() => handleDeleteMessage(msg.id || msg._id)} className="btn-small btn-danger message-delete-btn" title="Delete message" aria-label="Delete message"><Icon name="trash" size={13} /></button>
                 </div>
               )}
             </div>

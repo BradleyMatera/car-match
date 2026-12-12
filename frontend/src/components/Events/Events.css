@@ -75,29 +75,38 @@
 
 /* ── Header ─────────────────────────────────── */
 .events-header {
-  text-align: center;
   margin-bottom: var(--space-xl);
-}
-.events-header h1 {
-  font-size: 2.75rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--border-light);
   position: relative;
-  display: inline-block;
-  letter-spacing: -0.03em;
 }
-.events-header h1::after {
+.events-header::after {
   content: '';
   position: absolute;
-  bottom: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 60px;
-  height: 3px;
-  border-radius: var(--radius-full);
-  background: var(--gradient-red);
-  box-shadow: 0 0 12px var(--primary-glow);
+  left: 0; bottom: -1px;
+  width: 56px; height: 2px;
+  background: var(--primary);
+}
+.events-header h1 {
+  font-family: var(--font-display);
+  font-size: 2.4rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  margin-bottom: var(--space-sm);
+}
+.events-header h1::before {
+  content: '//';
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--accent);
+  margin-right: 10px;
+}
+.events-header p {
+  color: var(--text-secondary);
+  max-width: 560px;
 }
 .page-description {
   max-width: 800px;
@@ -239,10 +248,13 @@
   display: flex;
   align-items: center;
 }
-.carousel-content .event-meta span::before {
-  content: '•';
-  margin-right: 5px;
-  color: var(--primary);
+.carousel-content .event-meta span {
+  gap: 6px;
+}
+.event-meta .cm-icon, .glance-list .cm-icon {
+  color: var(--accent);
+  vertical-align: -2px;
+  margin-right: 2px;
 }
 
 /* ── Badges & chips ─────────────────────────── */
@@ -690,10 +702,9 @@
   font-weight: 700;
 }
 .react-calendar__tile--active {
-  background: var(--gradient-red) !important;
+  background: var(--primary) !important;
   color: #fff !important;
   font-weight: 700;
-  box-shadow: 0 2px 12px var(--primary-glow);
 }
 .react-calendar__tile--active:enabled:hover {
   background: var(--primary-hover) !important;
@@ -701,20 +712,18 @@
 .react-calendar__tile.has-events {
   position: relative;
   font-weight: 700;
-  background: var(--primary-glow);
   color: var(--text-primary);
 }
 .react-calendar__tile.has-events::after {
   content: '';
   position: absolute;
-  bottom: 5px;
+  bottom: 4px;
   left: 50%;
   transform: translateX(-50%);
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
   border-radius: 50%;
   background: var(--primary);
-  box-shadow: 0 0 6px var(--primary-glow);
 }
 .react-calendar__month-view__days__day--neighboringMonth {
   color: var(--text-muted);

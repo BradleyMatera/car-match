@@ -4,6 +4,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
+import Icon from '../Icons';
 
 const CATEGORIES = [
   { value: '', label: 'All' },
@@ -108,8 +109,8 @@ const Marketplace = () => {
             <span className="mp-location">{selectedListing.location?.city}{selectedListing.location?.state ? ', ' + selectedListing.location.state : ''}</span>
           </div>
           <p className="mp-detail-desc">{selectedListing.description}</p>
-          {selectedListing.contactPhone && <p className="mp-contact">📞 {selectedListing.contactPhone}</p>}
-          {selectedListing.contactEmail && <p className="mp-contact">✉️ <a href={`mailto:${selectedListing.contactEmail}`}>{selectedListing.contactEmail}</a></p>}
+          {selectedListing.contactPhone && <p className="mp-contact"><Icon name="phone" size={13} /> {selectedListing.contactPhone}</p>}
+          {selectedListing.contactEmail && <p className="mp-contact"><Icon name="mail" size={13} /> <a href={`mailto:${selectedListing.contactEmail}`}>{selectedListing.contactEmail}</a></p>}
           {isOwner && selectedListing.status === 'active' && (
             <div className="mp-owner-actions">
               <button className="btn btn-primary" onClick={() => handleMarkSold(selectedListing.id || selectedListing._id)}>Mark as Sold</button>
@@ -151,7 +152,7 @@ const Marketplace = () => {
 
       {!loading && !error && listings.length === 0 && (
         <div className="mp-empty-state">
-          <div className="mp-empty-icon">📦</div>
+          <div className="mp-empty-icon"><Icon name="tag" size={34} /></div>
           <h3>No listings found</h3>
           <p>{currentUser ? 'Post the first listing!' : 'Log in to post a listing.'}</p>
         </div>
@@ -162,7 +163,7 @@ const Marketplace = () => {
           {listings.map(item => (
             <div key={item.id || item._id} className={`mp-card ${item.status === 'sold' ? 'mp-card-sold' : ''}`} onClick={() => setSelectedListing(item)}>
               <div className="mp-card-image">
-                {item.photos && item.photos[0] ? <img src={item.photos[0]} alt={item.title} onError={(e) => e.target.style.display = 'none'} /> : <div className="mp-card-no-image">🚗</div>}
+                {item.photos && item.photos[0] ? <img src={item.photos[0]} alt={item.title} onError={(e) => e.target.style.display = 'none'} /> : <div className="mp-card-no-image"><Icon name="car" size={34} /></div>}
                 {item.status === 'sold' && <div className="mp-sold-overlay">SOLD</div>}
               </div>
               <div className="mp-card-body">

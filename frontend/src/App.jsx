@@ -5,6 +5,7 @@ import Home from './components/Home';
 import Login from './components/Login';
 import Layout from './components/Layout';
 import AuthContext, { AuthProvider } from './context/AuthContext';
+import Icon from './components/Icons';
 import { trackPageView } from './utils/analytics';
 
 const Events = lazy(() => import('./components/Events'));
@@ -64,7 +65,7 @@ function AppContent() {
   return (
     <div className={`App ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
       <header className="top-nav">
-        <Link to="/" className="logo">CarMatch</Link>
+        <Link to="/" className="logo"><Icon name="flagCheckered" size={22} strokeWidth={1.9} /><span className="logo-text">CAR<em>MATCH</em></span></Link>
         <nav className="nav-desktop">
           <ul>
             {navLinks}

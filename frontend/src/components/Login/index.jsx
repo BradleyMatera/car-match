@@ -4,6 +4,7 @@ import './Login.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
+import Icon from '../Icons';
 
 const Login = () => {
   const [username, setUsername] = useState('');
@@ -88,7 +89,7 @@ const Login = () => {
       <div className="auth-container">
         <div className="auth-bg" />
         <div className="auth-card">
-          <div className="auth-logo">CarMatch</div>
+          <div className="auth-logo"><Icon name="flagCheckered" size={22} strokeWidth={1.9} /><span>CAR<em>MATCH</em></span></div>
           <h2>Reset Password</h2>
           <p className="auth-subtitle">Enter your email and we'll send you reset instructions.</p>
 
@@ -131,7 +132,7 @@ const Login = () => {
     <div className="auth-container">
       <div className="auth-bg" />
       <div className="auth-card">
-        <div className="auth-logo">CarMatch</div>
+        <div className="auth-logo"><Icon name="flagCheckered" size={22} strokeWidth={1.9} /><span>CAR<em>MATCH</em></span></div>
         <h2>Welcome Back</h2>
         <p className="auth-subtitle">Sign in to continue to your garage, events, and community.</p>
 
@@ -169,7 +170,7 @@ const Login = () => {
                 tabIndex={-1}
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? '🙈' : '👁️'}
+                {showPassword ? 'HIDE' : 'SHOW'}
               </button>
             </div>
           </div>
@@ -202,9 +203,9 @@ const Login = () => {
         </div>
 
         <div className="auth-features">
-          <div className="auth-feature-item">🏁 Join car events near you</div>
-          <div className="auth-feature-item">🔧 Track your garage & recalls</div>
-          <div className="auth-feature-item">💬 Connect with enthusiasts</div>
+          <div className="auth-feature-item"><Icon name="flagCheckered" size={16} /> Join car events near you</div>
+          <div className="auth-feature-item"><Icon name="wrench" size={16} /> Track your garage & recalls</div>
+          <div className="auth-feature-item"><Icon name="message" size={16} /> Connect with enthusiasts</div>
         </div>
       </div>
     </div>

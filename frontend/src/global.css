@@ -1,55 +1,70 @@
 :root {
   /* ═══════════════════════════════════════════════
-     CarMatch Design System — Dark Theme
-     Modern automotive community aesthetic
+     CarMatch Design System — "Pit Wall" dark theme
+     Motorsport instrumentation + editorial magazine.
+     Signal red is scarce on purpose: it means "action",
+     "live", or "limit" — never decoration.
      ═══════════════════════════════════════════════ */
 
-  /* Backgrounds */
-  --bg-base: #0a0a0f;
-  --bg-surface: #14141f;
-  --bg-elevated: #1c1c2e;
-  --bg-hover: #24243a;
-  --bg-input: #1a1a28;
+  /* Type stack */
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
 
-  /* Primary — Racing Red */
+  /* Surfaces — graphite, not blue-tinted */
+  --bg-base: #0d0e10;
+  --bg-surface: #15171a;
+  --bg-elevated: #1d2025;
+  --bg-hover: #262a30;
+  --bg-input: #191c20;
+
+  /* Signal — rev-limit red */
   --primary: #e10600;
-  --primary-hover: #ff1a0f;
-  --primary-dim: #c00500;
-  --primary-glow: rgba(225, 6, 0, 0.35);
+  --primary-hover: #f4231a;
+  --primary-dim: #a80d08;
+  --primary-glow: rgba(225, 6, 0, 0.32);
 
-  /* Accent — Electric Blue */
-  --accent: #00d4ff;
-  --accent-hover: #33ddff;
-  --accent-dim: #0099bb;
-  --accent-glow: rgba(0, 212, 255, 0.25);
+  /* Instrument — gauge-illumination amber (replaces cyan) */
+  --accent: #f0a500;
+  --accent-hover: #ffc42e;
+  --accent-dim: #b57e00;
+  --accent-glow: rgba(240, 165, 0, 0.22);
 
-  /* Text */
-  --text-primary: #f0f0f5;
-  --text-secondary: #a0a0b5;
-  --text-muted: #606075;
-  --text-inverse: #0a0a0f;
+  /* Text — warm off-white */
+  --text-primary: #f2f0ec;
+  --text-secondary: #9aa0a8;
+  --text-muted: #5c6168;
+  --text-inverse: #0d0e10;
 
   /* Semantic */
-  --success: #00d97e;
-  --success-bg: rgba(0, 217, 126, 0.12);
-  --warning: #ffb020;
-  --warning-bg: rgba(255, 176, 32, 0.12);
-  --error: #ff3860;
-  --error-bg: rgba(255, 56, 96, 0.12);
-  --info: #00d4ff;
-  --info-bg: rgba(0, 212, 255, 0.12);
+  --success: #2fd67d;
+  --success-bg: rgba(47, 214, 125, 0.12);
+  --warning: #f0a500;
+  --warning-bg: rgba(240, 165, 0, 0.12);
+  --error: #ff4545;
+  --error-bg: rgba(255, 69, 69, 0.12);
+  --info: #f0a500;
+  --info-bg: rgba(240, 165, 0, 0.12);
 
   /* Borders */
-  --border: #2a2a3e;
-  --border-light: #1e1e30;
+  --border: #2a2e34;
+  --border-light: #1e2126;
   --border-focus: #e10600;
 
-  /* Gradients */
-  --gradient-hero: linear-gradient(135deg, #0a0a0f 0%, #14141f 40%, #1c1c2e 100%);
-  --gradient-card: linear-gradient(145deg, #1c1c2e 0%, #14141f 100%);
-  --gradient-red: linear-gradient(135deg, #e10600 0%, #ff1a0f 100%);
-  --gradient-blue: linear-gradient(135deg, #00d4ff 0%, #0099bb 100%);
-  --gradient-surface: linear-gradient(180deg, #1c1c2e 0%, #14141f 100%);
+  /* Metallic edge — used for card tops/dividers (brushed steel) */
+  --edge-metal: linear-gradient(90deg, rgba(199, 204, 212, 0) 0%, rgba(199, 204, 212, 0.35) 50%, rgba(199, 204, 212, 0) 100%);
+
+  /* Gradients — restrained; hero has a faint red horizon, not a wash */
+  --gradient-hero: linear-gradient(160deg, #0d0e10 0%, #121417 55%, #15181c 100%);
+  --gradient-card: linear-gradient(160deg, #1d2025 0%, #15171a 100%);
+  --gradient-red: linear-gradient(135deg, #e10600 0%, #c00500 100%);
+  --gradient-blue: linear-gradient(135deg, #f0a500 0%, #b57e00 100%);
+  --gradient-surface: linear-gradient(180deg, #1d2025 0%, #15171a 100%);
+
+  /* Carbon weave texture — geometry, not grain */
+  --texture-carbon:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 6px),
+    repeating-linear-gradient(-45deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 6px);
 
   /* Shadows */
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
@@ -61,12 +76,12 @@
   --shadow-card: 0 2px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.03);
   --shadow-card-hover: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border), inset 0 1px 0 rgba(255, 255, 255, 0.05);
 
-  /* Border Radius */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  /* Border Radius — tighter, more machined than bubbly */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 9px;
+  --radius-xl: 12px;
   --radius-full: 9999px;
 
   /* Spacing */
@@ -119,7 +134,7 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: var(--font-body);
   line-height: 1.6;
   color: var(--text-primary);
   background: var(--bg-base);
@@ -163,18 +178,20 @@ input, button, textarea, select {
    ═══════════════════════════════════════════════ */
 
 h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  letter-spacing: 0.01em;
+  line-height: 1.08;
   color: var(--text-primary);
 }
+h1, h2, h3 { text-transform: uppercase; }
 
-h1 { font-size: 2.5rem; font-weight: 800; }
-h2 { font-size: 2rem; font-weight: 700; }
-h3 { font-size: 1.5rem; }
-h4 { font-size: 1.25rem; }
-h5 { font-size: 1.1rem; }
-h6 { font-size: 1rem; }
+h1 { font-size: 3.25rem; font-weight: 700; }
+h2 { font-size: 2.25rem; font-weight: 600; }
+h3 { font-size: 1.55rem; font-weight: 600; }
+h4 { font-size: 1.3rem; }
+h5 { font-size: 1.15rem; }
+h6 { font-size: 1.05rem; }
 
 p { color: var(--text-secondary); }
 

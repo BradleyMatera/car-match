@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import './SignUp.css';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
+import Icon from '../Icons';
 
 const CAR_INTERESTS = [
   'Muscle Cars', 'JDM Imports', 'Classic Cars', 'European', 'Trucks & SUVs',
@@ -195,7 +196,7 @@ const SignUp = () => {
               <div className="auth-password-wrapper">
                 <input type={showPassword ? "text" : "password"} name="password" value={formData.password} onChange={handleChange} placeholder="••••••••" disabled={loading} />
                 <button type="button" className="auth-password-toggle" onClick={() => setShowPassword(s => !s)} tabIndex={-1}>
-                  {showPassword ? '🙈' : '👁️'}
+                  {showPassword ? 'HIDE' : 'SHOW'}
                 </button>
               </div>
               {formData.password && (
@@ -264,7 +265,7 @@ const SignUp = () => {
                 {formData.profileImage ? (
                   <img src={formData.profileImage} alt="Profile preview" className="signup-photo-preview" />
                 ) : (
-                  <div className="signup-photo-placeholder">📷</div>
+                  <div className="signup-photo-placeholder"><Icon name="camera" size={26} /></div>
                 )}
                 <label className="signup-photo-btn">
                   {formData.profileImage ? 'Change Photo' : 'Upload Photo'}

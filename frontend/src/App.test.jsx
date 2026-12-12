@@ -63,7 +63,7 @@ describe('App routing', () => {
   test('guests can browse Discover with sign-in links in nav', async () => {
     window.location.hash = '#/';
     render(<App />);
-    await waitFor(() => expect(screen.getByRole('heading', { name: /discover your next drive/i })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('heading', { name: /home of automotive culture/i })).toBeInTheDocument());
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^join$/i })).toBeInTheDocument();
     window.location.hash = '';

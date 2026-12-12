@@ -5,6 +5,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
+import Icon from '../Icons';
 
 // Relative timestamp helper: "2h ago", "5m ago", "3d ago", "1w ago", "on Jan 15"
 function timeAgo(dateString) {
@@ -483,7 +484,7 @@ const Forums = () => {
                 </div>
                 {/* Prominent search bar */}
                 <div className="forum-search">
-                  <span className="search-icon">🔍</span>
+                  <span className="search-icon"><Icon name="search" size={16} /></span>
                   <input
                     type="search"
                     placeholder="Search threads by title or content…"
@@ -538,8 +539,8 @@ const Forums = () => {
                                 <div className="thread-avatar" aria-hidden>{initials(author)}</div>
                                 <div className="thread-body">
                                   <div className="thread-title">
-                                    {isPinned && <span className="thread-chip pinned">📌 Pinned</span>}
-                                    {isLocked && <span className="thread-chip locked">🔒 Locked</span>}
+                                    {isPinned && <span className="thread-chip pinned"><Icon name="pushpin" size={11} /> Pinned</span>}
+                                    {isLocked && <span className="thread-chip locked"><Icon name="lock" size={11} /> Locked</span>}
                                     <span dangerouslySetInnerHTML={{ __html: highlightSearch(th.title, search) }} />
                                   </div>
                                   {preview && <div className="thread-snippet" dangerouslySetInnerHTML={{ __html: highlightSearch(preview, search) }} />}
@@ -548,7 +549,7 @@ const Forums = () => {
                                     <span className="thread-badge">in {selectedCategory.name}</span>
                                   </div>
                                   <div className="thread-meta">
-                                    <span className="meta-item">🕒 {lastActivity}</span>
+                                    <span className="meta-item"><Icon name="clock" size={12} /> {lastActivity}</span>
                                   </div>
                                 </div>
                                 <div className="thread-stats">
@@ -604,8 +605,8 @@ const Forums = () => {
               <div className="thread-heading">
                 <div className="crumbs">{activeThread.title}</div>
                 <div className="thread-chip-row">
-                  {activeThread.pinned && <span className="thread-chip pinned">📌 Pinned</span>}
-                  {activeThread.locked && <span className="thread-chip locked">🔒 Locked</span>}
+                  {activeThread.pinned && <span className="thread-chip pinned"><Icon name="pushpin" size={11} /> Pinned</span>}
+                  {activeThread.locked && <span className="thread-chip locked"><Icon name="lock" size={11} /> Locked</span>}
                 </div>
               </div>
               <div className="tools">
@@ -626,9 +627,9 @@ const Forums = () => {
                   <div>
                     <div className="thread-event-title">{threadEvent.title}</div>
                     <div className="thread-event-meta">
-                      <span>📅 {threadEvent.date ? new Date(threadEvent.date).toLocaleDateString() : 'Date TBA'}</span>
-                      <span>📍 {threadEvent.location || 'TBD'}</span>
-                      <span>🧑‍💼 {String(threadEvent.createdByUserId) === String(currentUser?.id) ? 'You' : threadEvent.createdByUsername || 'Unknown'}</span>
+                      <span><Icon name="calendar" size={13} /> {threadEvent.date ? new Date(threadEvent.date).toLocaleDateString() : 'Date TBA'}</span>
+                      <span><Icon name="pin" size={13} /> {threadEvent.location || 'TBD'}</span>
+                      <span><Icon name="user" size={13} /> {String(threadEvent.createdByUserId) === String(currentUser?.id) ? 'You' : threadEvent.createdByUsername || 'Unknown'}</span>
                     </div>
                   </div>
                   <div className="thread-event-actions">
@@ -704,12 +705,12 @@ const Forums = () => {
                   <button type="button" className="toolbar-btn" onClick={()=> setNewPostBody(b=> b + '\n> quote')} title="Quote">❝</button>
                   <button type="button" className="toolbar-btn" onClick={()=> {
                     const url = prompt('Image URL (https://...)'); if (url) setNewPostBody(b=> b + `\n[img](${url})\n`);
-                  }} title="Insert Image">🖼</button>
+                  }} title="Insert Image"><Icon name="image" size={15} /></button>
                   <button type="button" className="toolbar-btn" onClick={()=> {
                     const url = prompt('Link URL (https://...)'); if (url) setNewPostBody(b=> b + ` ${url} `);
-                  }} title="Insert Link">🔗</button>
+                  }} title="Insert Link"><Icon name="link" size={15} /></button>
                   <span className="toolbar-divider" />
-                  <button type="button" className="toolbar-btn" onClick={()=> setShowEmoji(s=>!s)} title="Emoji">😊</button>
+                  <button type="button" className="toolbar-btn" onClick={()=> setShowEmoji(s=>!s)} title="Emoji"><Icon name="smile" size={15} /></button>
                 </div>
                 {showEmoji && (
                   <div className="emoji-palette">

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import './Home.css';
 import api from '../../api/client';
+import Icon from '../Icons';
 import { applySEO } from '../../utils/seo';
 
 // Simple count-up hook: animates a number from 0 -> target over ~1s once mounted.
@@ -33,7 +34,7 @@ const StatCard = ({ value, label, icon }) => {
   const animated = useCountUp(value);
   return (
     <div className="stat-card">
-      <div className="stat-icon">{icon}</div>
+      <div className="stat-icon"><Icon name={icon} size={22} /></div>
       <div className="stat-body">
         <div className="stat-num">{animated.toLocaleString()}</div>
         <div className="stat-label">{label}</div>
@@ -73,10 +74,10 @@ const timeAgo = (dateStr) => {
 };
 
 const QUICK_ACTIONS = [
-  { to: '/events', label: 'Browse Events', desc: 'Find meets & shows near you', icon: '📅' },
-  { to: '/forums', label: 'Join Discussion', desc: 'Talk cars with the community', icon: '💬' },
-  { to: '/businesses', label: 'Find Shops', desc: 'Trusted builders & services', icon: '🔧' },
-  { to: '/marketplace', label: 'List Parts', desc: 'Buy & sell parts locally', icon: '🏷️' },
+  { to: '/events', label: 'Browse Events', desc: 'Find meets & shows near you', icon: 'flag' },
+  { to: '/forums', label: 'Join Discussion', desc: 'Talk cars with the community', icon: 'message' },
+  { to: '/businesses', label: 'Find Shops', desc: 'Trusted builders & services', icon: 'wrench' },
+  { to: '/marketplace', label: 'List Parts', desc: 'Buy & sell parts locally', icon: 'tag' },
 ];
 
 const Home = () => {
@@ -222,7 +223,7 @@ const Home = () => {
         meta: `${t.categoryName || 'Forum'} • ${t.replies || 0} replies`,
         time: t.lastPostAt || t.createdAt,
         to: `/forums?open=${t.id || t._id}`,
-        icon: '💬',
+        icon: 'message',
       });
     });
     (upcomingEvents || []).slice(0, 3).forEach((e) => {
@@ -233,7 +234,7 @@ const Home = () => {
         meta: d ? `${d.full} • ${e.location || 'TBA'}` : (e.location || 'New event'),
         time: e.date,
         to: `/events`,
-        icon: '📅',
+        icon: 'flag',
       });
     });
     (listings || []).slice(0, 3).forEach((l) => {
@@ -243,7 +244,7 @@ const Home = () => {
         meta: l.price != null ? `$${l.price}` : (l.category || 'Parts'),
         time: l.createdAt || l.updatedAt,
         to: '/marketplace',
-        icon: '🏷️',
+        icon: 'tag',
       });
     });
     (businesses || []).slice(0, 2).forEach((b) => {
@@ -253,7 +254,7 @@ const Home = () => {
         meta: b.category || (b.city ? `${b.city}, ${b.state || ''}` : 'Shop'),
         time: b.createdAt || b.updatedAt,
         to: '/businesses',
-        icon: '🔧',
+        icon: 'wrench',
       });
     });
     items.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
@@ -271,15 +272,27 @@ const Home = () => {
 
       {/* Compact Hero */}
       <section className="hero hero-compact">
+        <svg className="hero-tach" viewBox="0 0 200 200" aria-hidden="true">
+          <path d="M30 160a80 80 0 1 1 140 0" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />
+          {Array.from({ length: 13 }).map((_, i) => {
+            const a = Math.PI + (i / 12) * Math.PI;
+            const isRedline = i >= 10;
+            const [x1, y1] = [100 + Math.cos(a) * 80, 160 + Math.sin(a) * 80];
+            const [x2, y2] = [100 + Math.cos(a) * 68, 160 + Math.sin(a) * 68];
+            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={isRedline ? 'var(--primary)' : 'currentColor'} strokeWidth={isRedline ? 3 : 1.5} />;
+          })}
+          <line x1="100" y1="160" x2="152" y2="72" stroke="var(--primary)" strokeWidth="2.5" />
+          <circle cx="100" cy="160" r="5" fill="var(--primary)" />
+        </svg>
         <div className="hero-content">
-          <span className="hero-eyebrow">CarMatch Community</span>
-          <h1>Discover Your Next Drive</h1>
+          <span className="hero-eyebrow">Automotive community — est. 2024</span>
+          <h1>The home of automotive culture.</h1>
           <p className="hero-text">
-            Live events, trending discussions, and a community that gets your obsession.
+            Real meets, real builds, real shops. CarMatch is where enthusiasts plan the next drive.
           </p>
           <div className="hero-actions">
             <Link to="/events" className="btn btn-primary hero-cta">Browse Events</Link>
-            <Link to="/forums" className="btn btn-ghost hero-cta-secondary">Join the Forum</Link>
+            <Link to="/signup" className="btn btn-ghost hero-cta-secondary">Join the Community</Link>
           </div>
         </div>
       </section>
@@ -290,10 +303,10 @@ const Home = () => {
           <div className="quick-actions-grid">
             {QUICK_ACTIONS.map((action) => (
               <Link key={action.to} to={action.to} className="quick-action-card">
-                <span className="quick-action-icon">{action.icon}</span>
+                <span className="quick-action-icon"><Icon name={action.icon} size={22} /></span>
                 <span className="quick-action-label">{action.label}</span>
                 <span className="quick-action-desc">{action.desc}</span>
-                <span className="quick-action-arrow">→</span>
+                <span className="quick-action-arrow"><Icon name="arrowRight" size={18} /></span>
               </Link>
             ))}
           </div>
@@ -319,10 +332,10 @@ const Home = () => {
             </div>
           ) : (
             <div className="stats-grid">
-              <StatCard value={stats.users} label="Members" icon="👥" />
-              <StatCard value={stats.threads} label="Threads" icon="💬" />
-              <StatCard value={stats.posts} label="Posts" icon="✍️" />
-              <StatCard value={stats.events} label="Events" icon="🏁" />
+              <StatCard value={stats.users} label="Members" icon="users" />
+              <StatCard value={stats.threads} label="Threads" icon="message" />
+              <StatCard value={stats.posts} label="Posts" icon="disc" />
+              <StatCard value={stats.events} label="Events" icon="flag" />
             </div>
           )}
         </div>
@@ -352,7 +365,7 @@ const Home = () => {
             </div>
           ) : upcomingEvents.length === 0 ? (
             <div className="empty-state-card">
-              <span className="empty-icon">🏁</span>
+              <span className="empty-icon"><Icon name="flag" size={34} /></span>
               <p>No upcoming events scheduled yet.</p>
               <Link to="/events" className="btn btn-primary">Browse All Events</Link>
             </div>
@@ -368,7 +381,7 @@ const Home = () => {
                         <img src={img} alt={ev.title || ev.name || 'Event'} className="event-card-image" loading="lazy" />
                       ) : (
                         <div className="event-card-image event-card-image-fallback">
-                          <span className="event-card-emoji">🏎️</span>
+                          <Icon name="car" size={40} className="event-card-fallback-icon" />
                         </div>
                       )}
                       {d && (
@@ -383,8 +396,8 @@ const Home = () => {
                         <Link to="/events">{ev.title || ev.name}</Link>
                       </h3>
                       <div className="event-card-meta">
-                        {d && <span className="event-meta-item">📅 {d.full}</span>}
-                        {ev.location && <span className="event-meta-item">📍 {ev.location}</span>}
+                        {d && <span className="event-meta-item"><Icon name="calendar" size={13} /> {d.full}</span>}
+                        {ev.location && <span className="event-meta-item"><Icon name="pin" size={13} /> {ev.location}</span>}
                       </div>
                       <div className="event-card-footer">
                         <span className="event-rsvp-count">{ev.rsvpCount || 0} going</span>
@@ -392,7 +405,7 @@ const Home = () => {
                           to={ev.threadId ? `/forums?open=${ev.threadId}` : '/forums'}
                           className="btn btn-sm btn-discuss"
                         >
-                          Discuss →
+                          Discuss
                         </Link>
                       </div>
                     </div>
@@ -422,15 +435,15 @@ const Home = () => {
                       <img src={img} alt={ev.title || ev.name || 'Event'} className="featured-card-image" loading="lazy" />
                     ) : (
                       <div className="featured-card-image featured-card-image-fallback">
-                        <span className="featured-card-emoji">🏁</span>
+                        <Icon name="flagCheckered" size={40} className="event-card-fallback-icon" />
                       </div>
                     )}
                     <div className="featured-card-overlay">
                       <div className="featured-card-content">
                         <h3 className="featured-card-title">{ev.title || ev.name}</h3>
                         <div className="featured-card-meta">
-                          {d && <span>{d.weekday}, {d.month} {d.day}</span>}
-                          {ev.location && <span>📍 {ev.location}</span>}
+                          {d && <span className="featured-date">{d.weekday}, {d.month} {d.day}</span>}
+                          {ev.location && <span className="featured-loc"><Icon name="pin" size={12} /> {ev.location}</span>}
                         </div>
                       </div>
                     </div>
@@ -464,7 +477,7 @@ const Home = () => {
               </ul>
             ) : trendingThreads.length === 0 ? (
               <div className="empty-state-card empty-state-sm">
-                <span className="empty-icon">💬</span>
+                <span className="empty-icon"><Icon name="message" size={34} /></span>
                 <p>No discussions yet.</p>
                 <Link to="/forums" className="btn btn-sm btn-primary">Start a Thread</Link>
               </div>
@@ -496,7 +509,7 @@ const Home = () => {
             </div>
             {activityFeed.length === 0 && !threadsLoading && !eventsLoading && !listingsLoading && !businessesLoading ? (
               <div className="empty-state-card empty-state-sm">
-                <span className="empty-icon">⚡</span>
+                <span className="empty-icon"><Icon name="bolt" size={34} /></span>
                 <p>No recent activity yet.</p>
               </div>
             ) : (
@@ -504,7 +517,7 @@ const Home = () => {
                 {activityFeed.map((item, idx) => (
                   <li key={idx} className={`activity-item activity-${item.type}`}>
                     <Link to={item.to} className="activity-item-link">
-                      <span className="activity-icon">{item.icon}</span>
+                      <span className="activity-icon"><Icon name={item.icon} size={16} /></span>
                       <span className="activity-body">
                         <span className="activity-title">{item.title}</span>
                         <span className="activity-meta">{item.meta}</span>
