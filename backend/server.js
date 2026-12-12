@@ -3747,15 +3747,45 @@ async function runDiscoveredEventsRefresh(queries, requestId) {
 
     const fetchSerpApi = async (query) => {
       const url = searchUrl(query);
-      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
-      if (!resp.ok) {
-        throw new Error(`SerpAPI HTTP ${resp.status} for query "${query}"`);
+      // SerpAPI rate-limits bursts — one retry after a short pause.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const resp = await fetch(url, {
+            headers: { 'Accept': 'application/json' },
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!resp.ok) {
+            throw new Error(`SerpAPI HTTP ${resp.status} for query "${query}"`);
+          }
+          const json = await resp.json();
+          return { query, json };
+        } catch (e) {
+          if (attempt === 1) throw e;
+          await new Promise((r) => setTimeout(r, 2000));
+        }
       }
-      const json = await resp.json();
-      return { query, json };
     };
 
-    const settled = await Promise.allSettled(queries.map(fetchSerpApi));
+    // Bounded concurrency: SerpAPI throttles parallel bursts (connections get
+    // reset/stalled), so run a small pool instead of firing all queries at once.
+    const runPool = async (items, worker, size) => {
+      const out = new Array(items.length);
+      let i = 0;
+      const next = async () => {
+        while (i < items.length) {
+          const idx = i++;
+          try {
+            out[idx] = { status: 'fulfilled', value: await worker(items[idx]) };
+          } catch (reason) {
+            out[idx] = { status: 'rejected', reason };
+          }
+          await new Promise((r) => setTimeout(r, 400));
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(size, items.length) }, next));
+      return out;
+    };
+    const settled = await runPool(queries, fetchSerpApi, 4);
 
     const allDocs = [];
     const results = [];
@@ -4006,7 +4036,16 @@ app.post('/events/refresh-discovered', async (req, res) => {
   logger.info('Event refresh mode', { full: isFullRefresh, queryCount: queries.length, requestId });
 
   discoveredRefreshJob = { running: true, startedAt: new Date().toISOString(), finishedAt: null, result: null, error: null };
+  // Watchdog: never leave the job flagged running past 12 min, whatever happens.
+  const watchdog = setTimeout(() => {
+    if (discoveredRefreshJob.running) {
+      logger.error('Discovered events refresh watchdog timeout', { requestId });
+      discoveredRefreshJob = { running: false, startedAt: discoveredRefreshJob.startedAt, finishedAt: new Date().toISOString(), result: null, error: 'Job exceeded 12 minute watchdog' };
+    }
+  }, 12 * 60 * 1000);
+  watchdog.unref();
   runDiscoveredEventsRefresh(queries, requestId)
+    .finally(() => clearTimeout(watchdog))
     .then((result) => {
       discoveredRefreshJob = { running: false, startedAt: discoveredRefreshJob.startedAt, finishedAt: new Date().toISOString(), result, error: null };
     })
