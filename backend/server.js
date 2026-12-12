@@ -1941,10 +1941,11 @@ app.patch('/messages/:messageId/read', authenticateToken, requireWritableStore, 
     const readStatus = Boolean(req.body.read);
     const userId = String(req.user.id || req.user.userId);
 
-    // Update in-memory if present
+    // Update in-memory if present — only the recipient may toggle read state;
+    // a sender flipping it would inject unread badges into someone's inbox.
     const memIdx = messages.findIndex(m => String(m.id) === messageId || String(m._id) === messageId);
     if (memIdx !== -1) {
-      if (messages[memIdx].recipientId !== userId && messages[memIdx].senderId !== userId) {
+      if (messages[memIdx].recipientId !== userId) {
         return res.status(403).json({ message: 'Forbidden' });
       }
       messages[memIdx].read = readStatus;
@@ -1954,7 +1955,7 @@ app.patch('/messages/:messageId/read', authenticateToken, requireWritableStore, 
     if (mongoose.connection.readyState === 1 && MessageModel) {
       const msg = await MessageModel.findById(messageId);
       if (!msg) return res.status(404).json({ message: 'Message not found' });
-      if (String(msg.recipientId) !== userId && String(msg.senderId) !== userId) {
+      if (String(msg.recipientId) !== userId) {
         return res.status(403).json({ message: 'Forbidden' });
       }
       msg.read = readStatus;
