@@ -13,7 +13,7 @@
 // Requires backend deps installed (`npm i` in backend/).
 
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const bcrypt = require('bcrypt');
 
 const TARGETS = [
   'demo', 'jane', 'mike', 'tony', 'sarah',

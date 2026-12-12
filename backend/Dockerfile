@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # Car Match backend — containerized Express app for Google Cloud Run.
 # Cloud Run injects PORT (default 8080); server.js already listens on process.env.PORT.
-FROM node:18-slim
+FROM node:22-slim
 
 # Build toolchain in case bcrypt's prebuilt binary is unavailable for this arch.
 RUN apt-get update \
