@@ -24,7 +24,7 @@ const Login = () => {
     return applySEO({
       title: 'Log In — CarMatch',
       description: 'Access your CarMatch dashboard to manage events, RSVP to drives, and engage with the community.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/login'
+      canonical: 'https://bradleymatera.github.io/car-match/login'
     });
   }, []);
 

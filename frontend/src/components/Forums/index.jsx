@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext, useMemo, useRef, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import './Forums.css';
 import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
@@ -78,6 +78,7 @@ const Forums = () => {
   const [loadingCategories, setLoadingCategories] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const [frontStats, setFrontStats] = useState([]);
   const [showEmoji, setShowEmoji] = useState(false);
   const [loadingThreads, setLoadingThreads] = useState(false);
@@ -92,12 +93,12 @@ const Forums = () => {
     return applySEO({
       title: 'Forums',
       description: 'Ask questions, share build logs, and collaborate with fellow automotive enthusiasts in the CarMatch forums.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/forums',
+      canonical: 'https://bradleymatera.github.io/car-match/forums',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'DiscussionForumPosting',
         name: 'CarMatch Forums',
-        url: 'https://bradleymatera.github.io/car-match/#/forums',
+        url: 'https://bradleymatera.github.io/car-match/forums',
         headline: 'CarMatch Community Forums',
         description: 'Community-driven discussion boards for car owners and enthusiasts.'
       }
@@ -617,7 +618,7 @@ const Forums = () => {
                   </>
                 )}
                 {threadEvent && (
-                  <button className="btn btn-small" onClick={()=>{ window.location.hash = `#/events?event=${threadEvent.id || (threadEvent._id && threadEvent._id.toString())}`; }}>View Event</button>
+                  <button className="btn btn-small" onClick={()=>{ navigate(`/events?event=${threadEvent.id || (threadEvent._id && threadEvent._id.toString())}`); }}>View Event</button>
                 )}
               </div>
             </div>
@@ -633,7 +634,7 @@ const Forums = () => {
                     </div>
                   </div>
                   <div className="thread-event-actions">
-                    <button className="btn btn-small" onClick={()=>{ window.location.hash = `#/events?event=${threadEvent.id || (threadEvent._id && threadEvent._id.toString())}`; }}>Open Event</button>
+                    <button className="btn btn-small" onClick={()=>{ navigate(`/events?event=${threadEvent.id || (threadEvent._id && threadEvent._id.toString())}`); }}>Open Event</button>
                   </div>
                 </div>
               </div>

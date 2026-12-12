@@ -38,7 +38,7 @@ const Marketplace = () => {
     applySEO({
       title: 'Marketplace',
       description: 'Buy and sell car parts, vehicles, tools, and automotive services. Browse classifieds from enthusiasts and businesses.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/marketplace'
+      canonical: 'https://bradleymatera.github.io/car-match/marketplace'
     });
   }, []);
 

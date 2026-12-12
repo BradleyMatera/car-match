@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext, useMemo, useCallback, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import Calendar from 'react-calendar';
 import 'react-calendar/dist/Calendar.css';
@@ -47,6 +47,7 @@ const Events = () => {
   // Editing event comments removed from UI (still supported in API)
   const [forumPreview, setForumPreview] = useState([]);
   const routerLocation = useLocation();
+  const navigate = useNavigate();
   const [flash, setFlash] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
   const [pendingRsvp, setPendingRsvp] = useState(null);
@@ -60,12 +61,12 @@ const Events = () => {
     return applySEO({
       title: 'Events',
       description: 'Discover upcoming car meets, track days, and community drives. Create your own event and manage RSVPs in real time with organizer-only controls.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/events',
+      canonical: 'https://bradleymatera.github.io/car-match/events',
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
         name: 'CarMatch Events',
-        url: 'https://bradleymatera.github.io/car-match/#/events',
+        url: 'https://bradleymatera.github.io/car-match/events',
         description: 'A curated list of events for automotive enthusiasts managed by the CarMatch community.'
       }
     });
@@ -274,7 +275,7 @@ const Events = () => {
   }, [events]);
 
   const handleShare = useCallback(async (event) => {
-    const shareUrl = `${window.location.origin}${window.location.pathname}#/events?event=${event.id}`;
+    const shareUrl = `${window.location.origin}${import.meta.env.BASE_URL}events?event=${event.id}`;
     const shareData = {
       title: event.title || 'CarMatch Event',
       text: event.description || `Check out this event: ${event.title}`,
@@ -453,7 +454,7 @@ const Events = () => {
                     threadId = await ensureEventThread(event);
                   }
                   if (threadId) {
-                    window.location.hash = `#/forums?open=${threadId}`;
+                    navigate(`/forums?open=${threadId}`);
                   } else {
                     showFlash('Thread isn’t ready yet—please try again in a moment.', 'info');
                   }
@@ -629,7 +630,7 @@ const Events = () => {
                       onClick={async () => {
                         try {
                           const tid = await ensureSelectedEventThread();
-                          if (tid) window.location.hash = `#/forums?open=${tid}`;
+                          if (tid) navigate(`/forums?open=${tid}`);
                         } catch (err) {
                           showFlash(err.message || 'Unable to start a discussion right now.', 'error');
                         }
@@ -650,7 +651,7 @@ const Events = () => {
                         <button className="btn btn-small" onClick={async ()=>{
                           try {
                             const tid = await ensureSelectedEventThread();
-                            if (tid) window.location.hash = `#/forums?open=${tid}`;
+                            if (tid) navigate(`/forums?open=${tid}`);
                           } catch (err) {
                             showFlash(err.message || 'Unable to create a forum thread right now.', 'error');
                           }

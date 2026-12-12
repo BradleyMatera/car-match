@@ -50,7 +50,7 @@ const BusinessDirectory = () => {
     applySEO({
       title: 'Business Directory',
       description: 'Find automotive businesses near you — repair shops, parts stores, performance shops, fabrication, roadside service, and more.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/businesses'
+      canonical: 'https://bradleymatera.github.io/car-match/businesses'
     });
   }, []);
 

@@ -66,6 +66,8 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 | F13 | Profile banner heavy red gradient; featured-event flyer noise | Medium | proposed |
 | F14 | `/businesses/refresh-discovered` same defects as F1 (sync burst, wipe-on-empty, no timeout) | High | resolved: same async-job pattern (202 + `/businesses/refresh-status`), pooled fetch, sourceKey upsert + 30d-stale guarded prune; verified 180 real businesses upserted; deployed rev 00036 |
 | F15 | Prod events feed emptied by wipe-on-empty refresh (F1 fallout) | High | resolved: repopulated 314 events via fixed refresh on rev 00036 |
+| F16 | "Change Password" was a stub (no backend route) | High | resolved: `POST /users/:id/password` (bcrypt verify, 8-128 rule, self-only, auth-limited) + frontend wiring; verified end-to-end on prod Atlas (rev 00037) |
+| F17 | Sender could flip `read` flag on recipient's messages | Medium | resolved: recipient-only authz (rev 00037) |
 
 ## Blocked / needs Bradley
 

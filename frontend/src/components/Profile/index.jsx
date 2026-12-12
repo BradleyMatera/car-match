@@ -59,7 +59,7 @@ const Profile = () => {
     return applySEO({
       title: 'Profile',
       description: 'Manage your CarMatch profile, garage, events, and messaging preferences. Update your bio and stay connected with fellow drivers.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/profile'
+      canonical: 'https://bradleymatera.github.io/car-match/profile'
     });
   }, []);
 
@@ -483,7 +483,7 @@ const Profile = () => {
     try {
       await api.deleteUser(token, currentUser.id);
       toast.success('Account deleted.');
-      window.location.href = '#/login';
+      window.location.href = `${import.meta.env.BASE_URL}login`;
     } catch (e) {
       toast.error(e.message || 'Failed to delete account');
     }
@@ -795,7 +795,7 @@ const Profile = () => {
             <div className="empty-illustration"><Icon name="calendar" size={40} /></div>
             <div className="h3">You haven't created any events yet</div>
             <div className="empty-text">Create an event to bring the community together.</div>
-            <a className="btn btn-primary" href="#/events">Browse Events</a>
+            <a className="btn btn-primary" href={`${import.meta.env.BASE_URL}events`}>Browse Events</a>
           </div>
         )}
       </Section>

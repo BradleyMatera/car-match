@@ -59,7 +59,7 @@ const SignUp = () => {
     return applySEO({
       title: 'Create Account — CarMatch',
       description: 'Join CarMatch to bookmark events, participate in forums, and connect with other car enthusiasts.',
-      canonical: 'https://bradleymatera.github.io/car-match/#/signup'
+      canonical: 'https://bradleymatera.github.io/car-match/signup'
     });
   }, []);
 

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useContext, useEffect, useState } from 'react';
-import { HashRouter as Router, Route, Routes, Navigate, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, Link, useLocation } from 'react-router-dom';
 import './App.css';
 import Home from './components/Home';
 import Login from './components/Login';
@@ -24,8 +24,7 @@ function AppContent() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    const hash = window.location.hash || '';
-    trackPageView(`${location.pathname}${location.search}${hash}`);
+    trackPageView(`${location.pathname}${location.search}`);
   }, [location]);
 
   useEffect(() => {
@@ -115,7 +114,7 @@ function AppContent() {
 
 function App() {
   return (
-    <Router>
+    <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <AuthProvider>
         <AppContent />
       </AuthProvider>

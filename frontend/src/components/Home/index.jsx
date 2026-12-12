@@ -106,7 +106,7 @@ const Home = () => {
         url: 'https://bradleymatera.github.io/car-match/',
         potentialAction: {
           '@type': 'SearchAction',
-          target: 'https://bradleymatera.github.io/car-match/#/events?query={search_term_string}',
+          target: 'https://bradleymatera.github.io/car-match/events?query={search_term_string}',
           'query-input': 'required name=search_term_string'
         }
       }

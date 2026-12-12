@@ -61,27 +61,27 @@ describe('App routing', () => {
   });
 
   test('guests can browse Discover with sign-in links in nav', async () => {
-    window.location.hash = '#/';
+    window.history.pushState({}, '', '/');
     render(<App />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /home of automotive culture/i })).toBeInTheDocument());
     expect(screen.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /^join$/i })).toBeInTheDocument();
-    window.location.hash = '';
+    window.history.pushState({}, '', '/');
   });
 
   test('login page renders at /login when not authenticated', async () => {
-    window.location.hash = '#/login';
+    window.history.pushState({}, '', '/login');
     render(<App />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument());
     expect(screen.getByRole('button', { name: /sign in/i })).toBeInTheDocument();
-    window.location.hash = '';
+    window.history.pushState({}, '', '/');
   });
 
   test('renders signup page at /signup when not authenticated', async () => {
-    window.location.hash = '#/signup';
+    window.history.pushState({}, '', '/signup');
     render(<App />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /create your account/i })).toBeInTheDocument());
-    window.location.hash = '';
+    window.history.pushState({}, '', '/');
   });
 
   test('shows nav links when authenticated', async () => {
