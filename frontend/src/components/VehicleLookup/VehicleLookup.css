@@ -34,8 +34,8 @@
 }
 
 .vl-tab.active {
-  color: var(--primary);
-  border-bottom-color: var(--primary);
+  color: var(--primary-text);
+  border-bottom-color: var(--primary-text);
   text-shadow: 0 0 16px var(--primary-glow);
 }
 
@@ -144,7 +144,7 @@
 
 .vl-result-item:hover {
   border-color: var(--border);
-  border-left-color: var(--primary);
+  border-left-color: var(--primary-text);
   transform: translateY(-1px);
 }
 
@@ -211,7 +211,7 @@
 .recall-component,
 .complaint-component {
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 14px;
 }
 

@@ -300,6 +300,8 @@
 }
 .forum-search input[type="search"]:focus {
   outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-glow);
 }
 .forum-search input[type="search"]::placeholder {
   color: var(--text-muted);
@@ -804,7 +806,7 @@
 }
 .author-role-badge.admin {
   background: var(--primary-glow);
-  color: var(--primary);
+  color: var(--primary-text);
   border: 1px solid var(--primary);
 }
 .author-role-badge.moderator {

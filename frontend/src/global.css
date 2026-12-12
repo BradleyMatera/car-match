@@ -23,6 +23,7 @@
   --primary-hover: #f4231a;
   --primary-dim: #a80d08;
   --primary-glow: rgba(225, 6, 0, 0.32);
+  --primary-text: #ff5147;
 
   /* Instrument — gauge-illumination amber (replaces cyan) */
   --accent: #f0a500;
@@ -33,7 +34,7 @@
   /* Text — warm off-white */
   --text-primary: #f2f0ec;
   --text-secondary: #9aa0a8;
-  --text-muted: #5c6168;
+  --text-muted: #828a95;
   --text-inverse: #0d0e10;
 
   /* Semantic */
@@ -556,7 +557,7 @@ select {
   font-size: 12px;
   font-weight: 600;
 }
-.badge-primary { background: var(--primary-glow); color: var(--primary); }
+.badge-primary { background: var(--primary-glow); color: var(--primary-text); }
 .badge-accent { background: var(--accent-glow); color: var(--accent); }
 .badge-success { background: var(--success-bg); color: var(--success); }
 .badge-warning { background: var(--warning-bg); color: var(--warning); }
@@ -623,4 +624,26 @@ select {
 @media (max-width: 767px) {
   .section-spacing-default { padding-top: var(--space-xl); padding-bottom: var(--space-xl); }
   .section-spacing-lg { padding-top: var(--space-2xl); padding-bottom: var(--space-2xl); }
+}
+
+/* Keyboard focus affordance */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

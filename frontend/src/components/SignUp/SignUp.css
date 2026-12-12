@@ -241,7 +241,7 @@
 }
 .signup-interest-chip:hover {
   border-color: var(--primary);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .signup-interest-chip.selected {
   background: var(--gradient-red);

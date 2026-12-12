@@ -551,7 +551,7 @@
 }
 .schedule-time {
   font-weight: 700;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 /* ── Comments / forum preview ───────────────── */
@@ -641,7 +641,7 @@
 
 /* ── Calendar event marker ──────────────────── */
 .event-marker {
-  color: var(--primary);
+  color: var(--primary-text);
   font-size: 1.5rem;
   line-height: 0;
   position: relative;
@@ -669,7 +669,7 @@
 .react-calendar__navigation button:enabled:hover,
 .react-calendar__navigation button:enabled:focus {
   background: var(--bg-hover);
-  color: var(--primary);
+  color: var(--primary-text);
 }
 .react-calendar__navigation button:disabled {
   background: transparent;

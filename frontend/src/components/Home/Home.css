@@ -191,7 +191,7 @@
   border-color: var(--primary);
   transform: translateY(-2px);
 }
-.quick-action-card:hover .quick-action-icon { color: var(--primary); }
+.quick-action-card:hover .quick-action-icon { color: var(--primary-text); }
 .quick-action-card:hover .quick-action-arrow {
   color: var(--accent);
   transform: translateX(3px);

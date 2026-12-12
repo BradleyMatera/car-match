@@ -176,7 +176,7 @@
 .mp-card-price {
   font-size: 18px;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--primary-text);
   text-shadow: 0 0 20px var(--primary-glow);
 }
 
@@ -310,7 +310,7 @@
 .mp-price {
   font-size: 26px;
   font-weight: 800;
-  color: var(--primary);
+  color: var(--primary-text);
   text-shadow: 0 0 24px var(--primary-glow);
 }
 

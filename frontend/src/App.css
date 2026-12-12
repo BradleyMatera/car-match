@@ -57,11 +57,11 @@ main {
   cursor: pointer;
   transition: color var(--transition);
 }
-.logo:hover { color: var(--primary); }
-.logo .cm-icon { color: var(--primary); }
+.logo:hover { color: var(--primary-text); }
+.logo .cm-icon { color: var(--primary-text); }
 .logo .logo-text em {
   font-style: normal;
-  color: var(--primary);
+  color: var(--primary-text);
 }
 
 /* Desktop nav — hidden on mobile */
@@ -243,7 +243,7 @@ nav a.nav-join-link:hover {
 
 .nav-mobile a[aria-current="page"],
 .nav-mobile a.active {
-  color: var(--primary);
+  color: var(--primary-text);
   background: var(--primary-glow);
 }
 

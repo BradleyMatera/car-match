@@ -61,8 +61,8 @@
   color: var(--text-primary);
   margin-bottom: 8px;
 }
-.auth-logo .cm-icon { color: var(--primary); }
-.auth-logo em { font-style: normal; color: var(--primary); }
+.auth-logo .cm-icon { color: var(--primary-text); }
+.auth-logo em { font-style: normal; color: var(--primary-text); }
 
 .auth-card h2 {
   text-align: center;
@@ -269,7 +269,7 @@
 }
 
 .auth-switch-link {
-  color: var(--primary);
+  color: var(--primary-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -278,7 +278,7 @@
 .auth-link-btn {
   background: none;
   border: none;
-  color: var(--primary);
+  color: var(--primary-text);
   cursor: pointer;
   font-size: 14px;
   padding: 8px;
