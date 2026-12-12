@@ -644,7 +644,17 @@ if (MONGODB_URI) {
   mongoose
     .connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 })
     .then(async () => {
-      logger.info('Connected to MongoDB');
+      logger.info('Connected to MongoDB', {
+        host: mongoose.connection.host,
+        db: mongoose.connection.name,
+        env: process.env.NODE_ENV || 'development',
+      });
+      if (!isProduction) {
+        logger.warn('Non-production process connected to a real MongoDB — writes WILL hit this database', {
+          host: mongoose.connection.host,
+          db: mongoose.connection.name,
+        });
+      }
       // Load additional models now that a connection exists
       UserModel = require('./models/user');
       EventModel = require('./models/event');
