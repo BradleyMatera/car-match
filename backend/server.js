@@ -1718,6 +1718,59 @@ app.delete('/users/:userId', authenticateToken, requireWritableStore, async (req
   }
 });
 
+// Change own password (self only — verifies current password first)
+app.post('/users/:userId/password', authLimiterMiddleware, authenticateToken, requireWritableStore, async (req, res) => {
+  try {
+    const userId = String(req.params.userId);
+    const acting = String(req.user.id || req.user.userId);
+    if (acting !== userId) return res.status(403).json({ message: 'Forbidden' });
+
+    const { currentPassword, newPassword } = req.body || {};
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'currentPassword and newPassword are required' });
+    }
+    const pw = String(newPassword);
+    if (pw.length < REGISTRATION_RULES.password.min || pw.length > REGISTRATION_RULES.password.max) {
+      return res.status(400).json({ message: 'Password must be between 8 and 128 characters' });
+    }
+    if (pw === String(currentPassword)) {
+      return res.status(400).json({ message: 'New password must differ from the current password' });
+    }
+
+    let existingHash = null;
+    let dbDoc = null;
+    if (mongoose.connection.readyState === 1 && UserModel) {
+      dbDoc = await UserModel.findById(userId);
+      if (!dbDoc) return res.status(404).json({ message: 'User not found' });
+      existingHash = dbDoc.password;
+    } else {
+      const mem = users.find(u => String(u.id) === userId);
+      if (!mem) return res.status(404).json({ message: 'User not found' });
+      existingHash = mem.password;
+    }
+
+    const ok = await bcrypt.compare(String(currentPassword), existingHash);
+    if (!ok) {
+      securityEvent('Password change rejected (bad current password)', { requestId: req.requestId, userId, ip: req.ip });
+      return res.status(403).json({ message: 'Current password is incorrect' });
+    }
+
+    const hash = await bcrypt.hash(pw, saltRounds);
+    if (dbDoc) {
+      dbDoc.password = hash;
+      await dbDoc.save();
+    }
+    const mem = users.find(u => String(u.id) === userId);
+    if (mem) mem.password = hash;
+
+    securityEvent('Password changed', { requestId: req.requestId, userId, ip: req.ip });
+    res.json({ ok: true, message: 'Password updated' });
+  } catch (e) {
+    logger.error('Change password error', { error: e, requestId: req.requestId, params: { userId: req.params.userId } });
+    res.status(500).json({ message: 'Error changing password' });
+  }
+});
+
 // Message sending endpoint
 app.post('/messages', messageWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
   try {

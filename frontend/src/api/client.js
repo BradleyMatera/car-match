@@ -281,6 +281,8 @@ const api = {
   // --- Legacy shims (no mocks) ---
   initMockData: () => Promise.resolve(),
   getMessages: async () => [],
+  changePassword: async (token, userId, currentPassword, newPassword) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}/password`, { method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify({ currentPassword, newPassword }) })).then(json),
   markMessageAsReadUnread: async (token, messageId, read) =>
     ok(await fetch(`${API_BASE_URL}/messages/${encodeURIComponent(messageId)}/read`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify({ read }) })).then(json),
   addEventComment: async (token, eventId, text) =>

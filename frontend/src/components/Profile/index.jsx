@@ -447,7 +447,7 @@ const Profile = () => {
     }
   };
 
-  const handlePasswordChange = (e) => {
+  const handlePasswordChange = async (e) => {
     e.preventDefault();
     if (!passwordForm.current) {
       toast.error("Please enter your current password.");
@@ -461,8 +461,17 @@ const Profile = () => {
       toast.error("Please enter a new password.");
       return;
     }
-    toast.info("Password change requires backend support — coming soon.");
-    setPasswordForm({ current: '', new: '', confirm: '' });
+    if (passwordForm.new.length < 8) {
+      toast.error("New password must be at least 8 characters.");
+      return;
+    }
+    try {
+      await api.changePassword(token, currentUser.id, passwordForm.current, passwordForm.new);
+      toast.success("Password updated.");
+      setPasswordForm({ current: '', new: '', confirm: '' });
+    } catch (err) {
+      toast.error(err?.message || "Password change failed.");
+    }
   };
 
   const handleDeleteAccount = async () => {
