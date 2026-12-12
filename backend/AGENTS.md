@@ -66,6 +66,7 @@ gcloud builds submit ./backend \
 gcloud run deploy car-match-backend \
   --image us-central1-docker.pkg.dev/car-match-prod-bm/car-match/backend:latest \
   --region us-central1 --allow-unauthenticated --port 8080 \
+  --no-cpu-throttling \
   --set-env-vars NODE_ENV=production,TOKEN_VERSION=1,LOG_TO_CONSOLE=true,LOG_DIR=/tmp/logs \
   --set-secrets JWT_SECRET=... \
   --project=car-match-prod-bm

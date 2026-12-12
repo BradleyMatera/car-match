@@ -59,9 +59,13 @@ Deploy (build + push + run):
      --image us-central1-docker.pkg.dev/car-match-prod-bm/car-match/backend:latest \
      --region us-central1 --allow-unauthenticated --port 8080 \
      --memory 512Mi --cpu 1 --concurrency 80 --max-instances 3 --timeout 60 \
+     --no-cpu-throttling \
      --env-vars-file .deploy/env.yaml \
      --project car-match-prod-bm
    ```
+   `--no-cpu-throttling` is required: the event/business refresh jobs run in the
+   background after returning 202, and default CPU throttling starves them once
+   no request is in flight (observed: refresh stalls >12 min, fetches time out).
 6) Note the returned `Service URL` (e.g. `https://car-match-backend-<number>.us-central1.run.app`).
 7) In your GitHub repo, set the `REACT_APP_API_BASE_URL` and `CLOUD_RUN_URL` variables to that URL.
 

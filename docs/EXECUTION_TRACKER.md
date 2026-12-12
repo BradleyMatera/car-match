@@ -51,7 +51,7 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 
 | # | Finding | Severity | Status |
 |---|---|---|---|
-| F1 | `/events/refresh-discovered` full refresh exceeds 60s → 504 | High | proposed: make async (202 + background) |
+| F1 | `/events/refresh-discovered` full refresh exceeds 60s → 504 | High | resolved: 202 + background job + `/events/refresh-status`; incremental upsert by `sourceKey` + guarded prune (no wipe-on-empty); pooled SerpAPI fetch (4-way, 20s timeout, retry); 12-min watchdog; deployed `--no-cpu-throttling` (Cloud Run starves post-response CPU — root cause of stall); prod feed repopulated 314 events (rev 00036) |
 | F2 | Scheduled GH workflows were disabled (60-day inactivity) — re-enabled | High | resolved; monitor next scheduled runs |
 | F3 | `PUT` w/o body → GFE 411 HTML | Low | documented; frontend always sends bodies |
 | F4 | Remaining 69 frontend vulns — CRA dev-toolchain only | Medium | resolved: Vite migration, 0 vulns |
@@ -64,11 +64,13 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 | F11 | Generic dark-SaaS design (emoji chrome, Inter, centered hero, uniform rounded cards) | High | in-progress: motorsport-instrumentation identity deployed (dd94bb3); remaining pages polish |
 | F12 | react-slick CJS interop crash under Vite (/events blank) | High | resolved |
 | F13 | Profile banner heavy red gradient; featured-event flyer noise | Medium | proposed |
+| F14 | `/businesses/refresh-discovered` same defects as F1 (sync burst, wipe-on-empty, no timeout) | High | resolved: same async-job pattern (202 + `/businesses/refresh-status`), pooled fetch, sourceKey upsert + 30d-stale guarded prune; verified 180 real businesses upserted; deployed rev 00036 |
+| F15 | Prod events feed emptied by wipe-on-empty refresh (F1 fallout) | High | resolved: repopulated 314 events via fixed refresh on rev 00036 |
 
 ## Blocked / needs Bradley
 
 - Nothing currently blocked — gcloud + gh + Atlas access all working.
-- Test accounts in prod DB: `attacker1` (audit era), `designtest1` (design verification) — remove in next Atlas cleanup pass.
+- Prod Atlas test accounts: cleaned (12 dead accounts removed 2026-12-12: 10 stripped demos, designtest1/2; attacker1 already gone).
 
 ## Verification log
 
