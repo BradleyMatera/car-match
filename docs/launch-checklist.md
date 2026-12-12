@@ -35,7 +35,6 @@ This checklist captures the launch readiness items for the CarMatch beta-to-prod
 - **Frontend (GitHub Pages):** https://bradleymatera.github.io/car-match/
 - **Backend (Render dashboard):** https://dashboard.render.com/web/srv-carmatch
 - **API health check:** https://car-match-h2gw.onrender.com/healthz
-- **Launch checklist PDF:** [`docs/launch-checklist.pdf`](launch-checklist.pdf)
 - **Ownership rollout doc:** [`docs/ownership-rollout.md`](ownership-rollout.md)
 - **Beta issue tracker:** [`docs/beta-issue-tracker.md`](beta-issue-tracker.md)
 
@@ -79,7 +78,7 @@ This checklist captures the launch readiness items for the CarMatch beta-to-prod
 
 | Role | Name | Contact | Notes |
 | --- | --- | --- | --- |
-| Product / Engineering | Bradley Matera | bradleymatera@gmail.com | Pager for launch window (24h). |
+Contact: [Bradley Matera](https://bradleymatera.dev/contact/)
 | Infrastructure | Render Support | https://render.com/support | Use if platform incidents occur. |
 | Analytics | GA Admin (self) | GA Property > Admin > Data Streams | Ensure measurement ID is active. |
 
@@ -88,7 +87,6 @@ This checklist captures the launch readiness items for the CarMatch beta-to-prod
 - **Press release:** See [Communication Template](#launch-communication-template).  
 - **Screenshots:** `designs/screenshots/` folder (hero, events, forums).  
 - **Logo pack:** `designs/logos/CarMatch-logo-kit.zip`.  
-- **Launch checklist PDF:** [`docs/launch-checklist.pdf`](launch-checklist.pdf) for distribution to stakeholders.
 
 ## Launch Communication Template
 
