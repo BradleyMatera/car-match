@@ -15,7 +15,8 @@ DEV_HTTPS=true DEV_HTTPS_CERT=../certs/dev/server.crt DEV_HTTPS_KEY=../certs/dev
 
 ## Layout
 
-- `server.js` — entry point. Middleware wiring + all routes (auth, users, messages, events, forums, stats, admin). ~3,600 lines.
+- `server.js` — entry point. Middleware wiring + remaining routes (auth, users, messages, events, admin). ~2,500 lines.
+- `routes/` — extracted Express routers: `forums.js` (+/stats/site), `businesses.js` (business+review+marketplace CRUD), `vehicle.js` (NHTSA proxy). Each is a `createX(deps)` factory mounted in server.js; models arrive via `get*Model()` getters (lazy mongo init).
 - `refresh/index.js` — SerpAPI discovery pipeline (events + businesses). Exports the 4 refresh route handlers via `createRefresh(deps)`; instantiated in server.js. Requires `--no-cpu-throttling` on Cloud Run.
 - `middleware/rateLimits.js` — `generalLimiter`, `authLimiter`, `createSensitiveLimiter`. Disabled wholesale when `DISABLE_RATE_LIMIT=1`.
 - `models/` — Mongoose schemas: `user.js`, `event.js`, `message.js`, `forum.js` (`ForumThread`, `ForumPost`). Loaded only when `MONGODB_URI` is set.
@@ -77,7 +78,7 @@ The container listens on `PORT` (Cloud Run injects `8080`). No code change was n
 
 ## Conventions
 
-- Routes live in `server.js` except the SerpAPI refresh pipeline (`refresh/index.js`). If you split more out, keep route paths identical (the frontend depends on them).
+- Route paths are the API contract — the frontend depends on them. Keep them identical when moving code.
 - Never `fetch` from a model directly in a route without handling both db and in-memory branches.
 - Don't commit `logger/logs/`, `.env`, or `node_modules/`.
 - Keep `npm run audit` (`--audit-level=critical`) passing.
