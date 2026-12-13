@@ -8,7 +8,7 @@ const { ForumThread, ForumPost } = require('../models/forum');
 module.exports = function createEventRoutes({
   authenticateToken, requireWritableStore, eventWriteLimiter, rsvpLimiter,
   events, rsvps, getEventModel, getUserModel, ephemeralAllowed,
-  domain, eventsRefreshStatus, eventsRefreshTrigger,
+  domain, eventsRefreshStatus, eventsRefreshTrigger, notify,
 }) {
   const router = express.Router();
 
@@ -117,6 +117,14 @@ module.exports = function createEventRoutes({
           eventId: updated?._id?.toString() || eventIdParam,
           userId: rsvpUserId,
         });
+        if (notify && ownerId && ownerId !== rsvpUserId) {
+          notify({
+            userId: ownerId,
+            type: 'event_rsvp',
+            text: `${req.user.username} is attending "${String(ev.title || ev.name || 'your event').slice(0, 60)}"`,
+            link: '/events',
+          });
+        }
         return res.status(201).json({ message: 'RSVP successful', data: domain.normalizeEventRecord(updated) });
       }
 

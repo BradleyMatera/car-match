@@ -1,0 +1,79 @@
+// In-app notifications — extracted pattern: factory + injected deps.
+// `notify` is injected into other route modules to generate notifications
+// at write time; these routes only read/mutate notification state.
+const express = require('express');
+const mongoose = require('mongoose');
+const { isObjectIdLike } = require('../utils');
+const { logger } = require('../logger');
+
+module.exports = function createNotificationRoutes({ authenticateToken, getNotificationModel, notifications }) {
+  const router = express.Router();
+
+  router.get('/notifications', authenticateToken, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      if (mongoose.connection.readyState === 1 && getNotificationModel()) {
+        const docs = await getNotificationModel().find({ userId }).sort({ createdAt: -1 }).limit(50).lean();
+        return res.json({ data: docs.map(d => ({ id: d._id.toString(), type: d.type, text: d.text, link: d.link, read: d.read, createdAt: d.createdAt })) });
+      }
+      const mine = notifications.filter(n => String(n.userId) === userId).slice(-50).reverse();
+      res.json({ data: mine });
+    } catch (error) {
+      logger.error('Get notifications error', { error, requestId: req.requestId });
+      res.status(500).json({ message: 'Error fetching notifications' });
+    }
+  });
+
+  router.patch('/notifications/read-all', authenticateToken, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      if (mongoose.connection.readyState === 1 && getNotificationModel()) {
+        await getNotificationModel().updateMany({ userId, read: false }, { $set: { read: true } });
+        return res.json({ ok: true });
+      }
+      notifications.forEach(n => { if (String(n.userId) === userId) n.read = true; });
+      res.json({ ok: true });
+    } catch (error) {
+      logger.error('Read-all notifications error', { error, requestId: req.requestId });
+      res.status(500).json({ message: 'Error updating notifications' });
+    }
+  });
+
+  router.patch('/notifications/:id/read', authenticateToken, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      const { id } = req.params;
+      if (mongoose.connection.readyState === 1 && getNotificationModel()) {
+        if (!isObjectIdLike(id)) return res.status(404).json({ message: 'Notification not found' });
+        const r = await getNotificationModel().updateOne({ _id: id, userId }, { $set: { read: true } });
+        if (!r.matchedCount) return res.status(404).json({ message: 'Notification not found' });
+        return res.json({ ok: true });
+      }
+      const n = notifications.find(x => String(x.id) === String(id) && String(x.userId) === userId);
+      if (!n) return res.status(404).json({ message: 'Notification not found' });
+      n.read = true;
+      res.json({ ok: true });
+    } catch (error) {
+      logger.error('Read notification error', { error, requestId: req.requestId });
+      res.status(500).json({ message: 'Error updating notification' });
+    }
+  });
+
+  return router;
+};
+
+// Shared generator injected into writers (messages/forums/events).
+// `notifications` = in-memory array fallback; model used when connected.
+module.exports.makeNotifier = ({ getNotificationModel, notifications }) =>
+  async function notify({ userId, type, text, link }) {
+    if (!userId || !text) return;
+    try {
+      if (mongoose.connection.readyState === 1 && getNotificationModel()) {
+        await getNotificationModel().create({ userId: String(userId), type, text, link });
+      } else {
+        notifications.push({ id: notifications.length + 1, userId: String(userId), type, text, link, read: false, createdAt: new Date().toISOString() });
+      }
+    } catch (e) {
+      logger.warn('Notify failed', { error: e, userId });
+    }
+  };

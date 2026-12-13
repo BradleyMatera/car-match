@@ -7,7 +7,7 @@ const escapeRegExp = require('../utils/escapeRegExp');
 
 const isForumModerator = (user = {}) => Boolean(user.developerOverride || user.role === 'admin' || user.role === 'moderator');
 
-module.exports = function createForumRoutes({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel }) {
+module.exports = function createForumRoutes({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel, notify }) {
   const router = express.Router();
 
   // --- Forums API ---
@@ -154,6 +154,14 @@ module.exports = function createForumRoutes({ authenticateToken, requireWritable
         thread.replies = (thread.replies || 0) + 1;
         thread.lastPostAt = new Date();
         await thread.save();
+        if (notify && thread.authorId && String(thread.authorId) !== String(req.user.id)) {
+          notify({
+            userId: thread.authorId,
+            type: 'forum_reply',
+            text: `${req.user.username} replied to your thread "${String(thread.title).slice(0, 60)}"`,
+            link: '/forums',
+          });
+        }
         return res.status(201).json(post.toObject());
       }
       return res.status(503).json({ message: 'Database not available' });

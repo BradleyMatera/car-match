@@ -349,6 +349,13 @@ const api = {
     ok(await fetch(`${API_BASE_URL}/marketplace/${encodeURIComponent(id)}/save`, { method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}' })).then(json),
   unsaveListing: async (token, id) =>
     ok(await fetch(`${API_BASE_URL}/marketplace/${encodeURIComponent(id)}/save`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
+  getNotifications: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/notifications`, { headers: { ...authHeader(token) } })).then(json),
+  markNotificationRead: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}' })).then(json),
+  markAllNotificationsRead: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/notifications/read-all`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}' })).then(json),
+
   getSavedListings: async (token) =>
     ok(await fetch(`${API_BASE_URL}/users/me/saved-listings`, { headers: { ...authHeader(token) } })).then(json),
 };

@@ -17,6 +17,7 @@ const BusinessDirectory = lazy(() => import('./components/BusinessDirectory'));
 const Marketplace = lazy(() => import('./components/Marketplace'));
 const MessagesPage = lazy(() => import('./components/MessagesPage'));
 const PublicProfile = lazy(() => import('./components/PublicProfile'));
+const NotificationBell = lazy(() => import('./components/NotificationBell'));
 
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
@@ -76,6 +77,7 @@ function AppContent() {
             {navLinks}
           </ul>
         </nav>
+        {isLoggedIn && <Suspense fallback={null}><NotificationBell /></Suspense>}
         <button
           className="hamburger"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

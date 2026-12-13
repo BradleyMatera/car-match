@@ -7,7 +7,7 @@ const { isObjectIdLike } = require('../utils');
 
 module.exports = function createMessageRoutes({
   authenticateToken, requireWritableStore, messageWriteLimiter,
-  getMessageModel, getUserModel, messages, users,
+  getMessageModel, getUserModel, messages, users, notify,
 }) {
   const router = express.Router();
 
@@ -106,6 +106,14 @@ module.exports = function createMessageRoutes({
         toUsername: recipientUser.username,
       });
       logger.debug('Message queue size', { count: messages.length });
+      if (notify) {
+        notify({
+          userId: recipientUser.id,
+          type: 'message',
+          text: `${senderUsername} sent you a message`,
+          link: '/messages',
+        });
+      }
       res.status(201).json({ message: 'Message sent successfully', data: savedDoc ? { ...newMessage, id: savedDoc._id.toString(), _id: savedDoc._id } : newMessage });
     } catch (error) {
       logger.error('Send message error', { error, requestId: req.requestId, recipient: req.body?.recipientUsername });

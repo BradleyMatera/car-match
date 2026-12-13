@@ -106,6 +106,14 @@ const PATHS = {
   bolt: (
     <path d="M13.5 3L5.5 13.5H11l-1 7.5 8-10.5h-5.5l1-7.5z" />
   ),
+  // Bell — notifications
+  bell: (
+    <>
+      <path d="M6 16.5v-5.8a6 6 0 1 1 12 0v5.8" />
+      <path d="M4.2 16.5h15.6" />
+      <path d="M10.2 19.5a1.9 1.9 0 0 0 3.6 0" />
+    </>
+  ),
   // Car silhouette — garage, vehicles
   car: (
     <>

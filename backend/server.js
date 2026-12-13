@@ -12,7 +12,7 @@ const { randomUUID, createHash } = require('crypto');
 const { logger, securityEvent } = require('./logger');
 const { createRateLimits } = require('./middleware/rateLimits');
 const { ForumThread, ForumPost, ForumCategory, ForumReport } = require('./models/forum');
-let UserModel, EventModel, MessageModel; // loaded only when Mongo is configured
+let UserModel, EventModel, MessageModel, NotificationModel; // loaded only when Mongo is configured
 let BusinessModel, ReviewModel, MarketplaceModel; // Business Directory + Marketplace models
 let DiscoveredEventModel; // SerpAPI-discovered real-world car events (cached)
 
@@ -202,6 +202,7 @@ const marketplaceListings = [];
 
 // In-memory store for RSVPs
 const rsvps = [];
+const notifications = [];
 
 // --- Forums ---
 const forumCategories = [
@@ -639,6 +640,7 @@ if (MONGODB_URI) {
       MessageModel = require('./models/message');
       ({ BusinessModel, ReviewModel, MarketplaceModel } = require('./models/business'));
       ({ DiscoveredEventModel } = require('./models/discoveredEvent'));
+      NotificationModel = require('./models/notification');
       // Seed demo forum threads if none
       const count = await ForumThread.countDocuments();
       if (count === 0) {
@@ -817,8 +819,12 @@ app.post('/admin/backfill-events-users', adminLimiterMiddleware, authenticateTok
   }
 });
 
+const notifModule = require('./routes/notifications');
+const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications });
+app.use('/', notifModule({ authenticateToken, getNotificationModel: () => NotificationModel, notifications }));
+
 // Forums API + /stats/site — extracted to ./routes/forums.js.
-app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel }));
+app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel, notify }));
 // Auth + user routes — extracted to ./routes/users.js.
 app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel }));
 async function authenticateToken(req, res, next) {
@@ -913,7 +919,7 @@ async function authenticateToken(req, res, next) {
 // Endpoint to simulate upgrading a user to premium
 // Message sending endpoint
 // Private message routes — extracted to ./routes/messages.js.
-app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users }));
+app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users, notify }));
 // Events domain + routes — helpers shared with refresh pipeline; extracted modules.
 const eventsDomain = require('./events/domain')({ events, getEventModel: () => EventModel, ephemeralAllowed });
 const { computeNextEventId, normalizeEventRecord, findEventByParam, syncEventCache } = eventsDomain;
@@ -921,7 +927,7 @@ const {
   eventsRefreshTrigger, eventsRefreshStatus,
   businessesRefreshTrigger, businessesRefreshStatus,
 } = require('./refresh')({ computeNextEventId, normalizeEventRecord, events });
-app.use('/', require('./routes/events')({ authenticateToken, requireWritableStore, eventWriteLimiter, rsvpLimiter, events, rsvps, getEventModel: () => EventModel, getUserModel: () => UserModel, ephemeralAllowed, domain: eventsDomain, eventsRefreshStatus, eventsRefreshTrigger }));
+app.use('/', require('./routes/events')({ authenticateToken, requireWritableStore, eventWriteLimiter, rsvpLimiter, events, rsvps, getEventModel: () => EventModel, getUserModel: () => UserModel, ephemeralAllowed, domain: eventsDomain, eventsRefreshStatus, eventsRefreshTrigger, notify }));
 
 // Event creation endpoint
 // NHTSA vehicle proxy routes — extracted to ./routes/vehicle.js.
