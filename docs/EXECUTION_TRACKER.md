@@ -188,3 +188,12 @@ Source: `C:\Users\bradm\Downloads\Review` (25 discipline reports + 17 page revie
 - CL-01/FE-01 prerender for non-JS clients (needs Pages Functions or prerender host decision).
 - T14-04 media validation; T16-01 variant selection UX; M03-03 build journal (P2 feature).
 - Bradley-pending: reset password via NEW emailed link; rotate Resend key; create webhook→`RESEND_WEBHOOK_SECRET` (deploy failed when referenced before it exists — add secret then re-add binding).
+
+## Batch 4 — Original artwork adoption (A01–A07, M01) — `d2c3e57`
+
+- `src/assets/club/` + `public/favicon.svg` — all review SVGs vendored
+- Hero tach → enamel coupe (`hero-coupe`, clipped at 320px, mobile-faded)
+- Logo lockup (App nav + auth pages) → sloped CM mark (`clubMark`)
+- Club icons wired: flag→events/feed, message→discussions, tag→parts, wrench→shops
+- `motion.css` imported once in `index.jsx`; SVG favicon + ico fallback
+- Verified: prod build green, local preview screenshotted (hero/logo/quick actions render)
