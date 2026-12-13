@@ -130,7 +130,7 @@ module.exports = function createUserRoutes({
         const created = await getUserModel().create({
           mockId: String(nextInMemoryId),
           username: baseUser.username,
-          email: rawEmail || (username.includes('@') ? username : undefined) || `${baseUser.username}@example.com`,
+          email: rawEmail || (username.includes('@') ? username : undefined),
           password: baseUser.password,
           name: baseUser.name,
           displayTag: baseUser.displayTag,
@@ -587,11 +587,13 @@ module.exports = function createUserRoutes({
       });
       let data = [];
       if (mongoose.connection.readyState === 1 && getUserModel()) {
+        // The directory lists genuine members only — seed, demo and system
+        // accounts are excluded rather than presented as community members.
         const visibility = [{ 'preferences.privacy.showProfile': { $ne: false } }];
         if (viewerId && mongoose.Types.ObjectId.isValid(viewerId)) {
           visibility.push({ _id: new mongoose.Types.ObjectId(viewerId) });
         }
-        const filter = { $or: visibility };
+        const filter = { $or: visibility, accountType: { $nin: ['seed', 'system', 'demo'] } };
         if (!viewerId) filter['preferences.privacy.searchable'] = { $ne: false };
         if (q) {
           const rx = new RegExp(escapeRegExp(q), 'i');
@@ -687,6 +689,7 @@ module.exports = function createUserRoutes({
           cars: user.cars || [],
           location: { city: loc.city, state: loc.state },
           premiumStatus: !!user.premiumStatus,
+          accountType: user.accountType || 'member',
           createdAt: user.createdAt,
           connections: (user.preferences && user.preferences.connections) || {},
           email: privacy.showEmail ? user.email : undefined,
