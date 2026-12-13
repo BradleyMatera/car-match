@@ -3,38 +3,43 @@ import api from '../api/client';
 
 const AuthContext = createContext(null);
 
+// Session persistence honors the "stay signed in" choice: remember →
+// localStorage (survives browser close); otherwise → sessionStorage.
 const readStoredUser = () => {
   try {
-    const raw = localStorage.getItem('currentUser');
+    const raw = localStorage.getItem('currentUser') || sessionStorage.getItem('currentUser');
     return raw ? JSON.parse(raw) : null;
   } catch (error) {
     console.warn('Failed to parse stored user', error);
     localStorage.removeItem('currentUser');
+    sessionStorage.removeItem('currentUser');
     return null;
   }
 };
 
+const storeSession = (sessionToken, user, remember = true) => {
+  const target = remember ? localStorage : sessionStorage;
+  const other = remember ? sessionStorage : localStorage;
+  if (sessionToken) { target.setItem('authToken', sessionToken); other.removeItem('authToken'); }
+  if (user) { target.setItem('currentUser', JSON.stringify(user)); other.removeItem('currentUser'); }
+};
+
 export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(() => readStoredUser());
-  const [token, setToken] = useState(() => localStorage.getItem('authToken'));
+  const [token, setToken] = useState(() => localStorage.getItem('authToken') || sessionStorage.getItem('authToken'));
   const [loading, setLoading] = useState(true);
 
-  const persistSession = useCallback((sessionToken, user) => {
-    if (sessionToken) {
-      localStorage.setItem('authToken', sessionToken);
-      setToken(sessionToken);
-    }
-    if (user) {
-      localStorage.setItem('currentUser', JSON.stringify(user));
-      setCurrentUser(user);
-    }
+  const persistSession = useCallback((sessionToken, user, remember = true) => {
+    storeSession(sessionToken, user, remember);
+    if (sessionToken) setToken(sessionToken);
+    if (user) setCurrentUser(user);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     const hydrate = async () => {
       try {
-        const storedToken = localStorage.getItem('authToken');
+        const storedToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
         if (storedToken) {
           setToken(storedToken);
           const storedUser = readStoredUser();
@@ -48,6 +53,8 @@ export const AuthProvider = ({ children }) => {
             if (!cancelled && (err.status === 401 || err.status === 403)) {
               localStorage.removeItem('authToken');
               localStorage.removeItem('currentUser');
+              sessionStorage.removeItem('authToken');
+              sessionStorage.removeItem('currentUser');
               setToken(null);
               setCurrentUser(null);
             } else {
@@ -63,12 +70,12 @@ export const AuthProvider = ({ children }) => {
     return () => { cancelled = true; };
   }, [persistSession]);
 
-  const login = async (username, password) => {
+  const login = async (username, password, { remember = true } = {}) => {
     const session = await api.loginUser(username, password);
-    persistSession(session.token, session.user);
+    persistSession(session.token, session.user, remember);
     try {
       const refreshed = await api.getCurrentUser();
-      persistSession(session.token, refreshed);
+      persistSession(session.token, refreshed, remember);
       return refreshed;
     } catch (error) {
       console.warn('Failed to hydrate user after login', error);
@@ -79,13 +86,15 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem('authToken');
     localStorage.removeItem('currentUser');
+    sessionStorage.removeItem('authToken');
+    sessionStorage.removeItem('currentUser');
     setToken(null);
     setCurrentUser(null);
   };
 
   const updateCurrentUser = async (updatedData) => {
     const nextUser = { ...(currentUser || {}), ...updatedData };
-    localStorage.setItem('currentUser', JSON.stringify(nextUser));
+    storeSession(null, nextUser, !sessionStorage.getItem('authToken'));
     setCurrentUser(nextUser);
     return nextUser;
   };

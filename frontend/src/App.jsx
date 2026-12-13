@@ -7,6 +7,7 @@ import Layout from './components/Layout';
 import AuthContext, { AuthProvider } from './context/AuthContext';
 import Icon from './components/Icons';
 import { trackPageView } from './utils/analytics';
+import { DesignProvider, useDesignV2 } from './design/context';
 
 const Events = lazy(() => import('./components/Events'));
 const Profile = lazy(() => import('./components/Profile'));
@@ -25,9 +26,53 @@ const Feed = lazy(() => import('./components/Feed'));
 const Admin = lazy(() => import('./components/Admin'));
 const Search = lazy(() => import('./components/Search'));
 
+// Design system v2 — ported components behind the reversible switch (?design=v2).
+const HomeV2 = lazy(() => import('./components/v2/Home'));
+const LoginV2 = lazy(() => import('./components/v2/Login'));
+const SignUpV2 = lazy(() => import('./components/v2/SignUp'));
+const ResetPasswordV2 = lazy(() => import('./components/v2/ResetPassword'));
+const VerifyEmailV2 = lazy(() => import('./components/v2/VerifyEmail'));
+const EventsV2 = lazy(() => import('./components/v2/Events'));
+const ForumsV2 = lazy(() => import('./components/v2/Forums'));
+const MarketplaceV2 = lazy(() => import('./components/v2/Marketplace'));
+const BusinessesV2 = lazy(() => import('./components/v2/Businesses'));
+const MembersV2 = lazy(() => import('./components/v2/Members'));
+const PublicProfileV2 = lazy(() => import('./components/v2/PublicProfile'));
+const SearchV2 = lazy(() => import('./components/v2/Search'));
+const FeedV2 = lazy(() => import('./components/v2/Feed'));
+const MessagesV2 = lazy(() => import('./components/v2/Messages'));
+const VehicleLookupV2 = lazy(() => import('./components/v2/VehicleLookup'));
+const ProfileV2 = lazy(() => import('./components/v2/Profile'));
+const AdminV2 = lazy(() => import('./components/v2/Admin'));
+
+const V2Routes = ({ isLoggedIn }) => (
+  <Routes>
+    <Route path="/" element={<HomeV2 />} />
+    <Route path="/events" element={<EventsV2 />} />
+    <Route path="/forums" element={<ForumsV2 />} />
+    <Route path="/vehicle-lookup" element={<VehicleLookupV2 />} />
+    <Route path="/businesses" element={<BusinessesV2 />} />
+    <Route path="/marketplace" element={<MarketplaceV2 />} />
+    <Route path="/u/:username" element={<PublicProfileV2 />} />
+    <Route path="/members" element={<MembersV2 />} />
+    <Route path="/search" element={<SearchV2 />} />
+    <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <LoginV2 />} />
+    <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUpV2 />} />
+    <Route path="/forgot-password" element={<LoginV2 />} />
+    <Route path="/reset-password" element={<ResetPasswordV2 />} />
+    <Route path="/verify-email" element={<VerifyEmailV2 />} />
+    <Route path="/feed" element={isLoggedIn ? <FeedV2 /> : <Navigate to="/login" />} />
+    <Route path="/messages" element={isLoggedIn ? <MessagesV2 /> : <Navigate to="/login" />} />
+    <Route path="/admin" element={isLoggedIn ? <AdminV2 /> : <Navigate to="/login" />} />
+    <Route path="/profile" element={isLoggedIn ? <ProfileV2 /> : <Navigate to="/login" />} />
+    <Route path="*" element={<Navigate to="/" />} />
+  </Routes>
+);
+
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
   const isLoggedIn = !!currentUser;
+  const v2 = useDesignV2();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -46,6 +91,14 @@ function AppContent() {
 
   if (loadingAuth) {
     return <div className="app-loading">Loading application...</div>;
+  }
+
+  if (v2) {
+    return (
+      <Suspense fallback={<div className="app-loading">Loading...</div>}>
+        <V2Routes isLoggedIn={isLoggedIn} />
+      </Suspense>
+    );
   }
 
   const publicLinks = (
@@ -142,7 +195,9 @@ function App() {
   return (
     <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <AuthProvider>
-        <AppContent />
+        <DesignProvider>
+          <AppContent />
+        </DesignProvider>
       </AuthProvider>
     </Router>
   );

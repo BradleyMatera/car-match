@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import './index.css';
 import './global.css';
 import './styles/motion.css';
+import './styles/v2.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { initAnalytics } from './utils/analytics';

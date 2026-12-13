@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-labelledby="title">
+<title id="title">Cream fastback coupe in left profile with a vermilion sill stripe and five-spoke wheels</title>
+<defs>
+ <linearGradient id="enamel" x2="0" y2="1">
+  <stop stop-color="#fff8e3"/><stop offset=".41" stop-color="#f5e9cd"/><stop offset=".53" stop-color="#fff9e8"/><stop offset=".55" stop-color="#e8d8b8"/><stop offset=".86" stop-color="#c2af90"/><stop offset="1" stop-color="#887d6a"/>
+ </linearGradient>
+ <linearGradient id="glass" x2="1" y2=".45"><stop stop-color="#667177"/><stop offset=".6" stop-color="#263038"/><stop offset="1" stop-color="#151a1d"/></linearGradient>
+ <g id="spoke"><path fill="#d2c8b5" d="M-8-9-6-40Q0-44 6-40L8-9Z"/><path fill="#827e75" d="M2-14 4-39 7-12Z"/><circle cy="-13" r="2.2" fill="#111519"/></g>
+ <g id="wheel">
+  <circle r="73" fill="#101214" stroke="#35383a" stroke-width="2"/>
+  <circle r="66" fill="none" stroke="#25292a" stroke-width="5"/>
+  <circle r="51" fill="#66645e" stroke="#eee6d5" stroke-width="3"/>
+  <circle r="44" fill="#232629" stroke="#aea796" stroke-width="3"/>
+  <circle r="31" fill="#474845" stroke="#61605b"/>
+  <use xlink:href="#spoke"/><use xlink:href="#spoke" transform="rotate(72)"/><use xlink:href="#spoke" transform="rotate(144)"/><use xlink:href="#spoke" transform="rotate(216)"/><use xlink:href="#spoke" transform="rotate(288)"/>
+  <circle r="9" fill="#27292a" stroke="#f7edd8" stroke-width="2"/><circle r="5" fill="#ff593d"/>
+ </g>
+</defs>
+<path fill="#191d20" d="M0 0H1200V420H0Z"/>
+<ellipse cx="600" cy="359" rx="490" ry="12" fill="#0b0d0f"/>
+<path fill="#090b0c" d="M125 296 200 197H993L1084 291 962 317H226Z"/>
+<path fill="url(#enamel)" stroke="#f4ead3" stroke-width="2" d="M75 260 90 221Q101 199 165 187Q245 169 421 161L550 91Q585 73 650 73Q722 71 778 91L990 157 1118 162 1107 187 1114 229 1098 281 1002 303C1007 169 834 167 839 306L363 310C370 171 192 169 197 304L103 292Z"/>
+<path fill="url(#glass)" stroke="#272928" stroke-width="5" stroke-linejoin="round" d="M452 164 563 100Q589 85 649 85Q714 83 756 98L899 151Q915 156 895 157Z"/>
+<path fill="#eee1c4" d="M682 81 699 82 684 165 668 165ZM737 89 746 91 790 163 784 163Z"/>
+<path fill="#fff" opacity=".09" d="M579 96 624 89 560 160 491 161ZM647 88H661L596 159H581Z"/>
+<path fill="#fff8e5" d="M104 211Q217 176 417 167L191 190ZM715 187Q843 164 951 173L1096 182 946 180Z"/>
+<g fill="none" stroke="#625c51" stroke-width="2">
+ <path d="M427 165Q412 201 425 283Q426 291 438 291H654Q678 291 683 269L695 201 685 162M404 168 224 183M944 150 988 162 1108 168"/>
+ <path d="M359 239Q383 225 435 225L787 220Q829 218 856 211M173 235 91 241M993 217 1108 208"/>
+ <circle cx="1008" cy="195" r="13"/>
+</g>
+<path fill="#ef4228" d="M366 287H835V299H366ZM191 279 99 268 105 280 191 291ZM1007 278 1100 261 1097 273 1007 290Z"/>
+<path stroke="#fff2d6" stroke-width="3" d="M369 302H834"/>
+<path fill="#24272a" d="M72 245 169 239 160 256 68 261ZM101 282 188 293 191 304 107 298ZM1037 238 1122 225 1120 241 1036 252ZM631 186H668L662 195H631ZM468 175 450 151 460 148 480 173Z"/>
+<path fill="#ff593d" d="M1054 187 1108 184 1111 205 1054 209ZM434 136Q463 130 464 147L456 154 431 151Q423 140 434 136Z"/>
+<path fill="#fff9e3" stroke="#69685d" stroke-width="3" d="M92 220Q108 201 149 201L131 223 91 231Z"/>
+<path stroke="#474644" stroke-width="5" d="M385 202 377 218M396 202 388 218M407 202 399 218"/>
+<use xlink:href="#wheel" x="280" y="285"/><use xlink:href="#wheel" x="920" y="285"/>
+</svg>

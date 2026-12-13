@@ -55,7 +55,7 @@ const Login = () => {
     }
 
     try {
-      await auth.login(trimmedUsername, trimmedPassword);
+      await auth.login(trimmedUsername, trimmedPassword, { remember: rememberMe });
       toast.success('Welcome back!');
       navigate('/');
     } catch (err) {

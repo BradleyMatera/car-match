@@ -75,6 +75,16 @@ const BusinessDirectory = () => {
 
   useEffect(() => { fetchBusinesses(); }, [fetchBusinesses]);
 
+  // Deep link: ?biz=<id> opens that listing directly (v2 index rows + shares).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('biz');
+    if (!id || selectedBusiness) return;
+    api.getBusiness(id)
+      .then(r => { const biz = r.data || r.business || r; if (biz?.id || biz?._id) openBusiness(biz); })
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const openBusiness = async (biz) => {
     setSelectedBusiness(biz);
     setLoadingReviews(true);
