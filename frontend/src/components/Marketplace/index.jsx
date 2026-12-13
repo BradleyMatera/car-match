@@ -34,6 +34,9 @@ const Marketplace = () => {
   const [condition, setCondition] = useState('');
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [selectedListing, setSelectedListing] = useState(null);
+  const [savedIds, setSavedIds] = useState(() => new Set());
+  const [savedItems, setSavedItems] = useState([]);
+  const [savedOnly, setSavedOnly] = useState(false);
 
   useEffect(() => {
     applySEO({
@@ -62,6 +65,33 @@ const Marketplace = () => {
   }, [search, category, condition]);
 
   useEffect(() => { fetchListings(); }, [fetchListings]);
+
+  const fetchSaved = useCallback(async () => {
+    if (!token) { setSavedIds(new Set()); setSavedItems([]); return; }
+    try {
+      const result = await api.getSavedListings(token);
+      const items = result.data || result.listings || result || [];
+      setSavedItems(items);
+      setSavedIds(new Set(items.map(i => String(i.id || i._id))));
+    } catch { setSavedIds(new Set()); setSavedItems([]); }
+  }, [token]);
+
+  useEffect(() => { fetchSaved(); }, [fetchSaved]);
+
+  const toggleSave = async (item, e) => {
+    if (e) e.stopPropagation();
+    if (!token) { toast.info('Log in to save listings.'); return; }
+    const id = String(item.id || item._id);
+    const wasSaved = savedIds.has(id);
+    setSavedIds(prev => { const n = new Set(prev); wasSaved ? n.delete(id) : n.add(id); return n; });
+    try {
+      if (wasSaved) await api.unsaveListing(token, id); else await api.saveListing(token, id);
+      fetchSaved();
+    } catch (err) {
+      setSavedIds(prev => { const n = new Set(prev); wasSaved ? n.add(id) : n.delete(id); return n; });
+      toast.error(err.message || 'Could not update saved listings.');
+    }
+  };
 
   const handleMarkSold = async (id) => {
     if (!token) return;
@@ -92,6 +122,11 @@ const Marketplace = () => {
     return (
       <div className="mp-container">
         <button className="btn mp-back" onClick={() => setSelectedListing(null)}>← Back to Marketplace</button>
+        <button className={`btn mp-save-btn${savedIds.has(String(selectedListing.id || selectedListing._id)) ? ' saved' : ''}`}
+                onClick={(e) => toggleSave(selectedListing, e)}
+                aria-pressed={savedIds.has(String(selectedListing.id || selectedListing._id))}>
+          <Icon name="star" size={13} /> {savedIds.has(String(selectedListing.id || selectedListing._id)) ? 'Saved' : 'Save'}
+        </button>
         <div className="mp-detail">
           {selectedListing.photos && selectedListing.photos.length > 0 && (
             <div className="mp-detail-photos">
@@ -143,6 +178,11 @@ const Marketplace = () => {
         <select value={condition} onChange={e => setCondition(e.target.value)}>
           {CONDITIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
         </select>
+        {currentUser && (
+          <button className={`btn mp-saved-filter${savedOnly ? ' active' : ''}`} onClick={() => setSavedOnly(v => !v)} aria-pressed={savedOnly}>
+            <Icon name="star" size={13} /> Saved ({savedIds.size})
+          </button>
+        )}
       </div>
 
       {loading && <div className="mp-skeleton-grid">
@@ -151,21 +191,29 @@ const Marketplace = () => {
 
       {error && <div className="mp-error">{error}</div>}
 
-      {!loading && !error && listings.length === 0 && (
+      {!loading && !error && (savedOnly ? savedItems : listings).length === 0 && (
         <div className="mp-empty-state">
           <div className="mp-empty-icon"><Icon name="tag" size={34} /></div>
-          <h3>No listings found</h3>
-          <p>{currentUser ? 'Post the first listing!' : 'Log in to post a listing.'}</p>
+          <h3>{savedOnly ? 'No saved listings' : 'No listings found'}</h3>
+          <p>{savedOnly ? 'Tap the star on any listing to save it here.' : (currentUser ? 'Post the first listing!' : 'Log in to post a listing.')}</p>
         </div>
       )}
 
-      {!loading && !error && listings.length > 0 && (
+      {!loading && !error && (savedOnly ? savedItems : listings).length > 0 && (
         <div className="mp-grid">
-          {listings.map(item => (
+          {(savedOnly ? savedItems : listings).map(item => (
             <div key={item.id || item._id} className={`mp-card ${item.status === 'sold' ? 'mp-card-sold' : ''}`} onClick={() => setSelectedListing(item)}>
               <div className="mp-card-image">
                 {item.photos && item.photos[0] ? <img src={item.photos[0]} alt={item.title} onError={(e) => e.target.style.display = 'none'} /> : <div className="mp-card-no-image"><Icon name="car" size={34} /></div>}
                 {item.status === 'sold' && <div className="mp-sold-overlay">SOLD</div>}
+                {currentUser && (
+                  <button className={`mp-card-save${savedIds.has(String(item.id || item._id)) ? ' saved' : ''}`}
+                          onClick={(e) => toggleSave(item, e)}
+                          aria-label={savedIds.has(String(item.id || item._id)) ? 'Remove from saved' : 'Save listing'}
+                          aria-pressed={savedIds.has(String(item.id || item._id))}>
+                    <Icon name="star" size={14} />
+                  </button>
+                )}
               </div>
               <div className="mp-card-body">
                 <h3>{item.title}</h3>

@@ -12,6 +12,7 @@ module.exports = function createBusinessRoutes({
   getBusinessModel, getReviewModel, getMarketplaceModel,
   businesses, businessReviews, marketplaceListings,
   businessesRefreshStatus, businessesRefreshTrigger,
+  getUserModel, users,
 }) {
   const router = express.Router();
 
@@ -576,6 +577,80 @@ module.exports = function createBusinessRoutes({
     } catch (error) {
       logger.error('Get marketplace listing error', { error, requestId: req.requestId, listingId: req.params.id });
       res.status(500).json({ message: 'Error fetching listing' });
+    }
+  });
+
+  // POST /marketplace/:id/save - bookmark a listing on the member's account
+  router.post('/marketplace/:id/save', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = String(req.user.id || req.user.userId);
+
+      if (dbReady() && getMarketplaceModel()) {
+        if (!isObjectIdLike(id)) return res.status(404).json({ message: 'Listing not found' });
+        const doc = await getMarketplaceModel().findById(id).lean();
+        if (!doc) return res.status(404).json({ message: 'Listing not found' });
+        if (getUserModel()) {
+          await getUserModel().updateOne({ _id: userId }, { $addToSet: { savedListings: id } });
+        }
+        return res.json({ ok: true, saved: true });
+      }
+
+      const listing = marketplaceListings.find(l => String(l.id) === String(id));
+      if (!listing) return res.status(404).json({ message: 'Listing not found' });
+      const u = users.find(x => String(x.id) === userId);
+      if (u) {
+        u.savedListings = u.savedListings || [];
+        if (!u.savedListings.includes(id)) u.savedListings.push(id);
+      }
+      return res.json({ ok: true, saved: true });
+    } catch (error) {
+      logger.error('Save listing error', { error, requestId: req.requestId, listingId: req.params.id });
+      res.status(500).json({ message: 'Error saving listing' });
+    }
+  });
+
+  // DELETE /marketplace/:id/save - remove a bookmark
+  router.delete('/marketplace/:id/save', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const userId = String(req.user.id || req.user.userId);
+
+      if (dbReady() && getUserModel()) {
+        await getUserModel().updateOne({ _id: userId }, { $pull: { savedListings: id } });
+        return res.json({ ok: true, saved: false });
+      }
+      const u = users.find(x => String(x.id) === userId);
+      if (u && Array.isArray(u.savedListings)) {
+        u.savedListings = u.savedListings.filter(x => String(x) !== String(id));
+      }
+      return res.json({ ok: true, saved: false });
+    } catch (error) {
+      logger.error('Unsave listing error', { error, requestId: req.requestId, listingId: req.params.id });
+      res.status(500).json({ message: 'Error removing saved listing' });
+    }
+  });
+
+  // GET /users/me/saved-listings - hydrated bookmarks for the member
+  router.get('/users/me/saved-listings', authenticateToken, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      if (dbReady() && getUserModel()) {
+        const me = await getUserModel().findById(userId).lean();
+        const ids = (me && me.savedListings) || [];
+        if (!ids.length || !getMarketplaceModel()) return res.json({ data: [] });
+        const docs = await getMarketplaceModel().find({ _id: { $in: ids.filter(isObjectIdLike) } }).lean();
+        const order = new Map(ids.map((x, i) => [String(x), i]));
+        docs.sort((a, b) => (order.get(String(a._id)) ?? 0) - (order.get(String(b._id)) ?? 0));
+        return res.json({ data: docs.map(normalizeListing) });
+      }
+      const u = users.find(x => String(x.id) === userId);
+      const ids = (u && u.savedListings) || [];
+      const items = marketplaceListings.filter(l => ids.includes(String(l.id)));
+      return res.json({ data: items.map(normalizeListing) });
+    } catch (error) {
+      logger.error('Get saved listings error', { error, requestId: req.requestId });
+      res.status(500).json({ message: 'Error fetching saved listings' });
     }
   });
 

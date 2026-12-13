@@ -934,6 +934,7 @@ app.use('/', require('./routes/businesses')({
   getBusinessModel: () => BusinessModel, getReviewModel: () => ReviewModel, getMarketplaceModel: () => MarketplaceModel,
   businesses, businessReviews, marketplaceListings,
   businessesRefreshStatus, businessesRefreshTrigger,
+  getUserModel: () => UserModel, users,
 }));
 
 // ---------------------------------------------------------------------------

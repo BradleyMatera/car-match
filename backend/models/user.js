@@ -68,6 +68,7 @@ const UserSchema = new mongoose.Schema({
   carInterests: [String],
   cars: [CarSchema],
   role: { type: String, enum: ['user', 'moderator', 'admin'], default: 'user' },
+  savedListings: { type: [String], default: [] },
   createdAt: { type: Date, default: Date.now },
   lastLoginTimestamp: { type: String, default: null },
   preferences: { type: PreferencesSchema, default: () => ({}) },

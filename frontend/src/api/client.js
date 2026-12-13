@@ -345,6 +345,12 @@ const api = {
     ok(await fetch(`${API_BASE_URL}/marketplace/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
   markListingSold: async (token, id) =>
     ok(await fetch(`${API_BASE_URL}/marketplace/${encodeURIComponent(id)}/sold`, { method: 'PATCH', headers: { ...authHeader(token) } })).then(json),
+  saveListing: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/marketplace/${encodeURIComponent(id)}/save`, { method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}' })).then(json),
+  unsaveListing: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/marketplace/${encodeURIComponent(id)}/save`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
+  getSavedListings: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/saved-listings`, { headers: { ...authHeader(token) } })).then(json),
 };
 
 export default api;

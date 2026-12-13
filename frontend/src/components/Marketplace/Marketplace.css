@@ -744,3 +744,25 @@
     padding: 2px 8px;
   }
 }
+
+/* Saved listings */
+.mp-card-save {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: rgba(13, 14, 16, 0.75);
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mp-card-save:hover { color: var(--accent); border-color: var(--accent); }
+.mp-card-save.saved { color: var(--accent); border-color: var(--accent); background: rgba(240, 165, 0, 0.15); }
+.mp-card-image { position: relative; }
+.mp-saved-filter, .mp-save-btn { display: inline-flex; align-items: center; gap: 6px; }
+.mp-saved-filter.active, .mp-save-btn.saved { color: var(--accent); border-color: var(--accent); }
