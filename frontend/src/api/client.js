@@ -175,7 +175,7 @@ const api = {
 
   getEvent: async (eventId) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}`)).then(json)),
 
-  ensureEventThread: async (eventId) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}/ensure-thread`, { method: 'POST' })).then(json)),
+  ensureEventThread: async (eventId) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}/ensure-thread`, { method: 'POST', headers: { ...jsonHeader }, body: '{}' })).then(json)),
 
   createEvent: async (token, payload) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events`, {
     method: 'POST',
@@ -195,6 +195,7 @@ const api = {
   rsvpToEvent: async (token, eventId) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}/rsvp`, {
     method: 'POST',
     headers: { ...jsonHeader, ...authHeader(token) },
+    body: '{}',
   })).then(json)),
 
   cancelRsvp: async (token, eventId) => combineEventResponse(await ok(await fetch(`${API_BASE_URL}/events/${encodeURIComponent(eventId)}/rsvp`, {

@@ -3,6 +3,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const { logger, securityEvent } = require('../logger');
+const { isObjectIdLike } = require('../utils');
 
 module.exports = function createMessageRoutes({
   authenticateToken, requireWritableStore, messageWriteLimiter,
@@ -73,10 +74,11 @@ module.exports = function createMessageRoutes({
         systemMessage: false, // Flag for system messages
         // replyEligibility, expiration can be added
       };
-      messages.push(newMessage);
-
+      let savedDoc = null;
       if (mongoose.connection.readyState === 1 && getMessageModel()) {
-        await getMessageModel().create(newMessage);
+        savedDoc = await getMessageModel().create(newMessage);
+      } else {
+        messages.push(newMessage);
       }
 
       if (!isSenderEffectivelyPremium) {
@@ -104,7 +106,7 @@ module.exports = function createMessageRoutes({
         toUsername: recipientUser.username,
       });
       logger.debug('Message queue size', { count: messages.length });
-      res.status(201).json({ message: 'Message sent successfully', data: newMessage });
+      res.status(201).json({ message: 'Message sent successfully', data: savedDoc ? { ...newMessage, id: savedDoc._id.toString(), _id: savedDoc._id } : newMessage });
     } catch (error) {
       logger.error('Send message error', { error, requestId: req.requestId, recipient: req.body?.recipientUsername });
       res.status(500).json({ message: 'Error sending message' });
@@ -143,6 +145,7 @@ module.exports = function createMessageRoutes({
 
       // Update in MongoDB if connected
       if (mongoose.connection.readyState === 1 && getMessageModel()) {
+        if (!isObjectIdLike(messageId)) return res.status(404).json({ message: 'Message not found' });
         const msg = await getMessageModel().findById(messageId);
         if (!msg) return res.status(404).json({ message: 'Message not found' });
         if (String(msg.recipientId) !== userId) {
@@ -176,6 +179,7 @@ module.exports = function createMessageRoutes({
       let processedMessages = [];
       for (const msg of allUserRelatedMessages) {
         let displayMessage = { ...msg }; // Create a copy to modify for display
+        displayMessage.id = (msg._id && msg._id.toString()) || msg.id;
 
         // Determine effective premium status of the other party in the conversation
         const otherPartyIsPremium = (msg.senderId === loggedInUser.id) ? msg.recipientEffectivePremiumStatus : msg.senderEffectivePremiumStatus;
