@@ -141,6 +141,7 @@ const Forums = () => {
         setCategories(cats);
         try { const stats = await api.getForumStats(); setFrontStats(stats); } catch {}
         const params = new URLSearchParams(location.search);
+        if (params.get('new') && currentUser) setShowThreadModal(true);
         const open = params.get('open') || params.get('thread');
         if (open) {
           try {

@@ -82,12 +82,14 @@ const Marketplace = () => {
 
   const routerLocation = useLocation();
   useEffect(() => {
-    const lid = new URLSearchParams(routerLocation.search).get('listing');
+    const params = new URLSearchParams(routerLocation.search);
+    if (params.get('new') && currentUser) setShowCreateForm(true);
+    const lid = params.get('listing');
     if (!lid) return;
     api.getListing(lid)
       .then((data) => { const l = data?.data || data?.listing || data; if (l && (l.id || l._id)) setSelectedListing(l); })
       .catch(() => {});
-  }, [routerLocation.search]);
+  }, [routerLocation.search, currentUser]);
 
   const toggleSave = async (item, e) => {
     if (e) e.stopPropagation();
