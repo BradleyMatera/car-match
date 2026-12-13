@@ -4,6 +4,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { ReportDialog } from '../Safety';
+import Icon from '../Icons';
 
 const getThreadId = (t) => t?.id || t?._id || t?.threadId;
 
@@ -164,8 +165,8 @@ const ForumThread = ({ threadId }) => {
           <p>
             Started by <Link to={`/u/${thread.authorUsername}`}>{thread.authorUsername || 'member'}</Link>
             {thread.createdAt ? ` · ${timeAgo(thread.createdAt)}` : ''}
-            {thread.pinned ? ' · 📌 pinned' : ''}
-            {thread.locked ? ' · 🔒 locked' : ''}
+            {thread.pinned && <> · <Icon name="pushpin" size={13} aria-label="pinned" /> pinned</>}
+            {thread.locked && <> · <Icon name="lock" size={13} aria-label="locked" /> locked</>}
           </p>
           {event && (
             <p style={{ fontSize: 14 }}>
@@ -199,19 +200,19 @@ const ForumThread = ({ threadId }) => {
         const edited = Boolean(p.editedAt || (p.updatedAt && p.updatedAt !== p.createdAt));
         const isOP = idx === 0 && author === thread.authorUsername;
         return (
-          <div key={p.id || p._id || idx} className="v2-line" style={{ gridTemplateColumns: '110px 1fr auto', cursor: 'default', alignItems: 'start' }}>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 2 }}>
+          <div key={p.id || p._id || idx} className="v2-line" style={{ gridTemplateColumns: 'minmax(0,140px) minmax(0,1fr) auto', cursor: 'default', alignItems: 'start' }}>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 2, minWidth: 0 }}>
               <strong style={{ fontSize: 20, fontFamily: 'f2,serif' }}>{initials(author)}</strong>
-              <Link to={`/u/${author}`} style={{ fontSize: 13 }}>{author}</Link>
+              <Link to={`/u/${author}`} style={{ fontSize: 13, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{author}</Link>
               <span className="v2-eyebrow">{isOP ? 'Author' : `${postCountBy.get(author) || 1} in thread`}</span>
             </span>
-            <span>
+            <span style={{ minWidth: 0 }}>
               <span className="v2-eyebrow">{ordinal(idx)}　 · 　{timeAgo(p.createdAt)}{edited ? ' (edited)' : ''}</span>
               <span className="v2-post-body" style={{ display: 'block', fontSize: 16, lineHeight: 1.6, margin: '10px 0' }}
                 dangerouslySetInnerHTML={{ __html: formatPost(p.body) }} />
               {atts.length > 0 && (
                 <span style={{ display: 'block', fontSize: 13 }}>
-                  {atts.map(a => <a key={a.url} href={a.url} target="_blank" rel="noreferrer" style={{ display: 'block' }}>📎 {a.name}</a>)}
+                  {atts.map(a => <a key={a.url} href={a.url} target="_blank" rel="noreferrer" style={{ display: 'block' }}><Icon name="link" size={13} /> {a.name}</a>)}
                 </span>
               )}
             </span>
@@ -232,7 +233,7 @@ const ForumThread = ({ threadId }) => {
       {posts.length === 0 && <p>No posts in this thread yet.</p>}
 
       {thread.locked ? (
-        <p style={{ marginTop: 24 }}>🔒 This thread is locked — no new replies.</p>
+        <p style={{ marginTop: 24 }}><Icon name="lock" size={14} /> This thread is locked — no new replies.</p>
       ) : !currentUser ? (
         loadingAuth ? null : (
           <p style={{ marginTop: 24 }}>
