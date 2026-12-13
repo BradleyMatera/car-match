@@ -7,7 +7,7 @@ const { isObjectIdLike } = require('../utils');
 
 module.exports = function createMessageRoutes({
   authenticateToken, requireWritableStore, messageWriteLimiter,
-  getMessageModel, getUserModel, messages, users, notify,
+  getMessageModel, getUserModel, messages, users, notify, isBlockedBetween,
 }) {
   const router = express.Router();
 
@@ -31,6 +31,13 @@ module.exports = function createMessageRoutes({
         recipientUser = users.find(user => user.username === recipientUsername);
       }
       if (!recipientUser) return res.status(404).json({ message: 'Recipient not found' });
+
+      // Blocks stop contact in both directions and are indistinguishable
+      // from a generic failure — do not reveal the block's existence.
+      if (isBlockedBetween) {
+        const blocked = await isBlockedBetween(req.user.id, recipientUser.id);
+        if (blocked) return res.status(403).json({ message: 'Message could not be delivered' });
+      }
 
       // req.user is now the full sender object from authenticateToken
       const senderUser = req.user; 
@@ -114,6 +121,7 @@ module.exports = function createMessageRoutes({
           type: 'message',
           text: `${senderUsername} sent you a message`,
           link: '/messages',
+          actorId: senderUser.id || req.user.id,
         });
       }
       res.status(201).json({ message: 'Message sent successfully', data: savedDoc ? { ...newMessage, id: savedDoc._id.toString(), _id: savedDoc._id } : newMessage });

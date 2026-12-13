@@ -1,0 +1,59 @@
+/* Member safety UI — self-contained so the dialog works on any surface. */
+.safety-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+.safety-dialog {
+  background: var(--card, #14161a);
+  border: 1px solid var(--border, #2a2d33);
+  border-radius: 10px;
+  padding: 20px;
+  width: min(420px, 100%);
+  color: var(--text, #e8e9eb);
+}
+.safety-dialog h3 { margin: 0 0 12px; }
+.safety-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+.safety-field span { color: var(--text-muted, #9aa0a6); }
+.safety-field select,
+.safety-field textarea {
+  background: var(--surface, #0d0f12);
+  border: 1px solid var(--border, #2a2d33);
+  border-radius: 6px;
+  color: var(--text, #e8e9eb);
+  padding: 8px 10px;
+  font: inherit;
+}
+.safety-field textarea { resize: vertical; }
+.safety-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 8px;
+}
+.mp-safety-actions,
+.msg-safety {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.msg-safety { opacity: 0.7; }
+.msg-safety:hover { opacity: 1; }
+
+.safety-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.safety-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border: 1px solid var(--border, #2a2d33); border-radius: 6px; font-size: 0.85rem; }
+.safety-status { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.safety-status-pending { color: var(--accent, #e8a33d); }
+.safety-status-resolved { color: #58b368; }
+.safety-status-dismissed { color: var(--text-muted, #9aa0a6); }

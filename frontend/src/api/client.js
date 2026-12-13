@@ -161,6 +161,23 @@ const api = {
       method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}',
     })).then(json),
 
+  blockUser: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/block`, {
+      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}',
+    })).then(json),
+  unblockUser: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/block`, {
+      method: 'DELETE', headers: authHeader(token),
+    })).then(json),
+  getBlocks: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/blocks`, { headers: authHeader(token) })).then(json),
+  reportTarget: async (token, { targetType, targetId, reason, details }) =>
+    ok(await fetch(`${API_BASE_URL}/reports`, {
+      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) },
+      body: JSON.stringify({ targetType, targetId, reason, details }),
+    })).then(json),
+  getMyReports: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/reports/mine`, { headers: authHeader(token) })).then(json),
   unfollowUser: async (token, id) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/follow`, {
       method: 'DELETE', headers: { ...jsonHeader, ...authHeader(token) },

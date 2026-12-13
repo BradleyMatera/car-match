@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
 import Icon from '../Icons';
+import { ReportDialog, BlockButton } from '../Safety';
 import { Link, useLocation } from 'react-router-dom';
 
 const CATEGORIES = [
@@ -26,6 +27,7 @@ const CONDITIONS = [
 
 const Marketplace = () => {
   const { currentUser, token } = useContext(AuthContext);
+  const [reportOpen, setReportOpen] = useState(false);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -156,6 +158,18 @@ const Marketplace = () => {
           <p className="mp-detail-desc">{selectedListing.description}</p>
           {selectedListing.contactPhone && <p className="mp-contact"><Icon name="phone" size={13} /> {selectedListing.contactPhone}</p>}
           {selectedListing.contactEmail && <p className="mp-contact"><Icon name="mail" size={13} /> <a href={`mailto:${selectedListing.contactEmail}`}>{selectedListing.contactEmail}</a></p>}
+          {!isOwner && currentUser && (
+            <div className="mp-safety-actions">
+              <button className="btn btn-small" onClick={() => setReportOpen(true)}>Report listing</button>
+              {selectedListing.sellerId && (
+                <BlockButton token={token} userId={String(selectedListing.sellerId)} username={selectedListing.sellerUsername} />
+              )}
+            </div>
+          )}
+          {reportOpen && (
+            <ReportDialog token={token} targetType="listing" targetId={String(selectedListing.id || selectedListing._id)}
+              label={`listing "${selectedListing.title || ''}"`} onClose={() => setReportOpen(false)} />
+          )}
           {isOwner && selectedListing.status === 'active' && (
             <div className="mp-owner-actions">
               <button className="btn btn-primary" onClick={() => handleMarkSold(selectedListing.id || selectedListing._id)}>Mark as Sold</button>

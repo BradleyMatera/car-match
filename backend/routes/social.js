@@ -8,6 +8,7 @@ module.exports = function createSocialRoutes({
   authenticateToken, requireWritableStore,
   getUserModel, users, notify,
   getForumThreadModel, getForumPostModel, getEventModel, getMarketplaceModel,
+  isBlockedBetween,
 }) {
   const router = express.Router();
   const dbReady = () => mongoose.connection.readyState === 1 && getUserModel();
@@ -32,6 +33,11 @@ module.exports = function createSocialRoutes({
       const targetId = String(target._id || target.id);
       const meId = String(req.user.id || req.user.userId);
       if (targetId === meId) return res.status(400).json({ message: 'You cannot follow yourself' });
+      // Blocks cut the follow channel too — a blocked user cannot follow
+      // or re-follow the member who blocked them (or vice versa).
+      if (isBlockedBetween && await isBlockedBetween(meId, targetId)) {
+        return res.status(403).json({ message: 'Unable to follow this member' });
+      }
 
       let newlyFollowed = false;
       if (dbReady()) {
@@ -47,7 +53,7 @@ module.exports = function createSocialRoutes({
       }
       if (newlyFollowed && notify && req.user.username !== (target.username || '')) {
         notify({
-          userId: targetId, type: 'follow',
+          userId: targetId, type: 'follow', actorId: meId,
           text: `${req.user.username} started following you`,
           link: `/u/${req.user.username}`,
         }).catch(() => {});

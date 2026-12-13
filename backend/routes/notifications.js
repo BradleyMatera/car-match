@@ -75,9 +75,15 @@ const EMAIL_PREF_BY_TYPE = {
 // Shared generator injected into writers (messages/forums/events).
 // `notifications` = in-memory array fallback; model used when connected.
 // Also emails the recipient when they have an address + the matching pref on.
-module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserModel }) =>
-  async function notify({ userId, type, text, link }) {
+module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserModel, didBlock }) =>
+  async function notify({ userId, type, text, link, actorId }) {
     if (!userId || !text) return;
+    // Block-derived alert suppression: if the recipient has blocked the
+    // actor, no in-app notification and no email leave the system.
+    if (actorId && didBlock) {
+      try { if (await didBlock(userId, actorId)) return; }
+      catch (e) { logger.warn('Notify block check failed', { error: e, userId }); }
+    }
     try {
       if (mongoose.connection.readyState === 1 && getNotificationModel()) {
         await getNotificationModel().create({ userId: String(userId), type, text, link });

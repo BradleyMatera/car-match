@@ -1,11 +1,13 @@
 import React, { useContext, useEffect, useState, useCallback } from 'react';
 import './messages.css';
 import api from '../../api/client';
+import { ReportDialog, BlockButton } from '../Safety';
 import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 
 const MessagesPage = () => {
   const { currentUser, token } = useContext(AuthContext);
+  const [reportMsg, setReportMsg] = useState(null);
   const [activeTab, setActiveTab] = useState('inbox');
   const [messages, setMessages] = useState([]);
   const [filters, setFilters] = useState({ gender: '', radius: '', sortBy: 'timestamp' });
@@ -83,10 +85,20 @@ const MessagesPage = () => {
             <div className="meta">{m.senderId===currentUser.id?`To: ${m.recipientUsername}`:`From: ${m.senderUsername}`}</div>
             <div className="text">{m.text}</div>
             <div className="time">{new Date(m.timestamp).toLocaleString()}</div>
+            {m.senderId!==currentUser.id && !m.isLocked && (
+              <div className="msg-safety">
+                <button className="btn btn-small" onClick={()=>setReportMsg(m)}>Report</button>
+                <BlockButton token={token} userId={String(m.senderId)} username={m.senderUsername} />
+              </div>
+            )}
           </div>
         ))}
       </div>
 
+      {reportMsg && (
+        <ReportDialog token={token} targetType="message" targetId={String(reportMsg.id || reportMsg._id)}
+          label="message" onClose={() => setReportMsg(null)} />
+      )}
       <form className="compose" onSubmit={send}>
         <input type="text" placeholder="Recipient username" value={recipient} onChange={e=>setRecipient(e.target.value)} />
         <textarea placeholder="Your message…" value={text} onChange={e=>setText(e.target.value)} />

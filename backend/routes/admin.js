@@ -8,7 +8,7 @@ module.exports = function createAdminRoutes({
   authenticateToken, adminLimiterMiddleware,
   getUserModel, getEventModel, getMessageModel,
   getForumThreadModel, getForumPostModel, getForumReportModel,
-  getMarketplaceModel, getBusinessModel,
+  getMarketplaceModel, getBusinessModel, getAbuseReportModel,
 }) {
   const router = express.Router();
   const requireAdmin = (req, res, next) => {
@@ -27,7 +27,7 @@ module.exports = function createAdminRoutes({
         return res.status(503).json({ message: 'Admin overview requires the database' });
       }
       const U = getUserModel();
-      const [byType, threads, posts, events, messages, listings, businesses, pendingReports, email] = await Promise.all([
+      const [byType, threads, posts, events, messages, listings, businesses, pendingForumReports, pendingAbuseReports, email] = await Promise.all([
         U.aggregate([{ $group: { _id: '$accountType', n: { $sum: 1 } } }]),
         getForumThreadModel ? Promise.all([
           getForumThreadModel().countDocuments({}),
@@ -39,6 +39,7 @@ module.exports = function createAdminRoutes({
         getMarketplaceModel ? getMarketplaceModel().countDocuments({ status: 'active' }) : 0,
         getBusinessModel ? getBusinessModel().countDocuments({}) : 0,
         getForumReportModel ? getForumReportModel().countDocuments({ status: 'pending' }) : 0,
+        getAbuseReportModel && getAbuseReportModel() ? getAbuseReportModel().countDocuments({ status: 'pending' }) : 0,
         (async () => {
           const O = mongoose.models.EmailOutbox, S = mongoose.models.EmailSuppression;
           if (!O) return null;
@@ -54,7 +55,7 @@ module.exports = function createAdminRoutes({
       res.json({
         users,
         content: { threads: threads[0], organicThreads: threads[1], posts, events, messages, activeListings: listings, businesses },
-        moderation: { pendingReports },
+        moderation: { pendingReports: pendingForumReports + pendingAbuseReports },
         email,
       });
     } catch (e) {
@@ -110,21 +111,40 @@ module.exports = function createAdminRoutes({
         const docs = await getForumPostModel().find({ _id: { $in: postIds.filter(id => mongoose.Types.ObjectId.isValid(id)) } }).lean();
         for (const p of docs) posts[String(p._id)] = p;
       }
-      res.json({
-        data: reports.map(r => ({
-          id: String(r._id),
-          reason: r.reason || '',
-          reportedBy: r.reportedByUsername || '',
-          createdAt: r.createdAt,
-          status: r.status,
-          post: posts[String(r.postId)] ? {
-            id: String(r.postId),
-            author: posts[String(r.postId)].authorUsername,
-            body: (posts[String(r.postId)].body || '').slice(0, 300),
-            threadId: String(posts[String(r.postId)].threadId),
-          } : null,
-        })),
-      });
+      const abuse = (getAbuseReportModel && getAbuseReportModel())
+        ? await getAbuseReportModel().find({ status: String(req.query.status || 'pending') })
+            .sort({ createdAt: -1 }).limit(100).lean()
+        : [];
+      const data = reports.map(r => ({
+        id: String(r._id),
+        kind: 'forum',
+        reason: r.reason || '',
+        reportedBy: r.reportedByUsername || '',
+        createdAt: r.createdAt,
+        status: r.status,
+        post: posts[String(r.postId)] ? {
+          id: String(r.postId),
+          author: posts[String(r.postId)].authorUsername,
+          body: (posts[String(r.postId)].body || '').slice(0, 300),
+          threadId: String(posts[String(r.postId)].threadId),
+        } : null,
+      })).concat(abuse.map(r => ({
+        id: String(r._id),
+        kind: 'abuse',
+        caseId: r.caseId,
+        targetType: r.targetType,
+        targetId: r.targetId,
+        reason: r.reason || '',
+        details: r.details || '',
+        subject: r.subjectUsername || '',
+        evidence: r.evidence || null,
+        reportedBy: r.reporterUsername || '',
+        createdAt: r.createdAt,
+        status: r.status,
+        post: null,
+      })));
+      data.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      res.json({ data });
     } catch (e) {
       logger.error('Admin reports error', { error: e.message, requestId: req.requestId });
       res.status(500).json({ message: 'Error loading reports' });
@@ -135,9 +155,12 @@ module.exports = function createAdminRoutes({
     try {
       const { status, removePost } = req.body || {};
       if (!['resolved', 'dismissed'].includes(status)) return res.status(400).json({ message: 'status must be resolved or dismissed' });
-      const report = await getForumReportModel().findById(req.params.id);
+      let report = await getForumReportModel().findById(req.params.id);
+      if (!report && getAbuseReportModel && getAbuseReportModel()) {
+        report = await getAbuseReportModel().findById(req.params.id).catch(() => null);
+      }
       if (!report) return res.status(404).json({ message: 'Report not found' });
-      if (removePost && status === 'resolved' && getForumPostModel && mongoose.Types.ObjectId.isValid(report.postId)) {
+      if (removePost && status === 'resolved' && report.postId && getForumPostModel && mongoose.Types.ObjectId.isValid(report.postId)) {
         const post = await getForumPostModel().findById(report.postId);
         if (post) {
           await getForumPostModel().deleteOne({ _id: post._id });

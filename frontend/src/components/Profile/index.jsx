@@ -13,6 +13,12 @@ import Icon from '../Icons';
 
 const UpgradeModal = ({ show, onClose, onUpgrade }) => {
   if (!show) return null;
+  useEffect(() => {
+    if (activeTab !== 'settings' || !token) return;
+    api.getMyReports(token).then(r => setMyReports(r.data || [])).catch(() => setMyReports([]));
+    api.getBlocks(token).then(r => setMyBlocks(r.data || [])).catch(() => setMyBlocks([]));
+  }, [activeTab, token]);
+
   return (
     <div className="modal-backdrop">
       <div className="modal-content">
@@ -43,6 +49,8 @@ const Profile = () => {
   const [messageFilters, setMessageFilters] = useState({ gender: '', radius: '', sortBy: 'timestamp' });
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [messageError, setMessageError] = useState(null);
+  const [myReports, setMyReports] = useState([]);
+  const [myBlocks, setMyBlocks] = useState([]);
   const [newMessageText, setNewMessageText] = useState('');
   const [recipientUsername, setRecipientUsername] = useState('');
   // const [replyingTo, setReplyingTo] = useState(null); // replyingTo was unused
@@ -941,6 +949,32 @@ const Profile = () => {
               <label>Instagram: <input value={prefs.connections?.instagram || ''} onChange={e=> setPrefs(p=> ({...p, connections:{...(p.connections||{}), instagram:e.target.value}}))} onBlur={()=> persistPrefs({ ...prefs, connections: { ...(prefs.connections||{}), instagram: prefs.connections?.instagram || '' } })}/></label>
               <label>Twitter: <input value={prefs.connections?.twitter || ''} onChange={e=> setPrefs(p=> ({...p, connections:{...(p.connections||{}), twitter:e.target.value}}))} onBlur={()=> persistPrefs({ ...prefs, connections: { ...(prefs.connections||{}), twitter: prefs.connections?.twitter || '' } })}/></label>
               <label>Website: <input value={prefs.connections?.website || ''} onChange={e=> setPrefs(p=> ({...p, connections:{...(p.connections||{}), website:e.target.value}}))} onBlur={()=> persistPrefs({ ...prefs, connections: { ...(prefs.connections||{}), website: prefs.connections?.website || '' } })}/></label>
+            </div>
+          </div>
+          <div className="settings-section-card">
+            <div className="settings-section-title">Safety</div>
+            <div className="settings-form">
+              <div className="settings-hint">Blocked members cannot message or follow you, and their activity no longer notifies you.</div>
+              {myBlocks.length === 0 ? <p className="settings-hint">No blocked members.</p> : (
+                <ul className="safety-list">
+                  {myBlocks.map(b => (
+                    <li key={b.userId}>
+                      <span>{b.username}</span>
+                      <button className="btn btn-small" onClick={async () => { try { await api.unblockUser(token, b.userId); setMyBlocks(list => list.filter(x => x.userId !== b.userId)); } catch (e) { toast.error('Unblock failed'); } }}>Unblock</button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {myReports.length > 0 && (
+                <>
+                  <div className="settings-hint">Your filed reports:</div>
+                  <ul className="safety-list">
+                    {myReports.map(r => (
+                      <li key={r.caseId}><span>{r.caseId} — {r.targetType} · {r.reason}</span><span className={`safety-status safety-status-${r.status}`}>{r.status}</span></li>
+                    ))}
+                  </ul>
+                </>
+              )}
             </div>
           </div>
         </div>

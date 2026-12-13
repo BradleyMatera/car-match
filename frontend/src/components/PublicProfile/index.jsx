@@ -6,10 +6,12 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import Icon from '../Icons';
 import './PublicProfile.css';
+import { ReportDialog, BlockButton } from '../Safety';
 
 const PublicProfile = () => {
   const { username } = useParams();
   const { currentUser, token } = useContext(AuthContext);
+  const [reportOpen, setReportOpen] = useState(false);
   const [profile, setProfile] = useState(null);
   const [status, setStatus] = useState('loading');
   const [social, setSocial] = useState(null);
@@ -118,7 +120,13 @@ const PublicProfile = () => {
             >
               {social?.viewerFollowing ? 'Following' : 'Follow'}
             </button>
+            <button className="btn btn-small" onClick={() => setReportOpen(true)}>Report</button>
+            <BlockButton token={token} userId={String(profile.id)} username={profile.username} />
           </div>
+        )}
+        {reportOpen && (
+          <ReportDialog token={token} targetType="user" targetId={String(profile.id)}
+            label={`member ${profile.username}`} onClose={() => setReportOpen(false)} />
         )}
       </header>
 

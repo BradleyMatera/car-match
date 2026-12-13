@@ -120,6 +120,7 @@ module.exports = function createEventRoutes({
         if (notify && ownerId && ownerId !== rsvpUserId) {
           notify({
             userId: ownerId,
+            actorId: rsvpUserId,
             type: 'event_rsvp',
             text: `${req.user.username} is attending "${String(ev.title || ev.name || 'your event').slice(0, 60)}"`,
             link: `/events?event=${ev._id || ev.id}`,

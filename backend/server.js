@@ -14,6 +14,7 @@ const { createRateLimits } = require('./middleware/rateLimits');
 const { ForumThread, ForumPost, ForumCategory, ForumReport } = require('./models/forum');
 let UserModel, EventModel, MessageModel, NotificationModel, PasswordResetTokenModel, EmailVerificationTokenModel; // loaded only when Mongo is configured
 let BusinessModel, ReviewModel, MarketplaceModel; // Business Directory + Marketplace models
+let UserBlockModel, AbuseReportModel; // member safety (blocks + typed abuse reports)
 let DiscoveredEventModel; // SerpAPI-discovered real-world car events (cached)
 
 // Geocode a city+state into lat/lon using OpenStreetMap Nominatim (free, no API key).
@@ -239,6 +240,7 @@ const marketplaceListings = [];
 // In-memory store for RSVPs
 const rsvps = [];
 const notifications = [];
+const userBlocks = []; // in-memory fallback for blocks when Mongo is off
 
 // --- Forums ---
 const forumCategories = [
@@ -685,6 +687,7 @@ if (MONGODB_URI) {
       NotificationModel = require('./models/notification');
       PasswordResetTokenModel = require('./models/passwordResetToken');
       EmailVerificationTokenModel = require('./models/emailVerificationToken');
+      ({ UserBlock: UserBlockModel, AbuseReport: AbuseReportModel } = require('./models/safety'));
       require('./models/emailOutbox');
       require('./models/emailSuppression');
       // Seed dynamic forum categories if none exist
@@ -835,7 +838,17 @@ app.post('/admin/backfill-events-users', adminLimiterMiddleware, authenticateTok
 });
 
 const notifModule = require('./routes/notifications');
-const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications, getUserModel: () => UserModel });
+const safetyModule = require('./routes/safety');
+const isBlockedBetween = safetyModule.makeBlockChecker({ getUserBlockModel: () => UserBlockModel, userBlocks });
+const didBlock = safetyModule.makeDirectionalChecker({ getUserBlockModel: () => UserBlockModel, userBlocks });
+const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications, getUserModel: () => UserModel, didBlock });
+app.use('/', safetyModule({
+  authenticateToken, requireWritableStore, writeLimiter: forumWriteLimiter,
+  getUserBlockModel: () => UserBlockModel, getAbuseReportModel: () => AbuseReportModel,
+  getUserModel: () => UserModel, getMessageModel: () => MessageModel,
+  getMarketplaceModel: () => MarketplaceModel, getBusinessModel: () => BusinessModel,
+  userBlocks, users,
+}));
 app.use('/', notifModule({ authenticateToken, requireWritableStore, getNotificationModel: () => NotificationModel, notifications }));
 
 // Forums API + /stats/site — extracted to ./routes/forums.js.
@@ -951,19 +964,21 @@ app.use('/', require('./routes/admin')({
   getUserModel: () => UserModel, getEventModel: () => EventModel, getMessageModel: () => MessageModel,
   getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getForumReportModel: () => ForumReport,
   getMarketplaceModel: () => MarketplaceModel, getBusinessModel: () => BusinessModel,
+  getAbuseReportModel: () => AbuseReportModel,
 }));
 app.use('/', require('./routes/social')({
   authenticateToken, requireWritableStore,
   getUserModel: () => UserModel, users, notify,
   getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost,
   getEventModel: () => EventModel, getMarketplaceModel: () => MarketplaceModel,
+  isBlockedBetween,
 }));
 app.use('/', require('./routes/search')({
   getUserModel: () => UserModel, users, events, businesses,
   getForumThreadModel: () => ForumThread, getEventModel: () => EventModel,
   getMarketplaceModel: () => MarketplaceModel, getBusinessModel: () => BusinessModel,
 }));
-app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users, notify }));
+app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users, notify, isBlockedBetween }));
 // Events domain + routes — helpers shared with refresh pipeline; extracted modules.
 const eventsDomain = require('./events/domain')({ events, getEventModel: () => EventModel, ephemeralAllowed });
 const { computeNextEventId, normalizeEventRecord, findEventByParam, syncEventCache } = eventsDomain;
