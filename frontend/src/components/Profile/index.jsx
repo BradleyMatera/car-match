@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, useContext } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import './Profile.css';
 import './profile.cards.css';
 import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
+import { useDesign } from '../../design/context';
 import Section from '../Section';
 import Grid from '../Grid';
 import Spacing from '../Spacing';
@@ -33,6 +35,8 @@ const UpgradeModal = ({ show, onClose, onUpgrade }) => {
 
 const Profile = () => {
   const { currentUser, token, updateCurrentUser } = useContext(AuthContext);
+  const { setMode } = useDesign();
+  const [searchParams] = useSearchParams();
 
   const [userEvents, setUserEvents] = useState([]);
   const [myRsvpMap, setMyRsvpMap] = useState(() => new Map());
@@ -73,7 +77,10 @@ const Profile = () => {
   }, []);
 
   const isEffectivelyPremium = currentUser?.premiumStatus || currentUser?.developerOverride;
-  const [activeTab, setActiveTab] = useState('profile'); // profile|garage|events|settings|messages
+  const [activeTab, setActiveTab] = useState(() => { // profile|garage|events|settings|messages
+    const t = searchParams.get('tab');
+    return ['profile','garage','events','settings','messages'].includes(t) ? t : 'profile';
+  });
 
   useEffect(() => {
     if (currentUser) {
@@ -900,6 +907,17 @@ const Profile = () => {
           <div className="settings-section-card">
             <div className="settings-section-title">Display & Accessibility</div>
             <div className="settings-form">
+              <label>Site design:
+                <select value={prefs.display?.design || 'classic'} onChange={e=> {
+                  const d = e.target.value;
+                  persistPrefs({ ...prefs, display: { ...(prefs.display||{}), design: d } });
+                  setMode(d === 'classic' ? 'v1' : 'v2');
+                }}>
+                  <option value="editorial">Editorial (new design)</option>
+                  <option value="classic">Classic (original design)</option>
+                </select>
+              </label>
+              <p className="settings-hint">Switch between the new editorial design and this original look. Saved to your account.</p>
               <label>Text Size:
                 <select value={prefs.display?.textSize || 'normal'} onChange={e=> persistPrefs({ ...prefs, display: { ...(prefs.display||{}), textSize: e.target.value } })}>
                   <option value="normal">Normal</option>

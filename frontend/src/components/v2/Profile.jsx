@@ -691,8 +691,8 @@ const ProfileV2 = () => {
                       persistPrefs({ display: { design: d } });
                       setMode(d === 'classic' ? 'v1' : 'v2');
                     }}>
-                      <option value="editorial">Editorial — current</option>
-                      <option value="classic">Classic — legacy</option>
+                      <option value="editorial">Editorial (new design)</option>
+                      <option value="classic">Classic (original design)</option>
                     </select>
                   </label>
                   <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 18px' }}>Switches the whole site between the new editorial design and the original CarMatch look. Saved to your account.</p>
