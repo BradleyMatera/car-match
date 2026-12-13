@@ -6,7 +6,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const { logger } = require('../logger');
-const { escapeRegExp } = require('../utils/escapeRegExp');
+const escapeRegExp = require('../utils/escapeRegExp');
 
 module.exports = function createSearchRoutes({
   getUserModel, users, events, businesses,
