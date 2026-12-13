@@ -406,8 +406,19 @@ module.exports = function createRefresh(deps) {
             city,
             state,
           },
-          link: ev?.link || '',
-          ticketLink: (Array.isArray(ev?.ticket_info) ? ev.ticket_info[0]?.link : '') || ev?.ticket_info?.link || '',
+          // google_events results carry no top-level link — the outbound
+          // listing lives in ticket_info. First entry is the original source
+          // (carevents/FB/eventbrite/…); a distinct tickets-type entry is the
+          // paid registration link when the source exposes one.
+          link: (() => {
+            const ti = Array.isArray(ev?.ticket_info) ? ev.ticket_info : [];
+            return ti.find(t => t?.link_type === 'more info')?.link || ti[0]?.link || '';
+          })(),
+          ticketLink: (() => {
+            const ti = Array.isArray(ev?.ticket_info) ? ev.ticket_info : [];
+            const src = ti.find(t => t?.link_type === 'more info')?.link || ti[0]?.link || '';
+            return ti.find(t => t?.link && t.link !== src && t?.link_type === 'tickets')?.link || '';
+          })(),
           thumbnail: ev?.thumbnail || ev?.image || '',
           description: ev?.description || '',
           searchQuery: query,
@@ -483,7 +494,7 @@ module.exports = function createRefresh(deps) {
                 location: locationStr,
                 source: 'google_events',
                 sourceUrl: doc.link || existing.sourceUrl || undefined,
-                ticketUrl: doc.ticketLink || existing.ticketUrl || undefined,
+                ticketUrl: doc.ticketLink || (existing.ticketUrl && existing.ticketUrl !== doc.link ? existing.ticketUrl : undefined),
                 dateText: doc.dateText || existing.dateText || undefined,
                 venue: venueDoc,
                 description: doc.description || existing.description || '',
