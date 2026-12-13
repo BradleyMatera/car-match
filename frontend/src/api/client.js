@@ -92,12 +92,17 @@ const normalizeEvent = (raw = {}) => {
     sourceUrl: raw.sourceUrl,
     source: raw.source,
     ticketUrl: raw.ticketUrl,
+    providers: Array.isArray(raw.providers)
+      ? raw.providers.filter((p) => p && p.link).map((p) => ({ name: p.name, link: p.link }))
+      : [],
+    mapLink: raw.mapLink,
     dateText: raw.dateText,
     venue: raw.venue && typeof raw.venue === 'object' ? {
       name: raw.venue.name,
       address: Array.isArray(raw.venue.address) ? raw.venue.address : [],
       city: raw.venue.city,
       state: raw.venue.state,
+      link: raw.venue.link,
     } : undefined,
   };
 };
