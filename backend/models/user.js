@@ -21,7 +21,7 @@ const JournalEntrySchema = new mongoose.Schema({
 }, { _id: false });
 
 const CarSchema = new mongoose.Schema({
-  id: Number,
+  id: mongoose.Schema.Types.Mixed, // legacy numeric ids + 'car-<ts>' client ids
   name: String,
   make: String,
   model: String,
