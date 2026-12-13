@@ -287,6 +287,10 @@ module.exports = function createUserRoutes({
           securityEvent('Login failed (user not found)', { username: loginId, requestId: req.requestId, ip: req.ip });
           return res.status(401).json({ message: 'Invalid username or password' });
         }
+        if (cachedUser.suspended) {
+          securityEvent('Login blocked (suspended account)', { username: loginId, requestId: req.requestId, ip: req.ip });
+          return res.status(403).json({ message: 'Account suspended.' });
+        }
         const isMatch = await bcrypt.compare(password, cachedUser.password);
         if (!isMatch) {
           securityEvent('Login failed (password mismatch)', { username: cachedUser.username, requestId: req.requestId, ip: req.ip });

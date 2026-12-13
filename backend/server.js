@@ -960,6 +960,10 @@ async function authenticateToken(req, res, next) {
     if (!fullUser && ephemeralAllowed) {
       fullUser = users.find(u => String(u.id) === payloadUserId || u.username === decodedPayload.username);
     }
+    if (fullUser && fullUser.suspended) {
+      securityEvent('Suspended account token rejected', { requestId: req.requestId, userId: payloadUserId });
+      return res.status(403).json({ message: 'Account suspended.' });
+    }
     if (!fullUser) {
       securityEvent('Authenticated user not found', { requestId: req.requestId, userId: decodedPayload.userId, username: decodedPayload.username });
       return res.sendStatus(401);
