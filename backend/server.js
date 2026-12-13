@@ -709,6 +709,7 @@ if (MONGODB_URI) {
       await EventModel.init().catch(()=>{});
       await MessageModel.init().catch(()=>{});
       await UserModel.init().catch(()=>{});
+      if (SessionModel) await SessionModel.init().catch(()=>{});
       await syncInMemoryUsersWithDatabase().catch(e => logger.warn('syncInMemoryUsersWithDatabase failed', { error: e?.message || e }));
 
       // Durable email outbox: retry sweep every 60s (no-cpu-throttling keeps
@@ -910,7 +911,8 @@ async function authenticateToken(req, res, next) {
           activityMetadata: dbUser.activityMetadata || { messageCountToday: 0, lastMessageDate: null },
           location: dbUser.location || {},
           gender: dbUser.gender || 'other',
-          name: dbUser.name || dbUser.username
+          name: dbUser.name || dbUser.username,
+          sessionsRevokedAt: dbUser.sessionsRevokedAt || null
         };
         const idx = users.findIndex(u => u.username === dbUser.username);
         const cachePayload = {
@@ -933,6 +935,7 @@ async function authenticateToken(req, res, next) {
           role: dbUser.role || 'user',
           activityMetadata: dbUser.activityMetadata || { messageCountToday: 0, lastMessageDate: null },
           tierSpecificHistory: dbUser.tierSpecificHistory || {},
+          sessionsRevokedAt: dbUser.sessionsRevokedAt || null,
           createdAt: (dbUser.createdAt instanceof Date ? dbUser.createdAt : new Date()).toISOString(),
         };
         if (idx > -1) users[idx] = cachePayload; else users.push(cachePayload);
