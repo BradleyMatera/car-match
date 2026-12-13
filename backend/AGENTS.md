@@ -76,9 +76,12 @@ gcloud run deploy car-match-backend \
   --image us-central1-docker.pkg.dev/car-match-prod-bm/car-match/backend:latest \
   --region us-central1 --allow-unauthenticated --port 8080 \
   --no-cpu-throttling \
-  --set-env-vars NODE_ENV=production,TOKEN_VERSION=1,LOG_TO_CONSOLE=true,LOG_DIR=/tmp/logs \
-  --set-secrets JWT_SECRET=... \
+  --env-vars-file <env.yaml>  \  # NOT --set-env-vars: inline values with : and / get mangled on Windows
   --project=car-match-prod-bm
+
+# env.yaml needs: NODE_ENV=production TOKEN_VERSION=1 LOG_TO_CONSOLE=true
+# LOG_DIR=/tmp/logs SITE_URL=https://bradleymatera.github.io/car-match
+# (secrets like JWT_SECRET/MONGODB_URI are set via --set-secrets or already bound)
 ```
 
 The container listens on `PORT` (Cloud Run injects `8080`). No code change was needed to containerize.

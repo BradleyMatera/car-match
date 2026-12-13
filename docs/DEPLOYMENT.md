@@ -48,6 +48,7 @@ Deploy (build + push + run):
    TOKEN_VERSION: "1"
    LOG_TO_CONSOLE: "true"
    LOG_DIR: /tmp/logs
+   SITE_URL: "https://bradleymatera.github.io/car-match"
    ALLOWED_ORIGINS: "https://bradleymatera.github.io,http://localhost:3000,https://localhost:3000"
    JWT_SECRET: "<strong random secret>"
    MONGODB_URI: "mongodb+srv://USER:ENCODED_PASS@cluster/car-match?retryWrites=true&w=majority"
@@ -66,6 +67,12 @@ Deploy (build + push + run):
    `--no-cpu-throttling` is required: the event/business refresh jobs run in the
    background after returning 202, and default CPU throttling starves them once
    no request is in flight (observed: refresh stalls >12 min, fetches time out).
+
+   WARNING: do NOT use `--set-env-vars` for `SITE_URL` or `LOG_DIR` — on Windows
+   shells gcloud mangles `:` and `/` in inline values (produced
+   `SITE_URL=https;\\bradleymatera.github.io\car-match`, which broke every
+   emailed link). Always deploy env vars via `--env-vars-file`. `SITE_URL` is
+   the public frontend origin prefixed onto all email links.
 6) Note the returned `Service URL` (e.g. `https://car-match-backend-<number>.us-central1.run.app`).
 7) In your GitHub repo, set the `REACT_APP_API_BASE_URL` and `CLOUD_RUN_URL` variables to that URL.
 
