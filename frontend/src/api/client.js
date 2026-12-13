@@ -158,7 +158,7 @@ const api = {
   // --- Social ---
   followUser: async (token, id) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/follow`, {
-      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) },
+      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}',
     })).then(json),
 
   unfollowUser: async (token, id) =>
