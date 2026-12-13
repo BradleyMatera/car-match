@@ -5,6 +5,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const { isObjectIdLike } = require('../utils');
 const { logger } = require('../logger');
+const { CATEGORY_BY_TYPE, mergeWithDefaults } = require('../utils/preferences');
 
 module.exports = function createNotificationRoutes({ authenticateToken, requireWritableStore, getNotificationModel, notifications }) {
   const router = express.Router();
@@ -65,17 +66,13 @@ module.exports = function createNotificationRoutes({ authenticateToken, requireW
   return router;
 };
 
-// Notification type → email preference key under preferences.notifications.
-const EMAIL_PREF_BY_TYPE = {
-  message: 'messagesEmail',
-  forum_reply: 'forumRepliesEmail',
-  event_rsvp: 'eventRemindersEmail',
-};
-
 // Shared generator injected into writers (messages/forums/events).
 // `notifications` = in-memory array fallback; model used when connected.
-// Also emails the recipient when they have an address + the matching pref on.
-module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserModel, didBlock }) =>
+// Enforcement: the notification type maps to a preference category; the
+// recipient's notifications.inapp/<category> gates the in-app record and
+// notifications.email/<category> gates the transactional email. Both
+// channels are checked for every type — a user can silence either or both.
+module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserModel, users, didBlock }) =>
   async function notify({ userId, type, text, link, actorId }) {
     if (!userId || !text) return;
     // Block-derived alert suppression: if the recipient has blocked the
@@ -84,23 +81,35 @@ module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserMod
       try { if (await didBlock(userId, actorId)) return; }
       catch (e) { logger.warn('Notify block check failed', { error: e, userId }); }
     }
+    const category = CATEGORY_BY_TYPE[type] || 'system';
+    // Recipient prefs resolve in both storage modes.
+    let recipient = null;
     try {
-      if (mongoose.connection.readyState === 1 && getNotificationModel()) {
-        await getNotificationModel().create({ userId: String(userId), type, text, link });
-      } else {
-        notifications.push({ id: notifications.length + 1, userId: String(userId), type, text, link, read: false, createdAt: new Date().toISOString() });
+      if (mongoose.connection.readyState === 1 && getUserModel && getUserModel()) {
+        recipient = await getUserModel().findById(userId).select('email preferences').lean();
+      } else if (users) {
+        recipient = users.find(u => String(u.id || u._id) === String(userId));
       }
     } catch (e) {
-      logger.warn('Notify failed', { error: e, userId });
+      logger.warn('Notify recipient lookup failed', { error: e, userId });
+    }
+    const prefs = mergeWithDefaults(recipient && recipient.preferences).notifications;
+
+    if (prefs.inapp[category] !== false) {
+      try {
+        if (mongoose.connection.readyState === 1 && getNotificationModel()) {
+          await getNotificationModel().create({ userId: String(userId), type, text, link });
+        } else {
+          notifications.push({ id: notifications.length + 1, userId: String(userId), type, text, link, read: false, createdAt: new Date().toISOString() });
+        }
+      } catch (e) {
+        logger.warn('Notify failed', { error: e, userId });
+      }
     }
     try {
-      const prefKey = EMAIL_PREF_BY_TYPE[type];
-      if (!prefKey || !getUserModel || mongoose.connection.readyState !== 1 || !getUserModel()) return;
-      const recipient = await getUserModel().findById(userId).select('email preferences.notifications').lean();
+      if (prefs.email[category] === false) return;
       // Registration stores username@example.com placeholders — never send to them.
       if (!recipient || !recipient.email || /@example\.com$/i.test(recipient.email)) return;
-      const prefs = (recipient.preferences && recipient.preferences.notifications) || {};
-      if (prefs[prefKey] === false) return;
       const { sendEmail, notificationEmail } = require('../utils/mailer');
       sendEmail({ to: recipient.email, ...notificationEmail({ text, link }) })
         .catch(e => logger.warn('notify email error', { error: e, userId }));

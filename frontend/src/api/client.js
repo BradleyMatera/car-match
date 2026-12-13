@@ -362,6 +362,18 @@ const api = {
   },
   updateUser: async (token, userId, data) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify(data) })).then(json),
+  // --- Preferences (canonical shape; server owns defaults + validation) ---
+  getPreferences: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/preferences`, { headers: { ...authHeader(token) } })).then(json),
+  updatePreferences: async (token, patch) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/preferences`, { method: 'PUT', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify({ preferences: patch }) })).then(json),
+  // --- Sessions (active sign-ins + login history) ---
+  getSessions: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/sessions`, { headers: { ...authHeader(token) } })).then(json),
+  revokeSession: async (token, sid) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/sessions/${encodeURIComponent(sid)}`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
+  revokeOtherSessions: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/sessions/revoke-others`, { method: 'POST', headers: { ...authHeader(token) } })).then(json),
   exportMyData: async (token) => {
     const resp = await ok(await fetch(`${API_BASE_URL}/users/me/export`, { headers: { ...authHeader(token) } }));
     return resp.blob();

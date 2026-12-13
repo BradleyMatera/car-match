@@ -9,6 +9,15 @@ import { V2Header, V2Footer } from './Chrome';
 import MessagesV2 from './Messages';
 
 const TABS = [['profile', 'Profile'], ['garage', 'Garage'], ['events', 'My events'], ['settings', 'Settings'], ['messages', 'Messages']];
+const SETTINGS_SECTIONS = [
+  ['account', 'Account'], ['security', 'Security'], ['privacy', 'Privacy'],
+  ['notifications', 'Notifications'], ['appearance', 'Appearance'], ['data', 'Data'],
+];
+const NOTIF_ROWS = [
+  ['messages', 'Direct messages'], ['forumReplies', 'Forum replies'],
+  ['follows', 'New followers'], ['eventRsvps', 'Event RSVPs'],
+  ['eventReminders', 'Event reminders'], ['system', 'Product & system notices'],
+];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const EMPTY_VEHICLE = { name: '', make: '', model: '', year: '', description: '' };
 
@@ -31,6 +40,8 @@ const ProfileV2 = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [eventsTab, setEventsTab] = useState('going');
+  const [sessions, setSessions] = useState(null);
+  const settingsSection = params.get('section') || 'account';
 
   useEffect(() => {
     applySEO({ title: 'My profile — CarMatch', description: 'Manage your CarMatch identity, garage, events and settings.' });
@@ -44,9 +55,19 @@ const ProfileV2 = () => {
     api.getMyRsvps(token).then(r => setRsvps(r.data || r || [])).catch(() => {});
     api.getMyReports(token).then(r => setMyReports(r.data || [])).catch(() => {});
     api.getBlocks(token).then(r => setMyBlocks(r.data || [])).catch(() => {});
+    // Canonical preferences — server merges stored partials onto defaults.
+    api.getPreferences(token).then(r => { if (r.preferences) setPrefs(r.preferences); }).catch(() => {});
   }, [currentUser?.id, token]);
 
+  // Sessions are only fetched when the Security section is opened.
+  useEffect(() => {
+    if (tab === 'settings' && settingsSection === 'security' && token && !sessions) {
+      api.getSessions(token).then(r => setSessions(r.data || [])).catch(() => setSessions([]));
+    }
+  }, [tab, settingsSection, token, sessions]);
+
   const setTab = (t) => setParams(t === 'profile' ? {} : { tab: t });
+  const setSection = (s) => setParams(s === 'account' ? { tab: 'settings' } : { tab: 'settings', section: s });
   const cars = currentUser?.cars || [];
   const now = new Date(); now.setHours(0, 0, 0, 0);
   const withDates = (list) => (list || []).map(e => ({ ...e, dateObj: parseEventDate(e.date || e.event?.date) })).filter(e => e.dateObj);
@@ -69,16 +90,35 @@ const ProfileV2 = () => {
     }
   };
 
-  const persistPrefs = async (nextPrefs) => {
-    setPrefs(nextPrefs);
+  // Partial patch — the server validates, merges onto canonical defaults and
+  // returns the full object, which we trust as the source of truth.
+  const persistPrefs = async (patch) => {
     try {
-      await api.updateUser(token, currentUser.id, { preferences: nextPrefs });
-      updateCurrentUser({ ...currentUser, preferences: nextPrefs });
+      const resp = await api.updatePreferences(token, patch);
+      if (resp.preferences) {
+        setPrefs(resp.preferences);
+        updateCurrentUser({ ...currentUser, preferences: resp.preferences });
+      }
       toast.success('Settings saved.');
     } catch (err) {
       toast.error('Failed to save setting.');
-      setPrefs(prefs);
     }
+  };
+
+  const revokeSession = async (sid) => {
+    try {
+      await api.revokeSession(token, sid);
+      setSessions(l => (l || []).map(s => s.id === sid ? { ...s, revokedAt: new Date().toISOString(), revokedReason: 'user' } : s));
+      toast.success('Session signed out.');
+    } catch (e) { toast.error(e.message || 'Could not sign out session.'); }
+  };
+
+  const revokeOtherSessions = async () => {
+    try {
+      await api.revokeOtherSessions(token);
+      setSessions(l => (l || []).map(s => s.current ? s : { ...s, revokedAt: new Date().toISOString(), revokedReason: 'revoke-others' }));
+      toast.success('All other sessions signed out.');
+    } catch (e) { toast.error(e.message || 'Could not sign out other sessions.'); }
   };
 
   const saveProfileFields = async () => {
@@ -349,97 +389,123 @@ const ProfileV2 = () => {
 
         {tab === 'settings' && (
           <>
-            <span className="v2-eyebrow">Account controls</span>
+            <span className="v2-eyebrow">Account controls　 /　 {SETTINGS_SECTIONS.find(([k]) => k === settingsSection)?.[1]}</span>
             <h1>Settings</h1>
-            <div className="v2-two">
-              <div>
-                <h2>Account</h2>
-                <p style={{ fontSize: 15, margin: '4px 0 10px' }}>
-                  {currentUser.email || 'No email'}　
-                  {currentUser.emailVerified
-                    ? <span style={{ color: '#2ecc71' }}>✓ verified</span>
-                    : currentUser.email
-                      ? <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '6px 12px', fontSize: 12 }} onClick={resendVerification}>Resend verification</button>
-                      : '— add an email to enable recovery'}
-                </p>
-                {currentUser.pendingEmail && (
-                  <p style={{ fontSize: 15 }}>
-                    Pending: {currentUser.pendingEmail} — awaiting verification.{' '}
-                    <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }} onClick={resendVerification}>resend</button>{' '}
-                    <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }} onClick={cancelEmailChange}>cancel</button>
+            <div className="v2-tabs" role="tablist" aria-label="Settings sections">
+              {SETTINGS_SECTIONS.map(([k, l]) => (
+                <button key={k} className={`v2-tab${settingsSection === k ? ' active' : ''}`} role="tab" aria-selected={settingsSection === k} onClick={() => setSection(k)}>{l}</button>
+              ))}
+            </div>
+
+            {settingsSection === 'account' && (
+              <div className="v2-two">
+                <div>
+                  <h2>Account</h2>
+                  <p style={{ fontSize: 15, margin: '4px 0 10px' }}>
+                    {currentUser.email || 'No email'}　
+                    {currentUser.emailVerified
+                      ? <span style={{ color: '#2ecc71' }}>✓ verified</span>
+                      : currentUser.email
+                        ? <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '6px 12px', fontSize: 12 }} onClick={resendVerification}>Resend verification</button>
+                        : '— add an email to enable recovery'}
                   </p>
-                )}
-                {!editing ? (
-                  <button className="v2-btn" onClick={() => setEditing(true)}>Edit identity　↗</button>
-                ) : (
-                  <div className="v2-pane">
-                    {field('Name', 'name')}
-                    {field('Display tag', 'displayTag', { placeholder: '3-15 chars, letters numbers underscores' })}
-                    {field('Email address', 'email', { type: 'email' })}
-                    <label className="v2-label">Gender
-                      <select className="v2-field" value={edit.gender || ''} onChange={e => setEdit(p => ({ ...p, gender: e.target.value }))}>
-                        <option value="">Select…</option><option value="male">Male</option><option value="female">Female</option>
-                        <option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option>
-                      </select>
-                    </label>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 14 }}>
-                      <label className="v2-label">City
-                        <input className="v2-field" value={edit.location?.city || ''} onChange={e => setEdit(p => ({ ...p, location: { ...(p.location || {}), city: e.target.value } }))} />
+                  {currentUser.pendingEmail && (
+                    <p style={{ fontSize: 15 }}>
+                      Pending: {currentUser.pendingEmail} — awaiting verification.{' '}
+                      <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }} onClick={resendVerification}>resend</button>{' '}
+                      <button style={{ background: 'none', border: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit', padding: 0 }} onClick={cancelEmailChange}>cancel</button>
+                    </p>
+                  )}
+                  {!editing ? (
+                    <button className="v2-btn" onClick={() => setEditing(true)}>Edit identity　↗</button>
+                  ) : (
+                    <div className="v2-pane">
+                      {field('Name', 'name')}
+                      {field('Display tag', 'displayTag', { placeholder: '3-15 chars, letters numbers underscores' })}
+                      {field('Email address', 'email', { type: 'email' })}
+                      <label className="v2-label">Gender
+                        <select className="v2-field" value={edit.gender || ''} onChange={e => setEdit(p => ({ ...p, gender: e.target.value }))}>
+                          <option value="">Select…</option><option value="male">Male</option><option value="female">Female</option>
+                          <option value="other">Other</option><option value="prefer_not_to_say">Prefer not to say</option>
+                        </select>
                       </label>
-                      <label className="v2-label">State
-                        <input className="v2-field" maxLength={2} value={edit.location?.state || ''} onChange={e => setEdit(p => ({ ...p, location: { ...(p.location || {}), state: e.target.value.toUpperCase() } }))} />
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 110px', gap: 14 }}>
+                        <label className="v2-label">City
+                          <input className="v2-field" value={edit.location?.city || ''} onChange={e => setEdit(p => ({ ...p, location: { ...(p.location || {}), city: e.target.value } }))} />
+                        </label>
+                        <label className="v2-label">State
+                          <input className="v2-field" maxLength={2} value={edit.location?.state || ''} onChange={e => setEdit(p => ({ ...p, location: { ...(p.location || {}), state: e.target.value.toUpperCase() } }))} />
+                        </label>
+                      </div>
+                      <label className="v2-label">Bio
+                        <textarea className="v2-field" rows={3} maxLength={500} value={edit.biography || ''} onChange={e => setEdit(p => ({ ...p, biography: e.target.value }))} />
                       </label>
+                      <label className="v2-label">Connections — Instagram
+                        <input className="v2-field" value={prefs.connections?.instagram || ''} onChange={e => setPrefs(p => ({ ...p, connections: { ...(p.connections || {}), instagram: e.target.value } }))} />
+                      </label>
+                      <label className="v2-label">Connections — X / Twitter
+                        <input className="v2-field" value={prefs.connections?.twitter || ''} onChange={e => setPrefs(p => ({ ...p, connections: { ...(p.connections || {}), twitter: e.target.value } }))} />
+                      </label>
+                      <label className="v2-label">Connections — Website
+                        <input className="v2-field" value={prefs.connections?.website || ''} onChange={e => setPrefs(p => ({ ...p, connections: { ...(p.connections || {}), website: e.target.value } }))} />
+                      </label>
+                      <button className="v2-btn" onClick={saveProfileFields} disabled={saving}>{saving ? 'Saving…' : 'Save changes　↗'}</button>
+                      <button className="v2-ghost v2-btn" onClick={() => { setEditing(false); setEdit(currentUser); }}>Cancel</button>
                     </div>
-                    <label className="v2-label">Bio
-                      <textarea className="v2-field" rows={3} maxLength={500} value={edit.biography || ''} onChange={e => setEdit(p => ({ ...p, biography: e.target.value }))} />
-                    </label>
-                    <label className="v2-label">Connections — Instagram
-                      <input className="v2-field" value={prefs.connections?.instagram || ''} onChange={e => setPrefs(p => ({ ...p, connections: { ...(p.connections || {}), instagram: e.target.value } }))} />
-                    </label>
-                    <label className="v2-label">Connections — X / Twitter
-                      <input className="v2-field" value={prefs.connections?.twitter || ''} onChange={e => setPrefs(p => ({ ...p, connections: { ...(p.connections || {}), twitter: e.target.value } }))} />
-                    </label>
-                    <label className="v2-label">Connections — Website
-                      <input className="v2-field" value={prefs.connections?.website || ''} onChange={e => setPrefs(p => ({ ...p, connections: { ...(p.connections || {}), website: e.target.value } }))} />
-                    </label>
-                    <button className="v2-btn" onClick={saveProfileFields} disabled={saving}>{saving ? 'Saving…' : 'Save changes　↗'}</button>
-                    <button className="v2-ghost v2-btn" onClick={() => { setEditing(false); setEdit(currentUser); }}>Cancel</button>
-                  </div>
-                )}
-                <h2>Visibility</h2>
-                {checkbox('Public profile — members and visitors can view your profile', prefs.privacy?.showProfile !== false, e => persistPrefs({ ...prefs, privacy: { ...(prefs.privacy || {}), showProfile: e.target.checked } }))}
-                {checkbox('Visible to signed-out visitors', prefs.privacy?.searchable !== false, e => persistPrefs({ ...prefs, privacy: { ...(prefs.privacy || {}), searchable: e.target.checked } }))}
-                {checkbox('Show email on public profile', prefs.privacy?.showEmail === true, e => persistPrefs({ ...prefs, privacy: { ...(prefs.privacy || {}), showEmail: e.target.checked } }))}
-                <label className="v2-label" style={{ marginTop: 16 }}>Text size
-                  <select className="v2-field" value={prefs.display?.textSize || 'normal'} onChange={e => persistPrefs({ ...prefs, display: { ...(prefs.display || {}), textSize: e.target.value } })}>
-                    <option value="normal">Normal</option><option value="large">Large</option>
-                  </select>
-                </label>
-              </div>
-              <aside className="v2-aside">
-                <div className="v2-pane">
-                  <h2>Notifications</h2>
-                  {checkbox('New direct messages — email', prefs.notifications?.messagesEmail !== false, e => persistPrefs({ ...prefs, notifications: { ...(prefs.notifications || {}), messagesEmail: e.target.checked } }))}
-                  {checkbox('Replies to your threads — email', prefs.notifications?.forumRepliesEmail !== false, e => persistPrefs({ ...prefs, notifications: { ...(prefs.notifications || {}), forumRepliesEmail: e.target.checked } }))}
-                  {checkbox('RSVPs to your events — email', prefs.notifications?.eventRemindersEmail !== false, e => persistPrefs({ ...prefs, notifications: { ...(prefs.notifications || {}), eventRemindersEmail: e.target.checked } }))}
-                  {!currentUser?.email && <p style={{ fontSize: 13, opacity: .7 }}>Add an email address to receive these.</p>}
+                  )}
                 </div>
-                <div className="v2-pane" style={{ marginTop: 20 }}>
-                  <h2>Safety</h2>
-                  <p style={{ fontSize: 14, opacity: .7, margin: '4px 0 10px' }}>Blocked members cannot message or follow you.</p>
-                  {myBlocks.length === 0 ? <p style={{ fontSize: 14 }}>No blocked members.</p> : myBlocks.map(b => (
-                    <div key={b.userId} className="v2-line" style={{ cursor: 'default' }}>
-                      <span className="v2-eyebrow">Blocked</span>
-                      <span><strong>{b.username}</strong></span>
-                      <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '4px 10px', fontSize: 12 }} onClick={async () => {
-                        try { await api.unblockUser(token, b.userId); setMyBlocks(l => l.filter(x => x.userId !== b.userId)); }
-                        catch { toast.error('Unblock failed'); }
-                      }}>Unblock</button>
+                <aside className="v2-aside">
+                  <p>Identity, location and social connections are shown on your public member profile.</p>
+                  <Link className="v2-line" to={`/u/${currentUser.username}`}>
+                    <span className="v2-eyebrow">Preview</span>
+                    <span><strong>Public profile</strong><p>How other members see you</p></span>
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </aside>
+              </div>
+            )}
+
+            {settingsSection === 'security' && (
+              <div className="v2-two">
+                <div>
+                  <h2>Sign-in sessions</h2>
+                  <p style={{ fontSize: 15, margin: '4px 0 14px' }}>Every device signed in to your account. Signing a session out takes effect immediately.</p>
+                  {sessions === null ? <p style={{ fontSize: 15 }}>Loading sessions…</p> : sessions.length === 0 ? <p style={{ fontSize: 15 }}>No sessions on record.</p> : sessions.map(s => (
+                    <div key={s.id} className="v2-line" style={{ cursor: 'default' }}>
+                      <span className="v2-eyebrow">{s.current ? 'This device' : s.revokedAt ? 'Signed out' : 'Active'}</span>
+                      <span><strong>{s.label || 'Unknown device'}</strong>
+                        <p>{new Date(s.createdAt).toLocaleDateString()} {new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {s.lastSeenAt && s.lastSeenAt !== s.createdAt ? ` · last active ${new Date(s.lastSeenAt).toLocaleDateString()}` : ''}</p>
+                      </span>
+                      {!s.revokedAt && !s.current
+                        ? <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '4px 10px', fontSize: 12 }} onClick={() => revokeSession(s.id)}>Sign out</button>
+                        : <span aria-hidden="true" />}
                     </div>
                   ))}
+                  {sessions && sessions.some(s => !s.revokedAt && !s.current) && (
+                    <button className="v2-ghost v2-btn" onClick={revokeOtherSessions}>Sign out all other sessions</button>
+                  )}
+                  <h2 style={{ marginTop: 26 }}>Sign-in alerts</h2>
+                  {checkbox('Email me about every new sign-in', prefs.security?.loginAlerts !== false, e => persistPrefs({ security: { loginAlerts: e.target.checked } }))}
+                </div>
+                <aside className="v2-aside">
+                  <form onSubmit={changePassword} className="v2-pane">
+                    <h2>Change password</h2>
+                    <label className="v2-label">Current password
+                      <input className="v2-field" type="password" value={passwordForm.current} onChange={e => setPasswordForm(p => ({ ...p, current: e.target.value }))} required autoComplete="current-password" />
+                    </label>
+                    <label className="v2-label">New password
+                      <input className="v2-field" type="password" value={passwordForm.new} onChange={e => setPasswordForm(p => ({ ...p, new: e.target.value }))} required autoComplete="new-password" />
+                    </label>
+                    <label className="v2-label">Confirm new password
+                      <input className="v2-field" type="password" value={passwordForm.confirm} onChange={e => setPasswordForm(p => ({ ...p, confirm: e.target.value }))} required autoComplete="new-password" />
+                    </label>
+                    <button type="submit" className="v2-btn">Change password　↗</button>
+                    <p style={{ fontSize: 13, opacity: .7 }}>Changing your password signs out every session, including this one.</p>
+                  </form>
                   {myReports.length > 0 && (
-                    <>
-                      <h2 style={{ marginTop: 18 }}>My reports</h2>
+                    <div className="v2-pane" style={{ marginTop: 20 }}>
+                      <h2>My reports</h2>
                       {myReports.map(r => (
                         <div key={r.caseId} className="v2-line" style={{ cursor: 'default' }}>
                           <span className="v2-eyebrow">{r.status}</span>
@@ -447,43 +513,130 @@ const ProfileV2 = () => {
                           <span aria-hidden="true">↗</span>
                         </div>
                       ))}
-                    </>
+                    </div>
                   )}
-                </div>
-                <h2 style={{ marginTop: 24 }}>Security</h2>
-                <form onSubmit={changePassword} className="v2-pane">
-                  <label className="v2-label">Current password
-                    <input className="v2-field" type="password" value={passwordForm.current} onChange={e => setPasswordForm(p => ({ ...p, current: e.target.value }))} required autoComplete="current-password" />
-                  </label>
-                  <label className="v2-label">New password
-                    <input className="v2-field" type="password" value={passwordForm.new} onChange={e => setPasswordForm(p => ({ ...p, new: e.target.value }))} required autoComplete="new-password" />
-                  </label>
-                  <label className="v2-label">Confirm new password
-                    <input className="v2-field" type="password" value={passwordForm.confirm} onChange={e => setPasswordForm(p => ({ ...p, confirm: e.target.value }))} required autoComplete="new-password" />
-                  </label>
-                  <button type="submit" className="v2-btn">Change password　↗</button>
-                </form>
-                <button className="v2-line" onClick={exportData} style={{ marginTop: 10 }}>
-                  <span className="v2-eyebrow">Data</span>
-                  <span><strong>Download my data</strong><p>Profile, threads, messages, listings — JSON export</p></span>
-                  <span aria-hidden="true">↗</span>
-                </button>
-              </aside>
-            </div>
-            <div className="v2-danger">
-              <h2>Delete account</h2>
-              <p>Review what will be removed before continuing. This cannot be undone.</p>
-              {!showDeleteConfirm ? (
-                <button className="v2-btn" onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(''); }}>Review deletion　↗</button>
-              ) : (
+                </aside>
+              </div>
+            )}
+
+            {settingsSection === 'privacy' && (
+              <div className="v2-two">
                 <div>
-                  <p>Type DELETE to confirm:</p>
-                  <input className="v2-field" value={deleteConfirmText} onChange={e => setDeleteConfirmText(e.target.value)} placeholder="DELETE" autoFocus />
-                  <button className="v2-btn" onClick={deleteAccount} disabled={deleteConfirmText !== 'DELETE'}>Delete account</button>
-                  <button className="v2-ghost v2-btn" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}>Cancel</button>
+                  <h2>Visibility</h2>
+                  {checkbox('Public profile — members and visitors can view your profile', prefs.privacy?.showProfile !== false, e => persistPrefs({ privacy: { showProfile: e.target.checked } }))}
+                  {checkbox('Visible to signed-out visitors', prefs.privacy?.searchable !== false, e => persistPrefs({ privacy: { searchable: e.target.checked } }))}
+                  {checkbox('Show email on public profile', prefs.privacy?.showEmail === true, e => persistPrefs({ privacy: { showEmail: e.target.checked } }))}
+                  {checkbox('Show my garage on my public profile', prefs.privacy?.showGarage !== false, e => persistPrefs({ privacy: { showGarage: e.target.checked } }))}
+                  <h2 style={{ marginTop: 26 }}>Who can message me</h2>
+                  <label className="v2-label" style={{ marginTop: 6 }}>Direct messages
+                    <select className="v2-field" value={prefs.privacy?.allowMessages || 'everyone'} onChange={e => persistPrefs({ privacy: { allowMessages: e.target.value } })}>
+                      <option value="everyone">Any member</option>
+                      <option value="followed">Only members I follow</option>
+                      <option value="none">No one</option>
+                    </select>
+                  </label>
                 </div>
-              )}
-            </div>
+                <aside className="v2-aside">
+                  <div className="v2-pane">
+                    <h2>Blocked members</h2>
+                    <p style={{ fontSize: 14, opacity: .7, margin: '4px 0 10px' }}>Blocked members cannot message or follow you.</p>
+                    {myBlocks.length === 0 ? <p style={{ fontSize: 14 }}>No blocked members.</p> : myBlocks.map(b => (
+                      <div key={b.userId} className="v2-line" style={{ cursor: 'default' }}>
+                        <span className="v2-eyebrow">Blocked</span>
+                        <span><strong>{b.username}</strong></span>
+                        <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '4px 10px', fontSize: 12 }} onClick={async () => {
+                          try { await api.unblockUser(token, b.userId); setMyBlocks(l => l.filter(x => x.userId !== b.userId)); }
+                          catch { toast.error('Unblock failed'); }
+                        }}>Unblock</button>
+                      </div>
+                    ))}
+                  </div>
+                </aside>
+              </div>
+            )}
+
+            {settingsSection === 'notifications' && (
+              <div className="v2-two">
+                <div>
+                  <h2>Notifications</h2>
+                  <p style={{ fontSize: 15, margin: '4px 0 14px' }}>Choose what reaches you and where. Security emails (password and sign-in alerts) are controlled under Security.</p>
+                  <table className="v2-notif-matrix">
+                    <thead>
+                      <tr><th></th><th>In-app</th><th>Email</th></tr>
+                    </thead>
+                    <tbody>
+                      {NOTIF_ROWS.map(([k, l]) => (
+                        <tr key={k}>
+                          <td>{l}</td>
+                          <td><input type="checkbox" aria-label={`${l} — in-app`} checked={prefs.notifications?.inapp?.[k] !== false}
+                            onChange={e => persistPrefs({ notifications: { inapp: { [k]: e.target.checked } } })} /></td>
+                          <td><input type="checkbox" aria-label={`${l} — email`} checked={prefs.notifications?.email?.[k] === true}
+                            onChange={e => persistPrefs({ notifications: { email: { [k]: e.target.checked } } })} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!currentUser?.email && <p style={{ fontSize: 13, opacity: .7, marginTop: 10 }}>Add an email address under Account to receive email notifications.</p>}
+                </div>
+                <aside className="v2-aside">
+                  <p>In-app notifications appear in the bell menu. Emails are sent to your verified address — turning a category off stops that channel entirely.</p>
+                </aside>
+              </div>
+            )}
+
+            {settingsSection === 'appearance' && (
+              <div className="v2-two">
+                <div>
+                  <h2>Appearance</h2>
+                  <label className="v2-label">Theme
+                    <select className="v2-field" value={prefs.display?.theme || 'system'} onChange={e => persistPrefs({ display: { theme: e.target.value } })}>
+                      <option value="system">Match system</option>
+                      <option value="light">Light</option>
+                      <option value="dark">Dark</option>
+                    </select>
+                  </label>
+                  <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 18px' }}>Applies to neutral pages. Events and editorial sections keep their art direction.</p>
+                  <label className="v2-label">Text size
+                    <select className="v2-field" value={prefs.display?.textSize || 'normal'} onChange={e => persistPrefs({ display: { textSize: e.target.value } })}>
+                      <option value="normal">Normal</option><option value="large">Large</option>
+                    </select>
+                  </label>
+                </div>
+                <aside className="v2-aside">
+                  <p>Appearance settings follow your account across devices.</p>
+                </aside>
+              </div>
+            )}
+
+            {settingsSection === 'data' && (
+              <div className="v2-two">
+                <div>
+                  <h2>Your data</h2>
+                  <button className="v2-line" onClick={exportData}>
+                    <span className="v2-eyebrow">Export</span>
+                    <span><strong>Download my data</strong><p>Profile, threads, messages, listings — JSON export</p></span>
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                </div>
+                <aside className="v2-aside" />
+              </div>
+            )}
+            {settingsSection === 'data' && (
+              <div className="v2-danger">
+                <h2>Delete account</h2>
+                <p>Review what will be removed before continuing. This cannot be undone.</p>
+                {!showDeleteConfirm ? (
+                  <button className="v2-btn" onClick={() => { setShowDeleteConfirm(true); setDeleteConfirmText(''); }}>Review deletion　↗</button>
+                ) : (
+                  <div>
+                    <p>Type DELETE to confirm:</p>
+                    <input className="v2-field" value={deleteConfirmText} onChange={e => setDeleteConfirmText(e.target.value)} placeholder="DELETE" autoFocus />
+                    <button className="v2-btn" onClick={deleteAccount} disabled={deleteConfirmText !== 'DELETE'}>Delete account</button>
+                    <button className="v2-ghost v2-btn" onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(''); }}>Cancel</button>
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
 

@@ -16,6 +16,7 @@ let UserModel, EventModel, MessageModel, NotificationModel, PasswordResetTokenMo
 let BusinessModel, ReviewModel, MarketplaceModel; // Business Directory + Marketplace models
 let UserBlockModel, AbuseReportModel; // member safety (blocks + typed abuse reports)
 let DiscoveredEventModel; // SerpAPI-discovered real-world car events (cached)
+let SessionModel; // per-login session records (revocation + login history)
 
 // Geocode a city+state into lat/lon using OpenStreetMap Nominatim (free, no API key).
 // Returns { lat, lon } or null on failure. Rate-limited to 1 req/sec by Nominatim fair-use policy.
@@ -241,6 +242,8 @@ const marketplaceListings = [];
 const rsvps = [];
 const notifications = [];
 const userBlocks = []; // in-memory fallback for blocks when Mongo is off
+const sessions = []; // in-memory fallback for session records when Mongo is off
+const sessionStore = require('./utils/sessions')({ getSessionModel: () => SessionModel, sessions });
 
 // --- Forums ---
 const forumCategories = [
@@ -688,6 +691,7 @@ if (MONGODB_URI) {
       PasswordResetTokenModel = require('./models/passwordResetToken');
       EmailVerificationTokenModel = require('./models/emailVerificationToken');
       ({ UserBlock: UserBlockModel, AbuseReport: AbuseReportModel } = require('./models/safety'));
+      SessionModel = require('./models/session');
       require('./models/emailOutbox');
       require('./models/emailSuppression');
       // Seed dynamic forum categories if none exist
@@ -841,7 +845,7 @@ const notifModule = require('./routes/notifications');
 const safetyModule = require('./routes/safety');
 const isBlockedBetween = safetyModule.makeBlockChecker({ getUserBlockModel: () => UserBlockModel, userBlocks });
 const didBlock = safetyModule.makeDirectionalChecker({ getUserBlockModel: () => UserBlockModel, userBlocks });
-const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications, getUserModel: () => UserModel, didBlock });
+const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications, getUserModel: () => UserModel, users, didBlock });
 app.use('/', safetyModule({
   authenticateToken, requireWritableStore, writeLimiter: forumWriteLimiter,
   getUserBlockModel: () => UserBlockModel, getAbuseReportModel: () => AbuseReportModel,
@@ -854,7 +858,7 @@ app.use('/', notifModule({ authenticateToken, requireWritableStore, getNotificat
 // Forums API + /stats/site — extracted to ./routes/forums.js.
 app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel, notify }));
 // Auth + user routes — extracted to ./routes/users.js.
-app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel, getMessageModel: () => MessageModel, getNotificationModel: () => NotificationModel, getBusinessModel: () => BusinessModel, getReviewModel: () => ReviewModel }));
+app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel, getMessageModel: () => MessageModel, getNotificationModel: () => NotificationModel, getBusinessModel: () => BusinessModel, getReviewModel: () => ReviewModel, sessionStore, getSessionModel: () => SessionModel }));
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
@@ -947,10 +951,27 @@ async function authenticateToken(req, res, next) {
       return res.sendStatus(401);
     }
     const canonicalId = fullUser.id ? String(fullUser.id) : payloadUserId;
+    // Session enforcement. sid-bearing tokens are live-checked against the
+    // session store (revocation is immediate); legacy sid-less tokens are
+    // killed by the user's sessionsRevokedAt cutoff minted on revoke-others.
+    const sid = decodedPayload.sid ? String(decodedPayload.sid) : null;
+    if (sid) {
+      const live = await sessionStore.isLive({ userId: canonicalId, sid });
+      if (!live) {
+        securityEvent('Revoked session token rejected', { requestId: req.requestId, userId: canonicalId, sid });
+        return res.status(401).json({ message: 'Session expired. Please sign in again.' });
+      }
+      sessionStore.touch({ userId: canonicalId, sid });
+    } else if (fullUser.sessionsRevokedAt && decodedPayload.iat
+      && new Date(fullUser.sessionsRevokedAt).getTime() > decodedPayload.iat * 1000) {
+      securityEvent('Token rejected (legacy session revoked)', { requestId: req.requestId, userId: canonicalId });
+      return res.status(401).json({ message: 'Session expired. Please sign in again.' });
+    }
     req.user = {
       ...fullUser,
       id: canonicalId,
       role: fullUser.role || decodedPayload.role || 'user',
+      sessionId: sid,
     };
     next(); // proceed to the protected route
   });

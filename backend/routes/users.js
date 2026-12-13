@@ -9,6 +9,7 @@ const { logger, securityEvent } = require('../logger');
 const { geocodeLocation } = require('../utils');
 const escapeRegExp = require('../utils/escapeRegExp');
 const { sendEmail, passwordResetEmail, verifyEmailEmail, securityEmail } = require('../utils/mailer');
+const { defaultPreferences, mergeWithDefaults, sanitizePreferencesPatch, applyPatch } = require('../utils/preferences');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_VERSION = process.env.TOKEN_VERSION || '1';
@@ -28,6 +29,7 @@ module.exports = function createUserRoutes({
   getUserModel, users, getEventModel, getForumThreadModel, getForumPostModel, getMarketplaceModel,
   getPasswordResetTokenModel, getEmailVerificationTokenModel,
   getMessageModel, getNotificationModel, getBusinessModel, getReviewModel,
+  sessionStore,
 }) {
   const router = express.Router();
 
@@ -146,12 +148,7 @@ module.exports = function createUserRoutes({
           carInterests: baseUser.interests,
           cars: [],
           lastLoginTimestamp: null,
-          preferences: {
-            notifications: { messagesEmail: true, forumRepliesEmail: true, eventRemindersEmail: true },
-            privacy: { showProfile: true, showEmail: false, searchable: true },
-            display: { theme: 'system', textSize: 'normal' },
-            connections: { instagram: '', twitter: '', website: '' },
-          },
+          preferences: defaultPreferences(),
         });
         persistentId = created._id.toString();
 
@@ -331,15 +328,46 @@ module.exports = function createUserRoutes({
         };
       }
 
-      const tokenPayload = { 
-        userId: String(authenticatedUser.id), 
-        username: authenticatedUser.username, 
+      // Session record → JWT sid claim. Session failure never blocks login.
+      let sid = null;
+      if (sessionStore) {
+        try {
+          const s = await sessionStore.create({
+            userId: authenticatedUser.id,
+            ip: req.ip,
+            userAgent: req.headers['user-agent'],
+          });
+          sid = s.id;
+        } catch (e) {
+          logger.warn('Session create failed on login', { error: e.message, requestId: req.requestId });
+        }
+      }
+
+      const tokenPayload = {
+        userId: String(authenticatedUser.id),
+        username: authenticatedUser.username,
         premiumStatus: authenticatedUser.premiumStatus,
         developerOverride: authenticatedUser.developerOverride,
         role: authenticatedUser.role || 'user'
       };
       tokenPayload.tokenVersion = TOKEN_VERSION;
+      if (sid) tokenPayload.sid = sid;
       const token = jwt.sign(tokenPayload, JWT_SECRET || 'dev-insecure-secret', { expiresIn: '1h' });
+
+      // New-sign-in alert — controlled by security.loginAlerts (default on),
+      // real deliverable addresses only. Best-effort, never blocks login.
+      try {
+        const prefs = mergeWithDefaults(authenticatedUser.preferences);
+        const em = authenticatedUser.email;
+        if (prefs.security.loginAlerts && em && !em.endsWith('@example.com')) {
+          const when = new Date().toUTCString();
+          const tpl = securityEmail({
+            text: `New sign-in to your CarMatch account (${authenticatedUser.username}) at ${when} from ${sessionStore ? sessionStore.sessionLabel(req.headers['user-agent']) : 'an unknown device'}. If this wasn't you, change your password immediately.`,
+            link: '/forgot-password',
+          });
+          sendEmail({ to: em, ...tpl, kind: 'security' }).catch(() => {});
+        }
+      } catch (_) { /* login alert is best-effort */ }
 
       securityEvent('Login success', { userId: tokenPayload.userId, username: authenticatedUser.username, requestId: req.requestId, ip: req.ip });
       res.json({ 
@@ -683,6 +711,7 @@ module.exports = function createUserRoutes({
         const dbUser = await getUserModel().findOne({ _id: req.user.id }).lean();
         if (dbUser) user = { ...user, ...dbUser, id: dbUser._id.toString() };
       }
+      user = { ...user, preferences: mergeWithDefaults(user.preferences) };
       res.json({ user: sanitizeUser(user) });
     } catch (e) {
       res.status(500).json({ message: 'Error fetching user' });
@@ -722,6 +751,95 @@ module.exports = function createUserRoutes({
     } catch (e) {
       logger.error('Data export failed', { error: e.message, requestId: req.requestId });
       res.status(500).json({ message: 'Error exporting data' });
+    }
+  });
+
+  // Canonical preferences read — always merged onto defaults, so clients see
+  // the full shape regardless of how old the stored doc is.
+  router.get('/users/me/preferences', authenticateToken, async (req, res) => {
+    try {
+      let stored = (req.user && req.user.preferences) || {};
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        const doc = await getUserModel().findById(req.user.id).select('preferences').lean();
+        if (doc) stored = doc.preferences || {};
+      }
+      res.json({ preferences: mergeWithDefaults(stored) });
+    } catch (e) {
+      res.status(500).json({ message: 'Error fetching preferences' });
+    }
+  });
+
+  // Preferences write — body may be {preferences:{...}} or a bare partial.
+  // Only known keys with valid values are persisted; everything else is
+  // dropped by the sanitizer. Returns the full canonical object.
+  router.put('/users/me/preferences', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      const raw = (req.body && typeof req.body === 'object' && req.body.preferences !== undefined)
+        ? req.body.preferences : req.body;
+      const clean = sanitizePreferencesPatch(raw);
+      const memUser = users.find(u => String(u.id) === userId);
+      let stored = (memUser && memUser.preferences) || {};
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        const doc = await getUserModel().findById(userId).select('preferences').lean();
+        if (doc) stored = doc.preferences || {};
+      }
+      const merged = applyPatch(mergeWithDefaults(stored), clean);
+      if (memUser) memUser.preferences = merged;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        await getUserModel().updateOne({ _id: userId }, { $set: { preferences: merged } });
+      }
+      res.json({ ok: true, preferences: merged });
+    } catch (e) {
+      logger.error('Update preferences error', { error: e, requestId: req.requestId });
+      res.status(500).json({ message: 'Error updating preferences' });
+    }
+  });
+
+  // Session history — active and recently-revoked sign-ins. `current` flags
+  // the session backing this request's token.
+  router.get('/users/me/sessions', authenticateToken, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      const data = sessionStore
+        ? await sessionStore.listForUser({ userId, currentSid: req.user.sessionId })
+        : [];
+      res.json({ data });
+    } catch (e) {
+      res.status(500).json({ message: 'Error fetching sessions' });
+    }
+  });
+
+  router.delete('/users/me/sessions/:sid', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      const ok = sessionStore && await sessionStore.revoke({ userId, sid: req.params.sid, reason: 'user' });
+      if (!ok) return res.status(404).json({ message: 'Session not found' });
+      securityEvent('Session revoked by user', { requestId: req.requestId, userId, sid: req.params.sid });
+      res.json({ ok: true });
+    } catch (e) {
+      res.status(500).json({ message: 'Error revoking session' });
+    }
+  });
+
+  // Sign out everywhere else: revokes all other session records and bumps
+  // sessionsRevokedAt so legacy sid-less tokens issued before now also die.
+  router.post('/users/me/sessions/revoke-others', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const userId = String(req.user.id || req.user.userId);
+      const revoked = sessionStore
+        ? await sessionStore.revokeAllExcept({ userId, keepSid: req.user.sessionId })
+        : 0;
+      const cutoff = new Date();
+      const memUser = users.find(u => String(u.id) === userId);
+      if (memUser) memUser.sessionsRevokedAt = cutoff;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        await getUserModel().updateOne({ _id: userId }, { $set: { sessionsRevokedAt: cutoff } });
+      }
+      securityEvent('Other sessions revoked', { requestId: req.requestId, userId, revoked });
+      res.json({ ok: true, revoked });
+    } catch (e) {
+      res.status(500).json({ message: 'Error revoking sessions' });
     }
   });
 
@@ -816,7 +934,7 @@ module.exports = function createUserRoutes({
       } else {
         user = users.find(u => u.username === username);
       }
-      const privacy = (user && user.preferences && user.preferences.privacy) || {};
+      const privacy = mergeWithDefaults(user && user.preferences).privacy;
       const uid = (user && (user._id || user.id) || '').toString();
       const isOwner = viewerId && uid && viewerId === uid;
       const isMember = !!viewerId;
@@ -854,7 +972,8 @@ module.exports = function createUserRoutes({
           profileImage: user.profileImage,
           biography: user.biography,
           carInterests: user.carInterests || [],
-          cars: user.cars || [],
+          // showGarage gates the build record — owner always sees their own.
+          cars: (privacy.showGarage === false && !isOwner) ? [] : (user.cars || []),
           location: { city: loc.city, state: loc.state },
           premiumStatus: !!user.premiumStatus,
           accountType: user.accountType || 'member',
@@ -915,24 +1034,19 @@ module.exports = function createUserRoutes({
         set.location = { ...req.user.location, ...b.location };
       }
       if (b.preferences) {
-        const p = b.preferences;
-        if (p.notifications) set['preferences.notifications'] = p.notifications;
-        if (p.privacy) set['preferences.privacy'] = p.privacy;
-        if (p.display) set['preferences.display'] = p.display;
-        if (p.connections) set['preferences.connections'] = p.connections;
+        // Sanitize + merge against the canonical shape. The stored doc is
+        // rewritten in canonical form on save, which also migrates legacy
+        // flat keys in place.
+        const memForPrefs = users.find(u => String(u.id) === userId);
+        const storedPrefs = (existing && existing.preferences) || (memForPrefs && memForPrefs.preferences) || {};
+        set.preferences = applyPatch(mergeWithDefaults(storedPrefs), sanitizePreferencesPatch(b.preferences));
       }
 
       // Update in-memory if exists
       const memIdx = users.findIndex(u => String(u.id) === userId);
       if (memIdx > -1) {
-        const { ['preferences.notifications']: n, ['preferences.privacy']: pv, ['preferences.display']: d, ['preferences.connections']: c, ...flat } = set;
-        users[memIdx] = { ...users[memIdx], ...flat, preferences: {
-          ...(users[memIdx].preferences || {}),
-          ...(n !== undefined ? { notifications: n } : {}),
-          ...(pv !== undefined ? { privacy: pv } : {}),
-          ...(d !== undefined ? { display: d } : {}),
-          ...(c !== undefined ? { connections: c } : {}),
-        } };
+        const { preferences: pSet, ...flat } = set;
+        users[memIdx] = { ...users[memIdx], ...flat, ...(pSet ? { preferences: pSet } : {}) };
       }
       // Update Mongo if connected
       let updated;
@@ -984,6 +1098,9 @@ module.exports = function createUserRoutes({
       if (idx > -1) users.splice(idx, 1);
       // Remove from DB
       if (mongoose.connection.readyState === 1 && getUserModel()) await getUserModel().deleteOne({ _id: userId });
+      if (sessionStore) {
+        try { await sessionStore.revokeAllExcept({ userId, keepSid: null, reason: 'account-deleted' }); } catch (_) { /* best-effort */ }
+      }
       securityEvent('User account deleted', { requestId: req.requestId, userId, actingUserId: acting });
       res.json({ ok: true });
     } catch (e) {
@@ -1037,6 +1154,12 @@ module.exports = function createUserRoutes({
       }
       const mem = users.find(u => String(u.id) === userId);
       if (mem) mem.password = hash;
+
+      // Password rotation kills every session — the iat check already dies
+      // older tokens; marking the records keeps session history honest.
+      if (sessionStore) {
+        try { await sessionStore.revokeAllExcept({ userId, keepSid: null, reason: 'password-change' }); } catch (_) { /* best-effort */ }
+      }
 
       securityEvent('Password changed', { requestId: req.requestId, userId, ip: req.ip });
       try {

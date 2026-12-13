@@ -21,34 +21,16 @@ const CarSchema = new mongoose.Schema({
   photos: [String],
 }, { _id: false });
 
-const PreferencesNotificationsSchema = new mongoose.Schema({
-  messagesEmail: { type: Boolean, default: true },
-  forumRepliesEmail: { type: Boolean, default: true },
-  eventRemindersEmail: { type: Boolean, default: true },
-}, { _id: false });
-
-const PreferencesPrivacySchema = new mongoose.Schema({
-  showProfile: { type: Boolean, default: true },
-  showEmail: { type: Boolean, default: false },
-  searchable: { type: Boolean, default: true },
-}, { _id: false });
-
-const PreferencesDisplaySchema = new mongoose.Schema({
-  theme: { type: String, enum: ['light','dark','system'], default: 'system' },
-  textSize: { type: String, enum: ['normal','large'], default: 'normal' },
-}, { _id: false });
-
-const ConnectionsSchema = new mongoose.Schema({
-  instagram: String,
-  twitter: String,
-  website: String,
-}, { _id: false });
-
+// Shape mirrors utils/preferences.js DEFAULTS — keep the two in sync.
+// The Mixed subdocs below are intentionally permissive at the schema layer;
+// `sanitizePreferencesPatch` is the actual gate on writes, and
+// `mergeWithDefaults` normalizes legacy/partial docs on read.
 const PreferencesSchema = new mongoose.Schema({
-  notifications: { type: PreferencesNotificationsSchema, default: () => ({}) },
-  privacy: { type: PreferencesPrivacySchema, default: () => ({}) },
-  display: { type: PreferencesDisplaySchema, default: () => ({}) },
-  connections: { type: ConnectionsSchema, default: () => ({}) },
+  notifications: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  privacy: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  display: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  security: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
+  connections: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
 }, { _id: false });
 
 const UserSchema = new mongoose.Schema({
@@ -80,6 +62,10 @@ const UserSchema = new mongoose.Schema({
   suspended: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
   lastLoginTimestamp: { type: String, default: null },
+  // Revoke-others cutoff: tokens minted before this instant are rejected even
+  // if they predate the session system (no sid claim). Matches the
+  // passwordChangedAt invalidation pattern.
+  sessionsRevokedAt: { type: Date, default: null },
   preferences: { type: PreferencesSchema, default: () => ({}) },
 });
 

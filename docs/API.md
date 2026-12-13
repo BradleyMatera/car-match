@@ -11,6 +11,15 @@ Users
 - PUT /users/:userId/upgrade-to-premium (auth)
 - PUT /users/:userId/toggle-dev-override (auth)
 
+Preferences (auth — canonical shape defined in backend/utils/preferences.js)
+- GET /users/me/preferences → { preferences } merged onto defaults
+- PUT /users/me/preferences — body { preferences } or bare partial; invalid values/unknown keys dropped → { ok, preferences }
+
+Sessions (auth — sign-in records + revocation)
+- GET /users/me/sessions → { data:[{ id, label, createdAt, lastSeenAt, current, revokedAt, revokedReason }] }
+- DELETE /users/me/sessions/:sid → { ok }
+- POST /users/me/sessions/revoke-others → { ok, revoked } — also kills legacy tokens via sessionsRevokedAt cutoff
+
 Messages
 - POST /messages (auth) — { recipientUsername, text }
 - GET /messages/inbox (auth) — query:

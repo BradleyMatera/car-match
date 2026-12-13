@@ -21,6 +21,12 @@
 .v2-paper{--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
 .v2-race{--accent:#ffe439;--bg:#161717;--panel:#242524}
 
+/* User theme preference (display.theme → html[data-theme]). Recolors neutral
+   .v2 surfaces only — paper/race editorial sections keep their art
+   direction. Light reuses the paper palette so the two agree. */
+html[data-theme="light"] .v2:not(.v2-paper):not(.v2-race){--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
+@media(prefers-color-scheme:light){html[data-theme="system"] .v2:not(.v2-paper):not(.v2-race){--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}}
+
 /* ── Shared chrome ─────────────────────────────────────────────── */
 .v2-header,.v2-footer,.v2-nav,.v2-links,.v2-brand,.v2-tabs,.v2-bar,.v2-product{display:flex;align-items:center;gap:26px}
 .v2-links>*{flex-shrink:0}
@@ -57,6 +63,13 @@
 .v2 strong{font-size:20px;letter-spacing:-.025em;color:var(--fg)}
 .v2 label,.v2 select,.v2 input,.v2 textarea,.v2 button{color:var(--fg)}
 .v2 select option{color:#27231f;background:#f6f2e9}
+
+/* Settings — notification preference matrix */
+.v2-notif-matrix{width:100%;border-collapse:collapse;font:500 15px f0,Arial}
+.v2-notif-matrix th{font:700 12px Consolas,monospace;text-transform:uppercase;letter-spacing:1.4px;color:var(--accent);text-align:left;padding:10px 12px;border-bottom:2px solid var(--rule)}
+.v2-notif-matrix th:not(:first-child),.v2-notif-matrix td:not(:first-child){text-align:center;width:90px}
+.v2-notif-matrix td{padding:12px;color:var(--fg);border-bottom:1px solid var(--rule)}
+.v2-notif-matrix input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
 
 /* ── Grids + structures ────────────────────────────────────────── */
 .v2-two,.v2-cards,.v2-chat,.v2-authgrid{display:grid;grid-template-columns:1.3fr 1fr;gap:5%;margin:38px 0 56px}

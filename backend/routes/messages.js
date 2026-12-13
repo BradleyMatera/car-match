@@ -4,6 +4,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const { logger, securityEvent } = require('../logger');
 const { isObjectIdLike } = require('../utils');
+const { mergeWithDefaults } = require('../utils/preferences');
 
 module.exports = function createMessageRoutes({
   authenticateToken, requireWritableStore, messageWriteLimiter,
@@ -25,7 +26,7 @@ module.exports = function createMessageRoutes({
       if (mongoose.connection.readyState === 1 && getUserModel()) {
         const dbUser = await getUserModel().findOne({ username: recipientUsername }).lean();
         if (dbUser) {
-          recipientUser = { id: dbUser._id.toString(), username: dbUser.username, premiumStatus: !!dbUser.premiumStatus, developerOverride: !!dbUser.developerOverride };
+          recipientUser = { id: dbUser._id.toString(), username: dbUser.username, premiumStatus: !!dbUser.premiumStatus, developerOverride: !!dbUser.developerOverride, preferences: dbUser.preferences, following: dbUser.following || [] };
         }
       } else {
         recipientUser = users.find(user => user.username === recipientUsername);
@@ -37,6 +38,19 @@ module.exports = function createMessageRoutes({
       if (isBlockedBetween) {
         const blocked = await isBlockedBetween(req.user.id, recipientUser.id);
         if (blocked) return res.status(403).json({ message: 'Message could not be delivered' });
+      }
+
+      // privacy.allowMessages — everyone | followed | none. Same opaque
+      // failure as blocks: the sender can't tell which rule stopped it.
+      const allowMessages = mergeWithDefaults(recipientUser.preferences).privacy.allowMessages;
+      if (allowMessages === 'none') {
+        return res.status(403).json({ message: 'Message could not be delivered' });
+      }
+      if (allowMessages === 'followed') {
+        const recipFollows = (recipientUser.following || []).map(String);
+        if (!recipFollows.includes(String(req.user.id))) {
+          return res.status(403).json({ message: 'Message could not be delivered' });
+        }
       }
 
       // req.user is now the full sender object from authenticateToken

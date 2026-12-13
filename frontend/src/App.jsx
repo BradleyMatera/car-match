@@ -89,6 +89,14 @@ function AppContent() {
       currentUser?.preferences?.display?.textSize === 'large' ? 'large' : '';
   }, [currentUser?.preferences?.display?.textSize]);
 
+  // display.theme → data-theme on <html>. 'system' resolves to the OS value;
+  // CSS only recolors neutral .v2 surfaces — paper/race editorial sections
+  // keep their art direction.
+  useEffect(() => {
+    const t = currentUser?.preferences?.display?.theme || 'system';
+    document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : 'system';
+  }, [currentUser?.preferences?.display?.theme]);
+
   if (loadingAuth) {
     return <div className="app-loading">Loading application...</div>;
   }

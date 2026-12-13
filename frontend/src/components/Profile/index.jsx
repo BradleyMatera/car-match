@@ -912,15 +912,15 @@ const Profile = () => {
             <div className="settings-section-title">Email Notifications</div>
             <div className="settings-form">
               <label>
-                <input type="checkbox" checked={prefs.notifications?.messagesEmail !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), messagesEmail: e.target.checked } })} />
+                <input type="checkbox" checked={prefs.notifications?.email?.messages !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), email: { ...(prefs.notifications?.email||{}), messages: e.target.checked } } })} />
                 New direct messages
               </label>
               <label>
-                <input type="checkbox" checked={prefs.notifications?.forumRepliesEmail !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), forumRepliesEmail: e.target.checked } })} />
+                <input type="checkbox" checked={prefs.notifications?.email?.forumReplies !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), email: { ...(prefs.notifications?.email||{}), forumReplies: e.target.checked } } })} />
                 Replies to your forum threads
               </label>
               <label>
-                <input type="checkbox" checked={prefs.notifications?.eventRemindersEmail !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), eventRemindersEmail: e.target.checked } })} />
+                <input type="checkbox" checked={prefs.notifications?.email?.eventRsvps !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), email: { ...(prefs.notifications?.email||{}), eventRsvps: e.target.checked } } })} />
                 RSVPs to your events
               </label>
               {!currentUser?.email && <p className="settings-hint">Add an email address in your profile to receive these.</p>}

@@ -20,7 +20,9 @@ DEV_HTTPS=true DEV_HTTPS_CERT=../certs/dev/server.crt DEV_HTTPS_KEY=../certs/dev
 - `events/domain.js` — shared event helpers (toObjectId, computeNextEventId, syncEventCache, findEventByParam, normalizeEventRecord) used by routes/events.js and refresh/.
 - `refresh/index.js` — SerpAPI discovery pipeline (events + businesses). Exports the 4 refresh route handlers via `createRefresh(deps)`; instantiated in server.js. Requires `--no-cpu-throttling` on Cloud Run.
 - `middleware/rateLimits.js` — `generalLimiter`, `authLimiter`, `createSensitiveLimiter`. Disabled wholesale when `DISABLE_RATE_LIMIT=1`.
-- `models/` — Mongoose schemas: `user.js`, `event.js`, `discoveredEvent.js`, `message.js`, `forum.js` (threads/posts/reports), `business.js`, `notification.js`, `passwordResetToken.js`, `emailVerificationToken.js`, `emailOutbox.js` (durable send queue w/ retry sweeper), `emailSuppression.js` (bounce/complaint list via Resend svix webhook `POST /webhooks/resend`). Loaded only when `MONGODB_URI` is set.
+- `models/` — Mongoose schemas: `user.js`, `event.js`, `discoveredEvent.js`, `message.js`, `forum.js` (threads/posts/reports), `business.js`, `notification.js`, `session.js` (per-login session records + history), `safety.js` (UserBlock + AbuseReport), `passwordResetToken.js`, `emailVerificationToken.js`, `emailOutbox.js` (durable send queue w/ retry sweeper), `emailSuppression.js` (bounce/complaint list via Resend svix webhook `POST /webhooks/resend`). Loaded only when `MONGODB_URI` is set.
+- `utils/preferences.js` — canonical preference shape, defaults, legacy-key translation (`mergeWithDefaults`), write sanitizer (`sanitizePreferencesPatch`). All preference writes must go through it.
+- `utils/sessions.js` — session store factory (Mongo `Session` model or injected memory array): create, live-check, list, revoke, revokeAllExcept.
 - `utils/mailer.js` — Resend REST send + enqueue (`sendEmail` writes to `EmailOutbox`; `startOutboxWorker` retries). `utils/escapeRegExp.js`.
 - `logger/index.js` — Winston + daily-rotate-file. Custom levels include `security`. `securityEvent(msg, meta)` emits to `security-*.log`. In production, console transport is off unless `LOG_TO_CONSOLE=true` (set this on Cloud Run).
 - `seed/` + `scripts/seedFromMock.js` — seed MongoDB from historical mock data.
@@ -38,8 +40,8 @@ Every route handles BOTH paths (look for `source === 'db'` vs `// Memory fallbac
 
 - `POST /register` → bcrypt-hashed password, returns JWT.
 - `POST /login` → verifies bcrypt, returns JWT `{ token, userId, username, ... }`.
-- `authenticateToken` validates JWT, checks `tokenVersion` vs `TOKEN_VERSION` (bump to force re-login), rejects `suspended` users (both db and memory modes), and invalidates tokens issued before `passwordChangedAt` (per-user invalidation on password change/reset).
-- JWT payload: `{ id, username, role, developerOverride, tokenVersion, iat }`.
+- `authenticateToken` validates JWT, checks `tokenVersion` vs `TOKEN_VERSION` (bump to force re-login), rejects `suspended` users (both db and memory modes), and invalidates tokens issued before `passwordChangedAt` (per-user invalidation on password change/reset). Tokens carrying `sid` are live-checked against the session store (revocation is immediate); sid-less legacy tokens are killed by `user.sessionsRevokedAt`.
+- JWT payload: `{ userId, username, role, developerOverride, tokenVersion, sid, iat }`.
 - `JWT_SECRET` required when `NODE_ENV !== 'development'`.
 - Password reset: `POST /auth/forgot-password` (uniform response — no enumeration), `POST /auth/reset-password`. Email verify: `POST /auth/verify-email`, `POST /users/me/resend-verification`. Tokens are sha256-stored, single-use, TTL'd by Mongo.
 
@@ -47,6 +49,8 @@ Every route handles BOTH paths (look for `source === 'db'` vs `// Memory fallbac
 
 - Auth: `POST /register`, `POST /login`, `GET /protected`, `GET /users/me`
 - Users: `PATCH /users/:userId`, `DELETE /users/:userId`, `PUT /users/:userId/upgrade-to-premium`, `PUT /users/:userId/toggle-dev-override`, `PUT /admin/users/:userId/role`
+- Preferences: `GET /users/me/preferences` (canonical, merged), `PUT /users/me/preferences` (sanitized partial → returns canonical)
+- Sessions: `GET /users/me/sessions`, `DELETE /users/me/sessions/:sid`, `POST /users/me/sessions/revoke-others`
 - Messages: `POST /messages`, `GET /messages/inbox?category=&filterGender=&filterRadius=&sortBy=`
 - Events: `GET /events`, `GET /events/:eventId`, `POST /events`, `PUT /events/:eventId`, `DELETE /events/:eventId`, `POST /events/:eventId/rsvp`, `DELETE /events/:eventId/rsvp`, `GET /my-rsvps`, `POST /events/:eventId/ensure-thread`, comments CRUD
 - Forums: `GET /forums/categories`, `GET /forums/stats`, `GET /forums/categories/:categoryId/threads`, `POST /forums/threads`, `GET /forums/threads/:threadId`, `POST /forums/threads/:threadId/posts`, `PATCH .../pin`, `PATCH .../lock`, `DELETE /forums/threads/:threadId`, `POST /forums/posts/:postId/report`
