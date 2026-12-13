@@ -55,7 +55,19 @@ const Events = () => {
   const [dateFilter, setDateFilter] = useState('all');
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [heroLowRes, setHeroLowRes] = useState(null);
   const modalNameRef = useRef(null);
+
+  useEffect(() => {
+    const url = selectedEvent ? (selectedEvent.image || selectedEvent.thumbnail) : null;
+    if (!url) { setHeroLowRes(null); return; }
+    let alive = true;
+    const probe = new Image();
+    probe.onload = () => { if (alive) setHeroLowRes(probe.naturalWidth < 480); };
+    probe.onerror = () => { if (alive) setHeroLowRes(false); };
+    probe.src = url;
+    return () => { alive = false; };
+  }, [selectedEvent]);
 
   useEffect(() => {
     return applySEO({
@@ -532,10 +544,10 @@ const Events = () => {
         {selectedEvent && (
           <div className="event-details">
             {/* Hero — full-bleed for real images; framed flyer on carbon for low-res discovery thumbnails */}
-            <div className={`event-hero${!selectedEvent.image && selectedEvent.thumbnail ? ' event-hero-flyer' : ''}`}
-                 style={(!selectedEvent.image && selectedEvent.thumbnail) ? {} : { backgroundImage:`url(${selectedEvent.image || selectedEvent.thumbnail})` }}>
-              {!selectedEvent.image && selectedEvent.thumbnail && (
-                <img className="event-hero-flyer-img" src={selectedEvent.thumbnail} alt="" aria-hidden="true" />
+            <div className={`event-hero${heroLowRes ? ' event-hero-flyer' : ''}`}
+                 style={heroLowRes ? {} : { backgroundImage:`url(${selectedEvent.image || selectedEvent.thumbnail})` }}>
+              {heroLowRes && (selectedEvent.image || selectedEvent.thumbnail) && (
+                <img className="event-hero-flyer-img" src={selectedEvent.image || selectedEvent.thumbnail} alt="" aria-hidden="true" />
               )}
               <div className="event-hero-overlay">
                 <div className="event-badges">
@@ -554,7 +566,7 @@ const Events = () => {
             <div className="event-grid">
               {/* Main column */}
               <div className="event-main">
-                {selectedEvent.image && (
+                {selectedEvent.image && heroLowRes === false && (
                   <div className="event-gallery">
                     <img src={selectedEvent.image} alt={selectedEvent.title} />
                   </div>

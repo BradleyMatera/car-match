@@ -291,7 +291,7 @@
   font-size: 20px;
   color: var(--warning);
   letter-spacing: 3px;
-  text-shadow: 0 0 12px rgba(255, 176, 32, 0.3);
+  text-shadow: 0 0 12px rgba(240, 165, 0, 0.3);
 }
 
 .rating-na {
@@ -348,7 +348,7 @@
 }
 
 .flag-death {
-  background: rgba(255, 56, 96, 0.2);
+  background: rgba(225, 6, 0, 0.2);
   color: var(--error);
   border: 1px solid var(--error);
 }

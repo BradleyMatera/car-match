@@ -394,7 +394,7 @@
 }
 
 .btn-danger:hover {
-  background: #e62e50;
+  background: var(--primary-hover);
   transform: translateY(-1px);
   box-shadow: 0 4px 16px rgba(255, 56, 96, 0.3);
 }

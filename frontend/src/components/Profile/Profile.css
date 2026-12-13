@@ -958,7 +958,7 @@ button:active,
 }
 
 .btn-danger:hover {
-  background: #ff5278;
+  background: var(--primary);
   box-shadow: 0 6px 20px rgba(255, 56, 96, 0.35);
 }
 
@@ -1350,7 +1350,7 @@ button:active,
 }
 
 .message-actions .reply-button-locked:hover {
-  background: #ffc04d;
+  background: var(--accent);
   box-shadow: 0 4px 12px rgba(255, 176, 32, 0.3);
 }
 
@@ -1377,7 +1377,7 @@ button:active,
 }
 
 .message-delete-btn:hover {
-  background: #ff5278;
+  background: var(--primary);
   box-shadow: 0 4px 12px rgba(255, 56, 96, 0.3);
 }
 

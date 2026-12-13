@@ -29,15 +29,15 @@
 }
 
 .card.danger {
-  background: rgba(255, 56, 96, 0.05);
+  background: rgba(225, 6, 0, 0.05);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-color: rgba(255, 56, 96, 0.3);
+  border-color: rgba(225, 6, 0, 0.3);
 }
 
 .card.danger:hover {
-  border-color: rgba(255, 56, 96, 0.5);
-  box-shadow: 0 8px 24px rgba(255, 56, 96, 0.15);
+  border-color: rgba(225, 6, 0, 0.5);
+  box-shadow: 0 8px 24px rgba(225, 6, 0, 0.15);
 }
 
 /* ── Empty State ─────────────────────────────── */
@@ -115,12 +115,12 @@
   background: var(--error);
   border-color: transparent;
   color: #fff;
-  box-shadow: 0 4px 12px rgba(255, 56, 96, 0.2);
+  box-shadow: 0 4px 12px rgba(225, 6, 0, 0.2);
 }
 
 .btn-danger:hover {
-  background: #ff5278;
-  box-shadow: 0 6px 20px rgba(255, 56, 96, 0.35);
+  background: var(--primary);
+  box-shadow: 0 6px 20px rgba(225, 6, 0, 0.35);
 }
 
 .btn-small {
@@ -136,7 +136,7 @@
   padding: 4px 12px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border);
-  background: rgba(28, 28, 46, 0.6);
+  background: rgba(29, 32, 37, 0.6);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--text-secondary);
@@ -160,7 +160,7 @@
 }
 
 .badge-free {
-  background: rgba(28, 28, 46, 0.6);
+  background: rgba(29, 32, 37, 0.6);
   color: var(--text-muted);
   text-transform: uppercase;
 }
@@ -169,7 +169,7 @@
 .subnav {
   position: sticky;
   top: 56px;
-  background: rgba(20, 20, 31, 0.7);
+  background: rgba(13, 14, 16, 0.7);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border);
@@ -203,7 +203,7 @@
 }
 
 .subnav .tab:hover {
-  background: rgba(36, 36, 58, 0.5);
+  background: rgba(29, 32, 37, 0.5);
   color: var(--text-primary);
   border-color: var(--border);
 }
@@ -358,7 +358,7 @@
 }
 
 .rsvp-status.not-going {
-  background: rgba(28, 28, 46, 0.5);
+  background: rgba(29, 32, 37, 0.5);
   color: var(--text-muted);
   border-color: var(--border);
 }
@@ -378,7 +378,7 @@
 }
 
 .rsvp-toggle.going:hover {
-  background: #00c470;
+  background: var(--success);
   box-shadow: 0 6px 20px rgba(0, 217, 126, 0.35);
 }
 
@@ -413,7 +413,7 @@
 /* ── Message Cards ───────────────────────────── */
 .msg-card {
   border: 1px solid var(--border);
-  background: rgba(28, 28, 46, 0.5);
+  background: rgba(29, 32, 37, 0.5);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-radius: var(--radius-lg);
@@ -449,7 +449,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-lg);
-  background: rgba(28, 28, 46, 0.5);
+  background: rgba(29, 32, 37, 0.5);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   display: flex;
