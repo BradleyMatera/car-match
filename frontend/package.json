@@ -17,6 +17,7 @@
     "start": "vite",
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "node scripts/prerender.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "predeploy": "npm run build",

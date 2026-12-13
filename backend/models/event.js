@@ -28,6 +28,7 @@ const EventSchema = new mongoose.Schema({
   createdByUserId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   createdByUsername: { type: String, required: true },
   rsvps: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // user ids (string/number)
+  remindedUserIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // RSVP'd users already sent an event_reminder
   threadId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumThread' },
   sourceKey: { type: String, index: true, sparse: true }, // dedupe key for discovered events
   refreshedAt: Date, // last time an ingestion run saw this event

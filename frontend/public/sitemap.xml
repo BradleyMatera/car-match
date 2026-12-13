@@ -20,6 +20,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://bradleymatera.github.io/car-match/members</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://bradleymatera.github.io/car-match/businesses</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>

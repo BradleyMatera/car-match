@@ -20,6 +20,7 @@ const NOTIF_ROWS = [
 ];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const EMPTY_VEHICLE = { name: '', make: '', model: '', year: '', description: '' };
+const EMPTY_JOURNAL = () => ({ title: '', date: new Date().toISOString().slice(0, 10), note: '', cost: '' });
 
 const ProfileV2 = () => {
   const { currentUser, token, updateCurrentUser, logout } = useContext(AuthContext);
@@ -36,6 +37,7 @@ const ProfileV2 = () => {
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [vehicleForm, setVehicleForm] = useState(null); // {data, id?}
+  const [journalForm, setJournalForm] = useState(null); // {carId, data:{title,date,note,cost}}
   const [passwordForm, setPasswordForm] = useState({ current: '', new: '', confirm: '' });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
@@ -137,6 +139,27 @@ const ProfileV2 = () => {
       ? cars.map(c => c.id === v.id ? { ...c, ...v.data } : c)
       : [...cars, { ...v.data, id: `car-${Date.now()}`, photos: [] }];
     if (await persist({ cars: updatedCars })) setVehicleForm(null);
+  };
+
+  const saveJournalEntry = async () => {
+    const { carId, data } = journalForm;
+    if (!data.title.trim()) { toast.info('Give the entry a title.'); return; }
+    const entry = {
+      id: `j-${Date.now()}`,
+      title: data.title.trim(),
+      date: data.date || new Date().toISOString().slice(0, 10),
+      note: data.note.trim(),
+    };
+    if (data.cost !== '' && !Number.isNaN(Number(data.cost))) entry.cost = Number(data.cost);
+    const updatedCars = cars.map(c =>
+      c.id === carId ? { ...c, journal: [...(c.journal || []), entry] } : c);
+    if (await persist({ cars: updatedCars })) setJournalForm(null);
+  };
+
+  const deleteJournalEntry = async (carId, entryId) => {
+    const updatedCars = cars.map(c =>
+      c.id === carId ? { ...c, journal: (c.journal || []).filter(e => e.id !== entryId) } : c);
+    await persist({ cars: updatedCars });
   };
 
   const deleteVehicle = async (carId) => {
@@ -316,26 +339,71 @@ const ProfileV2 = () => {
             <span className="v2-eyebrow">Private collection　 /　 {String(cars.length).padStart(2, '0')}</span>
             <h1>My garage</h1>
             {cars.length === 0 && !vehicleForm && <p>No vehicles yet.</p>}
-            {cars.map(car => (
-              <div key={car.id} className="v2-two" style={{ marginBottom: 30 }}>
-                <div>
-                  {car.photos?.[0] || car.image ? (
-                    <img src={car.photos?.[0] || car.image} alt={car.name || 'Vehicle'} style={{ width: '100%', aspectRatio: 1.5, objectFit: 'cover' }} loading="lazy" />
-                  ) : (
-                    <div className="v2-pic v2-p8" role="img" aria-label="Vehicle photo pending" />
-                  )}
+            {cars.map(car => {
+              const journal = [...(car.journal || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+              return (
+                <div key={car.id} style={{ marginBottom: 30 }}>
+                  <div className="v2-two">
+                    <div>
+                      {car.photos?.[0] || car.image ? (
+                        <img src={car.photos?.[0] || car.image} alt={car.name || 'Vehicle'} style={{ width: '100%', aspectRatio: 1.5, objectFit: 'cover' }} loading="lazy" />
+                      ) : (
+                        <div className="v2-pic v2-p8" role="img" aria-label="Vehicle photo pending" />
+                      )}
+                    </div>
+                    <aside className="v2-aside">
+                      <span className="v2-eyebrow">{car.year || '—'}　 /　 {car.privacy === 'private' ? 'Private' : 'Garage record'}</span>
+                      <h2>{car.name || `${car.make || ''} ${car.model || ''}`.trim() || 'Vehicle'}</h2>
+                      <p>{car.description || 'No description yet.'}</p>
+                      {car.make && <div className="v2-line" style={{ cursor: 'default' }}><span className="v2-eyebrow">Make</span><span><strong>{car.make}</strong></span><span aria-hidden="true">↗</span></div>}
+                      {car.model && <div className="v2-line" style={{ cursor: 'default' }}><span className="v2-eyebrow">Model</span><span><strong>{car.model}</strong></span><span aria-hidden="true">↗</span></div>}
+                      <button className="v2-btn" onClick={() => setVehicleForm({ id: car.id, data: { name: car.name || '', make: car.make || '', model: car.model || '', year: car.year || '', description: car.description || '' } })}>Edit　↗</button>
+                      <button className="v2-ghost v2-btn" onClick={() => deleteVehicle(car.id)}>Remove</button>
+                    </aside>
+                  </div>
+                  <div className="v2-pane" style={{ marginTop: 14 }}>
+                    <span className="v2-eyebrow">Build journal　 /　 {String(journal.length).padStart(2, '0')}</span>
+                    <h2>Work log</h2>
+                    {journal.length === 0 && journalForm?.carId !== car.id && <p>No entries yet — log the first bit of work.</p>}
+                    {journal.map(e => (
+                      <div key={e.id} className="v2-line" style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                        <span className="v2-eyebrow">{e.date || '—'}</span>
+                        <span>
+                          <strong>{e.title}</strong>
+                          {e.note && <p>{e.note}</p>}
+                          {e.cost != null && <p>Cost: ${Number(e.cost).toLocaleString()}</p>}
+                        </span>
+                        <button className="v2-ghost v2-btn" style={{ padding: '4px 10px' }} onClick={() => deleteJournalEntry(car.id, e.id)} aria-label={`Delete entry ${e.title}`}>×</button>
+                      </div>
+                    ))}
+                    {journalForm?.carId === car.id ? (
+                      <div style={{ marginTop: 10 }}>
+                        <label className="v2-label">Title
+                          <input className="v2-field" value={journalForm.data.title} placeholder="New coilovers fitted"
+                            onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, title: e.target.value } }))} />
+                        </label>
+                        <label className="v2-label">Date
+                          <input className="v2-field" type="date" value={journalForm.data.date}
+                            onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, date: e.target.value } }))} />
+                        </label>
+                        <label className="v2-label">Cost (optional)
+                          <input className="v2-field" type="number" min="0" step="0.01" value={journalForm.data.cost} placeholder="250"
+                            onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, cost: e.target.value } }))} />
+                        </label>
+                        <label className="v2-label">Notes
+                          <textarea className="v2-field" rows={3} value={journalForm.data.note} placeholder="What was done, parts used, who did the work…"
+                            onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, note: e.target.value } }))} />
+                        </label>
+                        <button className="v2-btn" onClick={saveJournalEntry} disabled={saving}>{saving ? 'Saving…' : 'Save entry　↗'}</button>
+                        <button className="v2-ghost v2-btn" onClick={() => setJournalForm(null)}>Cancel</button>
+                      </div>
+                    ) : (
+                      <button className="v2-btn" style={{ marginTop: 10 }} onClick={() => setJournalForm({ carId: car.id, data: EMPTY_JOURNAL() })}>Log entry　↗</button>
+                    )}
+                  </div>
                 </div>
-                <aside className="v2-aside">
-                  <span className="v2-eyebrow">{car.year || '—'}　 /　 {car.privacy === 'private' ? 'Private' : 'Garage record'}</span>
-                  <h2>{car.name || `${car.make || ''} ${car.model || ''}`.trim() || 'Vehicle'}</h2>
-                  <p>{car.description || 'No description yet.'}</p>
-                  {car.make && <div className="v2-line" style={{ cursor: 'default' }}><span className="v2-eyebrow">Make</span><span><strong>{car.make}</strong></span><span aria-hidden="true">↗</span></div>}
-                  {car.model && <div className="v2-line" style={{ cursor: 'default' }}><span className="v2-eyebrow">Model</span><span><strong>{car.model}</strong></span><span aria-hidden="true">↗</span></div>}
-                  <button className="v2-btn" onClick={() => setVehicleForm({ id: car.id, data: { name: car.name || '', make: car.make || '', model: car.model || '', year: car.year || '', description: car.description || '' } })}>Edit　↗</button>
-                  <button className="v2-ghost v2-btn" onClick={() => deleteVehicle(car.id)}>Remove</button>
-                </aside>
-              </div>
-            ))}
+              );
+            })}
             {vehicleForm && (
               <div className="v2-pane" style={{ maxWidth: 560 }}>
                 <h2>{vehicleForm.id ? 'Edit vehicle' : 'Add a vehicle'}</h2>

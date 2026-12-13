@@ -63,9 +63,11 @@ module.exports = function createEventsDomain({ events, getEventModel, ephemeralA
       const doc = await getEventModel().findById(eventIdParam);
       if (doc) return { ev: doc, source: 'db' };
     }
-    // Fallback to in-memory
+    // Fallback to in-memory. Normalize to string compare: syncEventCache stores
+    // normalized records whose id is a string, while seeds/legacy items keep
+    // numeric ids.
     if (!Number.isNaN(n) && ephemeralAllowed) {
-      const evMem = events.find(e => e.id === n);
+      const evMem = events.find(e => String(e.id) === String(n));
       if (evMem) return { ev: evMem, source: 'mem' };
     }
     return { ev: null, source: null };

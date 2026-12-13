@@ -116,6 +116,21 @@ const PublicProfileV2 = () => {
                 <span className="v2-eyebrow">Garage　 /　 {cars[0].year || 'Build'}</span>
                 <h2>{cars[0].name || `${cars[0].make || ''} ${cars[0].model || ''}`.trim() || 'Vehicle'}</h2>
                 <p>{cars[0].description?.slice(0, 140) || `${cars[0].make || ''} ${cars[0].model || ''}`.trim()}</p>
+                {(cars[0].journal || []).length > 0 && (
+                  <>
+                    <span className="v2-eyebrow">Build journal</span>
+                    {[...cars[0].journal]
+                      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+                      .slice(0, 3)
+                      .map(e => (
+                        <div key={e.id} className="v2-line" style={{ cursor: 'default' }}>
+                          <span className="v2-eyebrow">{e.date || '—'}</span>
+                          <span><strong>{e.title}</strong>{e.note && <p>{e.note.slice(0, 90)}</p>}</span>
+                          <span aria-hidden="true">↗</span>
+                        </div>
+                      ))}
+                  </>
+                )}
               </figure>
             ) : (
               <figure>
@@ -145,7 +160,7 @@ const PublicProfileV2 = () => {
             {cars.slice(1, 5).map((car, i) => (
               <div key={car.id || i} className="v2-line" style={{ cursor: 'default' }}>
                 <span className="v2-eyebrow">{car.year || '—'}</span>
-                <span><strong>{car.name || `${car.make || ''} ${car.model || ''}`.trim() || 'Vehicle'}</strong><p>{car.privacy === 'private' ? 'Private' : 'Garage record'}</p></span>
+                <span><strong>{car.name || `${car.make || ''} ${car.model || ''}`.trim() || 'Vehicle'}</strong><p>{car.privacy === 'private' ? 'Private' : 'Garage record'}{(car.journal || []).length > 0 && ` · ${car.journal.length} journal ${car.journal.length === 1 ? 'entry' : 'entries'}`}</p></span>
                 <span aria-hidden="true">↗</span>
               </div>
             ))}

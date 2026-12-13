@@ -11,6 +11,15 @@ const ActivitySchema = new mongoose.Schema({
   lastMessageDate: { type: String, default: null },
 }, { _id: false });
 
+const JournalEntrySchema = new mongoose.Schema({
+  id: String,
+  date: String, // YYYY-MM-DD
+  title: String,
+  note: String,
+  cost: Number,
+  odometer: Number,
+}, { _id: false });
+
 const CarSchema = new mongoose.Schema({
   id: Number,
   name: String,
@@ -19,6 +28,7 @@ const CarSchema = new mongoose.Schema({
   year: Number,
   description: String,
   photos: [String],
+  journal: [JournalEntrySchema],
 }, { _id: false });
 
 // Shape mirrors utils/preferences.js DEFAULTS — keep the two in sync.

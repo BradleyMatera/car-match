@@ -217,10 +217,10 @@ const REFRESH_EXTENDED_QUERIES = [
 let discoveredRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
 let businessRefreshJob = { running: false, startedAt: null, finishedAt: null, result: null, error: null };
 
-// deps: { computeNextEventId, normalizeEventRecord, events }
+// deps: { computeNextEventId, normalizeEventRecord, events, getEventModel, notify }
 //   events — the in-memory mirror array GET /events reads from in memory mode.
 module.exports = function createRefresh(deps) {
-  const { computeNextEventId, normalizeEventRecord, events } = deps;
+  const { computeNextEventId, normalizeEventRecord, events, getEventModel, notify } = deps;
 
   // Long-running SerpAPI google_maps refresh — pooled fetches + incremental
   // upserts keyed on title|address; never wipes on a bad upstream day.
@@ -748,6 +748,72 @@ module.exports = function createRefresh(deps) {
       } catch (e) {
         logger.error('Outbox drain error', { error: e?.message, requestId: req.requestId });
         return res.status(500).json({ message: 'Drain failed' });
+      }
+    },
+    // Scheduled event reminders — Cloud Scheduler hits this hourly. Every
+    // RSVP'd user gets one `event_reminder` notification (in-app + email per
+    // their eventReminders prefs) when an event they're attending enters the
+    // next-48h window. remindedUserIds makes repeat runs idempotent and lets
+    // late RSVPs still get reminded on the next run.
+    eventReminders: async (req, res) => {
+      if (!checkRefreshAuth(req, res)) return;
+      const REMINDER_WINDOW_MS = 48 * 3600 * 1000;
+      const MAX_PER_RUN = 200;
+      try {
+        const now = Date.now();
+        const todayStart = new Date();
+        todayStart.setHours(0, 0, 0, 0);
+        const inWindow = (dateStr) => {
+          const d = new Date(`${dateStr}T00:00:00`);
+          return !Number.isNaN(d.getTime()) && d.getTime() >= todayStart.getTime() && d.getTime() <= todayStart.getTime() + REMINDER_WINDOW_MS;
+        };
+        const textFor = (ev) => `Reminder: "${String(ev.title || ev.name || 'event').slice(0, 60)}" is on ${ev.date}${ev.location ? ` at ${ev.location}` : ''}`;
+        const linkFor = (ev) => `/events?event=${ev._id || ev.id}`;
+        let scanned = 0; let sent = 0; let eventsTouched = 0;
+        if (mongoose.connection.readyState === 1 && getEventModel && getEventModel()) {
+          const EventModel = getEventModel();
+          const docs = await EventModel.find({ archived: { $ne: true }, 'rsvps.0': { $exists: true } })
+            .select('_id id title name date location rsvps remindedUserIds').lean();
+          for (const ev of docs) {
+            if (sent >= MAX_PER_RUN) break;
+            if (!inWindow(ev.date)) continue;
+            scanned++;
+            const reminded = new Set((ev.remindedUserIds || []).map((r) => String(r)));
+            const fresh = (ev.rsvps || []).map((r) => String(r)).filter((id) => !reminded.has(id));
+            if (!fresh.length) continue;
+            eventsTouched++;
+            for (const uid of fresh) {
+              if (sent >= MAX_PER_RUN) break;
+              try {
+                await notify({ userId: uid, type: 'event_reminder', text: textFor(ev), link: linkFor(ev) });
+                sent++;
+              } catch (e) { logger.warn('Event reminder notify failed', { error: e?.message, eventId: String(ev._id), userId: uid }); }
+            }
+            await EventModel.updateOne({ _id: ev._id }, { $addToSet: { remindedUserIds: { $each: fresh } } }).catch((e) => logger.warn('Event reminder mark failed', { error: e?.message, eventId: String(ev._id) }));
+          }
+        } else {
+          for (const ev of events || []) {
+            if (sent >= MAX_PER_RUN) break;
+            if (ev.archived || !Array.isArray(ev.rsvps) || !ev.rsvps.length || !inWindow(ev.date)) continue;
+            scanned++;
+            const reminded = new Set((ev.remindedUserIds || []).map((r) => String(r)));
+            const fresh = ev.rsvps.map((r) => String(r)).filter((id) => !reminded.has(id));
+            if (!fresh.length) continue;
+            eventsTouched++;
+            ev.remindedUserIds = [...(ev.remindedUserIds || []), ...fresh];
+            for (const uid of fresh) {
+              if (sent >= MAX_PER_RUN) break;
+              try {
+                await notify({ userId: uid, type: 'event_reminder', text: textFor(ev), link: linkFor(ev) });
+                sent++;
+              } catch (e) { logger.warn('Event reminder notify failed', { error: e?.message, eventId: ev.id, userId: uid }); }
+            }
+          }
+        }
+        return res.json({ ok: true, scanned, eventsTouched, sent, windowHours: 48, ranAt: new Date(now).toISOString() });
+      } catch (e) {
+        logger.error('Event reminders error', { error: e?.message, requestId: req.requestId });
+        return res.status(500).json({ message: 'Reminder run failed' });
       }
     },
   };

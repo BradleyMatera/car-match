@@ -61,7 +61,7 @@ describe('Events component', () => {
 
   test('renders search/filter input', () => {
     renderEvents();
-    expect(screen.getByPlaceholderText(/search events by title/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/search by title or location/i)).toBeInTheDocument();
   });
 
   test('renders date filter select', () => {
@@ -71,7 +71,7 @@ describe('Events component', () => {
 
   test('typing in search updates the input value', async () => {
     renderEvents();
-    const searchInput = screen.getByPlaceholderText(/search events by title/i);
+    const searchInput = screen.getByPlaceholderText(/search by title or location/i);
     await userEvent.type(searchInput, 'Summer');
     expect(searchInput).toHaveValue('Summer');
   });

@@ -190,3 +190,60 @@ test('inapp.follows=true (default) still delivers the follow notification', asyn
   const notifs = await (await get('/notifications', b.token)).json();
   assert.ok((notifs.data || []).some(n => n.type === 'follow' && (n.text || '').includes(a.username)));
 });
+
+// ── Scheduled event reminders ─────────────────────────────────────────────
+
+const adminLogin = async () => (await post('/login', { username: 'demo', password: 'password123' })).json();
+
+test('event reminders: RSVP users get one event_reminder inside the 48h window, runs are idempotent', async () => {
+  const owner = await register();
+  const guest = await register();
+  const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const ev = await post('/events', { name: 'Reminder Test Meet', description: 'd', date: tomorrow, location: 'Rockford' }, owner.token);
+  assert.strictEqual(ev.status, 201);
+  const evData = (await ev.json()).data;
+  assert.strictEqual((await post(`/events/${evData.id}/rsvp`, {}, guest.token)).status, 201);
+
+  assert.strictEqual((await post('/internal/event-reminders', {})).status, 401, 'unauthenticated run rejected');
+  const { token: adminToken } = await adminLogin();
+  const run = await post('/internal/event-reminders', {}, adminToken);
+  assert.strictEqual(run.status, 200);
+  const out = await run.json();
+  assert.ok(out.sent >= 1, `expected >=1 reminder dispatched, got ${out.sent}`);
+
+  const notifs = (await (await get('/notifications', guest.token)).json()).data || [];
+  const reminder = notifs.find(n => n.type === 'event_reminder');
+  assert.ok(reminder, 'guest should have an event_reminder notification');
+  assert.ok(reminder.text.includes('Reminder Test Meet'));
+  assert.ok((reminder.link || '').includes('event='));
+
+  const run2 = await post('/internal/event-reminders', {}, adminToken);
+  assert.strictEqual((await run2.json()).sent, 0, 'second run must not re-remind');
+});
+
+test('event reminders: events outside the window are untouched', async () => {
+  const owner = await register();
+  const guest = await register();
+  const farOut = new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const ev = await post('/events', { name: 'Far Away Meet', description: 'd', date: farOut, location: 'Rockford' }, owner.token);
+  const evData = (await ev.json()).data;
+  await post(`/events/${evData.id}/rsvp`, {}, guest.token);
+  const { token: adminToken } = await adminLogin();
+  const out = await (await post('/internal/event-reminders', {}, adminToken)).json();
+  assert.strictEqual(out.sent, 0, 'no reminders for events beyond 48h');
+});
+
+test('event reminders: inapp.eventReminders=false suppresses the notification', async () => {
+  const owner = await register();
+  const guest = await register();
+  await put('/users/me/preferences', { notifications: { inapp: { eventReminders: false } } }, guest.token);
+  const tomorrow = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const ev = await post('/events', { name: 'Muted Meet', description: 'd', date: tomorrow, location: 'Rockford' }, owner.token);
+  const evData = (await ev.json()).data;
+  await post(`/events/${evData.id}/rsvp`, {}, guest.token);
+  const { token: adminToken } = await adminLogin();
+  await post('/internal/event-reminders', {}, adminToken);
+  const notifs = (await (await get('/notifications', guest.token)).json()).data || [];
+  assert.ok(!notifs.some(n => n.type === 'event_reminder' && (n.text || '').includes('Muted Meet')),
+    'inapp.eventReminders=false must suppress the in-app record');
+});
