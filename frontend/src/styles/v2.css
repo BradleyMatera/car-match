@@ -118,6 +118,9 @@ html[data-theme="system"] .v2-flat .v2-btn{color:#fff}}
 .v2-product .v2-pic{width:110px}
 .v2-bubble{margin:24px 0 24px auto;width:75%;padding:18px;background:#283b50;border-radius:16px 16px 0 16px;display:block;font:500 18px/1.55 f0}
 .v2-bubble-in{margin:24px auto 24px 0;width:75%;padding:18px;background:var(--panel);border-radius:16px 16px 16px 0;display:block;font:500 18px/1.55 f0}
+.v2-post-body blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--panel);font-style:italic}
+.v2-post-body a{color:var(--accent);text-decoration:underline}
+.v2-post-body img{border:1px solid var(--rule);border-radius:4px}
 .v2-authgrid{align-items:center;grid-template-columns:53% 40%}
 .v2-authgrid h1{font-size:60px}
 .v2-authgrid .v2-pic{aspect-ratio:auto;height:100%;min-height:650px;background-size:cover;background-position:center}

@@ -6,6 +6,7 @@ import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
 import { parseEventDate } from '../../utils/dates';
 import { V2Header, V2Footer } from './Chrome';
+import { useDesign } from '../../design/context';
 import MessagesV2 from './Messages';
 
 const TABS = [['profile', 'Profile'], ['garage', 'Garage'], ['events', 'My events'], ['settings', 'Settings'], ['messages', 'Messages']];
@@ -25,6 +26,7 @@ const JOURNAL_TYPES = [['maintenance', 'Maintenance'], ['upgrade', 'Upgrade'], [
 
 const ProfileV2 = () => {
   const { currentUser, token, updateCurrentUser, logout } = useContext(AuthContext);
+  const { setMode } = useDesign();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const tab = params.get('tab') || 'profile';
@@ -683,6 +685,17 @@ const ProfileV2 = () => {
                     </select>
                   </label>
                   <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 18px' }}>Applies to neutral pages. Events and editorial sections keep their art direction.</p>
+                  <label className="v2-label">Site design
+                    <select className="v2-field" value={prefs.display?.design || 'editorial'} onChange={e => {
+                      const d = e.target.value;
+                      persistPrefs({ display: { design: d } });
+                      setMode(d === 'classic' ? 'v1' : 'v2');
+                    }}>
+                      <option value="editorial">Editorial — current</option>
+                      <option value="classic">Classic — legacy</option>
+                    </select>
+                  </label>
+                  <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 18px' }}>Switches the whole site between the new editorial design and the original CarMatch look. Saved to your account.</p>
                   <label className="v2-label">Text size
                     <select className="v2-field" value={prefs.display?.textSize || 'normal'} onChange={e => persistPrefs({ display: { textSize: e.target.value } })}>
                       <option value="normal">Normal</option><option value="large">Large</option>

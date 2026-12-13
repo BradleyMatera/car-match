@@ -18,7 +18,7 @@ const DEFAULTS = Object.freeze({
     showGarage: true,
     allowMessages: 'everyone', // everyone | followed | none
   },
-  display: { theme: 'system', textSize: 'normal' },
+  display: { theme: 'system', textSize: 'normal', design: 'editorial' },
   security: { loginAlerts: true },
   connections: { instagram: '', twitter: '', website: '' },
 });
@@ -27,6 +27,7 @@ const ENUMS = {
   'privacy.allowMessages': ['everyone', 'followed', 'none'],
   'display.theme': ['light', 'dark', 'system'],
   'display.textSize': ['normal', 'large'],
+  'display.design': ['editorial', 'classic'],
 };
 
 // Legacy flat keys stored by the pre-matrix schema → canonical path.
@@ -71,6 +72,7 @@ const mergeWithDefaults = (stored) => {
   const d = stored.display || {};
   if (ENUMS['display.theme'].includes(d.theme)) out.display.theme = d.theme;
   if (ENUMS['display.textSize'].includes(d.textSize)) out.display.textSize = d.textSize;
+  if (ENUMS['display.design'].includes(d.design)) out.display.design = d.design;
   const s = stored.security || {};
   if (typeof s.loginAlerts === 'boolean') out.security.loginAlerts = s.loginAlerts;
   const c = stored.connections || {};
@@ -130,6 +132,10 @@ const sanitizePreferencesPatch = (patch) => {
     if (ENUMS['display.textSize'].includes(d.textSize)) {
       clean.display = clean.display || {};
       clean.display.textSize = d.textSize;
+    }
+    if (ENUMS['display.design'].includes(d.design)) {
+      clean.display = clean.display || {};
+      clean.display.design = d.design;
     }
   }
   const s = patch.security;
