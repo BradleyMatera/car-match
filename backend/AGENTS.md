@@ -15,8 +15,9 @@ DEV_HTTPS=true DEV_HTTPS_CERT=../certs/dev/server.crt DEV_HTTPS_KEY=../certs/dev
 
 ## Layout
 
-- `server.js` — entry point. Middleware wiring + remaining routes (auth, users, messages, events, admin). ~2,500 lines.
-- `routes/` — extracted Express routers: `forums.js` (+/stats/site), `businesses.js` (business+review+marketplace CRUD), `vehicle.js` (NHTSA proxy). Each is a `createX(deps)` factory mounted in server.js; models arrive via `get*Model()` getters (lazy mongo init).
+- `server.js` — entry point: middleware wiring, in-memory stores, seed logic, route mounting, boot. ~1,000 lines. All route handlers live in `routes/`.
+- `routes/` — Express routers by domain: `users.js` (auth+profile+admin role), `messages.js`, `events.js`, `forums.js` (+/stats/site), `businesses.js` (+marketplace+reviews), `vehicle.js` (NHTSA proxy). Each is a `createX(deps)` factory mounted in server.js; models arrive via `get*Model()` getters (lazy mongo init), shared state via injected arrays/getters.
+- `events/domain.js` — shared event helpers (toObjectId, computeNextEventId, syncEventCache, findEventByParam, normalizeEventRecord) used by routes/events.js and refresh/.
 - `refresh/index.js` — SerpAPI discovery pipeline (events + businesses). Exports the 4 refresh route handlers via `createRefresh(deps)`; instantiated in server.js. Requires `--no-cpu-throttling` on Cloud Run.
 - `middleware/rateLimits.js` — `generalLimiter`, `authLimiter`, `createSensitiveLimiter`. Disabled wholesale when `DISABLE_RATE_LIMIT=1`.
 - `models/` — Mongoose schemas: `user.js`, `event.js`, `message.js`, `forum.js` (`ForumThread`, `ForumPost`). Loaded only when `MONGODB_URI` is set.
