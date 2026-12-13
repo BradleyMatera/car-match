@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const { logger, securityEvent } = require('../logger');
 const { ForumThread, ForumPost, ForumCategory, ForumReport } = require('../models/forum');
 const escapeRegExp = require('../utils/escapeRegExp');
+const { isObjectIdLike } = require('../utils');
 
 const isForumModerator = (user = {}) => Boolean(user.developerOverride || user.role === 'admin' || user.role === 'moderator');
 
@@ -287,6 +288,9 @@ module.exports = function createForumRoutes({ authenticateToken, requireWritable
       if (!(mongoose.connection.readyState === 1 && ForumReport)) {
         return res.status(503).json({ message: 'Database not available' });
       }
+      if (!isObjectIdLike(postId)) return res.status(400).json({ message: 'Invalid postId' });
+      const post = await ForumPost.findById(postId).lean().catch(() => null);
+      if (!post) return res.status(404).json({ message: 'Post not found' });
       const report = await ForumReport.create({
         postId,
         reportedBy: req.user.id,

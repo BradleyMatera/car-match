@@ -568,10 +568,10 @@ module.exports = function createBusinessRoutes({
       if (dbReady() && getMarketplaceModel()) {
         if (!isObjectIdLike(id)) return res.status(404).json({ message: 'Listing not found' });
         const doc = await getMarketplaceModel().findById(id).lean();
-        if (!doc) return res.status(404).json({ message: 'Listing not found' });
+        if (!doc || doc.status === 'removed') return res.status(404).json({ message: 'Listing not found' });
         return res.json({ data: normalizeListing(doc) });
       }
-      const listing = marketplaceListings.find(l => String(l.id) === String(id));
+      const listing = marketplaceListings.find(l => String(l.id) === String(id) && l.status !== 'removed');
       if (!listing) return res.status(404).json({ message: 'Listing not found' });
       return res.json({ data: normalizeListing(listing) });
     } catch (error) {
@@ -639,7 +639,7 @@ module.exports = function createBusinessRoutes({
         const me = await getUserModel().findById(userId).lean();
         const ids = (me && me.savedListings) || [];
         if (!ids.length || !getMarketplaceModel()) return res.json({ data: [] });
-        const docs = await getMarketplaceModel().find({ _id: { $in: ids.filter(isObjectIdLike) } }).lean();
+        const docs = await getMarketplaceModel().find({ _id: { $in: ids.filter(isObjectIdLike) }, status: { $ne: 'removed' } }).lean();
         const order = new Map(ids.map((x, i) => [String(x), i]));
         docs.sort((a, b) => (order.get(String(a._id)) ?? 0) - (order.get(String(b._id)) ?? 0));
         return res.json({ data: docs.map(normalizeListing) });

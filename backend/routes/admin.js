@@ -101,7 +101,7 @@ module.exports = function createAdminRoutes({
   // Moderation queue
   router.get('/admin/reports', authenticateToken, adminLimiterMiddleware, requireAdmin, async (req, res) => {
     try {
-      if (!dbReady() || !getForumReportModel) return res.json({ data: [] });
+      if (!dbReady() || !getForumReportModel) return res.status(503).json({ message: 'Reports unavailable — storage offline' });
       const reports = await getForumReportModel().find({ status: String(req.query.status || 'pending') })
         .sort({ createdAt: -1 }).limit(100).lean();
       const postIds = reports.map(r => r.postId).filter(Boolean);

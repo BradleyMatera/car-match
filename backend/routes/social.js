@@ -33,15 +33,19 @@ module.exports = function createSocialRoutes({
       const meId = String(req.user.id || req.user.userId);
       if (targetId === meId) return res.status(400).json({ message: 'You cannot follow yourself' });
 
+      let newlyFollowed = false;
       if (dbReady()) {
+        const me = await getUserModel().findById(meId).select('following').lean();
+        newlyFollowed = !((me && me.following) || []).map(String).includes(targetId);
         await getUserModel().updateOne({ _id: meId }, { $addToSet: { following: targetId } });
       } else {
         const me = users.find(u => String(u.id) === meId);
         if (!me) return res.status(404).json({ message: 'User not found' });
         me.following = Array.isArray(me.following) ? me.following : [];
-        if (!me.following.includes(targetId)) me.following.push(targetId);
+        newlyFollowed = !me.following.includes(targetId);
+        if (newlyFollowed) me.following.push(targetId);
       }
-      if (notify && req.user.username !== (target.username || '')) {
+      if (newlyFollowed && notify && req.user.username !== (target.username || '')) {
         notify({
           userId: targetId, type: 'follow',
           text: `${req.user.username} started following you`,

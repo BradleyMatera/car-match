@@ -154,9 +154,11 @@ const sendEmail = enqueueEmail;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Generic subject — activity details stay behind sign-in (a wrong mailbox or
+// a shared lock screen must not reveal sender names, titles or associations).
 const notificationEmail = ({ text, link }) => ({
-  subject: text,
-  text: `${text}\n\nView on CarMatch: ${SITE_URL}${link || ''}\n\n— CarMatch`,
+  subject: 'New activity on CarMatch',
+  text: `You have new activity on CarMatch. Sign in to view details: ${SITE_URL}${link || ''}\n\n— CarMatch`,
   html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0b0b0f;color:#e8e8ec;border-radius:8px">
   <div style="font-size:12px;letter-spacing:2px;color:#f0a500;text-transform:uppercase;margin-bottom:12px">CarMatch</div>
   <p style="font-size:15px;line-height:1.5;margin:0 0 16px">${esc(text)}</p>
@@ -195,7 +197,7 @@ const verifyEmailEmail = ({ link, name }) => {
 };
 
 const securityEmail = ({ text, link }) => ({
-  subject: `CarMatch security: ${text}`,
+  subject: 'CarMatch security alert',
   text: `${text}\n\nIf this wasn't you, secure your account immediately: ${SITE_URL}${link || '/forgot-password'}\n\n— CarMatch`,
   html: shell(`<p style="font-size:15px;line-height:1.5;margin:0 0 16px">${esc(text)}</p>
   <p style="margin:0 0 16px">${ctaButton(`${SITE_URL}${link || '/login'}`, 'Review account')}</p>
