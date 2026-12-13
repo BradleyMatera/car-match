@@ -1,5 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
+import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 
 // Painterly NPR garage diorama — "a moment from a larger world": a coupe on
@@ -21,6 +22,20 @@ const rampTexture = (steps) => {
 const ramp3 = rampTexture([70, 150, 235]);
 const rampWarm = rampTexture([120, 210, 255]);
 
+const poolTexture = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255, 190, 110, 0.55)');
+  grad.addColorStop(0.55, 'rgba(255, 170, 90, 0.18)');
+  grad.addColorStop(1, 'rgba(255, 160, 80, 0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  return t;
+})();
+
 const InkHull = ({ scale = 1.045, children }) => (
   <mesh scale={scale} material={new THREE.MeshBasicMaterial({ color: ink, side: THREE.BackSide })}>
     {children}
@@ -31,63 +46,105 @@ const Toon = ({ color, ramp = ramp3, emissive = '#000000', emissiveIntensity = 0
   <meshToonMaterial color={color} gradientMap={ramp} emissive={emissive} emissiveIntensity={emissiveIntensity} />
 );
 
-const Wheel = ({ position }) => (
-  <group position={position} rotation={[0, 0, Math.PI / 2]}>
-    <mesh>
-      <cylinderGeometry args={[0.34, 0.34, 0.24, 20]} />
-      <Toon color="#15181d" />
-    </mesh>
-    <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.125, 0]}>
-      <cylinderGeometry args={[0.15, 0.15, 0.02, 12]} />
-      <meshToonMaterial color="#8a9099" gradientMap={ramp3} />
-    </mesh>
-    <InkHull scale={1.06}><cylinderGeometry args={[0.34, 0.34, 0.24, 20]} /></InkHull>
-  </group>
-);
+const Wheel = ({ position }) => {
+  const side = Math.sign(position[2]) || 1;
+  return (
+    <group position={position} rotation={[Math.PI / 2, 0, 0]}>
+      {/* tire */}
+      <mesh>
+        <cylinderGeometry args={[0.37, 0.37, 0.26, 24]} />
+        <Toon color="#14181e" />
+      </mesh>
+      {/* steel rim on the outer face */}
+      <mesh position={[0, side * 0.135, 0]}>
+        <cylinderGeometry args={[0.21, 0.21, 0.03, 20]} />
+        <meshToonMaterial color="#a8adb4" gradientMap={ramp3} />
+      </mesh>
+      <mesh position={[0, side * 0.152, 0]}>
+        <cylinderGeometry args={[0.07, 0.07, 0.02, 12]} />
+        <meshToonMaterial color="#d8d2c4" gradientMap={rampWarm} />
+      </mesh>
+      <InkHull scale={1.05}><cylinderGeometry args={[0.37, 0.37, 0.26, 24]} /></InkHull>
+    </group>
+  );
+};
 
 const Car = () => (
   <group position={[0.15, 0, 0]}>
-    {/* body — long low coupe */}
-    <mesh position={[0, 0.62, 0]}>
-      <boxGeometry args={[3.5, 0.55, 1.45]} />
-      <Toon color="#8f2f26" ramp={rampWarm} />
+    {/* lower shell — long low fastback, cream like the illustration it replaces */}
+    <mesh position={[0, 0.56, 0]}>
+      <boxGeometry args={[3.6, 0.5, 1.5]} />
+      <Toon color="#e4dbc6" ramp={rampWarm} />
     </mesh>
-    {/* nose taper + rear deck */}
-    <mesh position={[1.62, 0.55, 0]}>
-      <boxGeometry args={[0.35, 0.4, 1.35]} />
-      <Toon color="#8f2f26" ramp={rampWarm} />
+    {/* hood line — drops toward the nose */}
+    <mesh position={[1.55, 0.72, 0]} rotation={[0, 0, -0.09]}>
+      <boxGeometry args={[0.9, 0.22, 1.42]} />
+      <Toon color="#e4dbc6" ramp={rampWarm} />
     </mesh>
-    {/* cabin */}
-    <mesh position={[-0.25, 1.08, 0]}>
-      <boxGeometry args={[1.7, 0.5, 1.25]} />
-      <Toon color="#5e2620" ramp={rampWarm} />
+    {/* fastback deck — slopes down to the tail */}
+    <mesh position={[-1.55, 0.78, 0]} rotation={[0, 0, 0.16]}>
+      <boxGeometry args={[0.85, 0.22, 1.42]} />
+      <Toon color="#e4dbc6" ramp={rampWarm} />
     </mesh>
-    {/* greenhouse glass */}
-    <mesh position={[-0.25, 1.1, 0]}>
-      <boxGeometry args={[1.5, 0.36, 1.27]} />
-      <meshToonMaterial color="#20262e" gradientMap={ramp3} />
+    {/* cabin — short glass band pushed back; raked windshield, fastback rear */}
+    <mesh position={[-0.45, 1.0, 0]}>
+      <boxGeometry args={[1.5, 0.36, 1.32]} />
+      <meshToonMaterial color="#46586a" gradientMap={ramp3} />
     </mesh>
-    {/* sill + splitter accents */}
-    <mesh position={[0, 0.38, 0]}>
-      <boxGeometry args={[3.6, 0.14, 1.5]} />
-      <Toon color="#10141a" />
+    <mesh position={[-0.55, 1.2, 0]}>
+      <boxGeometry args={[1.15, 0.14, 1.16]} />
+      <Toon color="#e4dbc6" ramp={rampWarm} />
     </mesh>
-    {/* tail lamp bar — literal light */}
-    <mesh position={[-1.78, 0.68, 0]}>
-      <boxGeometry args={[0.05, 0.09, 1.1]} />
+    {/* pillars — cream posts frame the glass so it reads as a cabin */}
+    {[-1.28, -0.28].map(x => [0.68, -0.68].map(z => (
+      <mesh key={`${x}-${z}`} position={[x, 1.08, z]}>
+        <boxGeometry args={[0.1, 0.4, 0.06]} />
+        <Toon color="#e4dbc6" ramp={rampWarm} />
+      </mesh>
+    )))}
+    {/* red rally stripe along the sill — the illustration's accent */}
+    <mesh position={[0, 0.42, 0]}>
+      <boxGeometry args={[3.66, 0.14, 1.54]} />
+      <Toon color="#a03024" ramp={rampWarm} />
+    </mesh>
+    {/* bumpers */}
+    <mesh position={[1.86, 0.46, 0]}>
+      <boxGeometry args={[0.14, 0.18, 1.44]} />
+      <Toon color="#1a2027" />
+    </mesh>
+    <mesh position={[-1.86, 0.46, 0]}>
+      <boxGeometry args={[0.14, 0.18, 1.44]} />
+      <Toon color="#1a2027" />
+    </mesh>
+    {/* headlamps + tail bar — literal lights */}
+    {[0.45, -0.45].map(z => (
+      <mesh key={z} position={[1.94, 0.62, z]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.09, 0.09, 0.04, 16]} />
+        <meshBasicMaterial color="#ffe9b8" />
+      </mesh>
+    ))}
+    <mesh position={[-1.94, 0.66, 0]}>
+      <boxGeometry args={[0.04, 0.08, 1.15]} />
       <meshBasicMaterial color="#ff5a3c" />
     </mesh>
-    <Wheel position={[1.15, 0.34, 0.72]} />
-    <Wheel position={[1.15, 0.34, -0.72]} />
-    <Wheel position={[-1.15, 0.34, 0.72]} />
-    <Wheel position={[-1.15, 0.34, -0.72]} />
-    {/* ink hulls on main masses */}
-    <mesh position={[0, 0.62, 0]} scale={1.035}>
-      <boxGeometry args={[3.5, 0.55, 1.45]} />
+    {/* wheel arches — dark half-disc recesses on the body sides */}
+    {[1.15, -1.15].map(x => [0.77, -0.77].map(z => (
+      <mesh key={`${x}-${z}`} position={[x, 0.34, z]}>
+        <circleGeometry args={[0.44, 20, 0, Math.PI]} />
+        <meshBasicMaterial color={ink} side={THREE.DoubleSide} />
+      </mesh>
+    )))}
+    <Wheel position={[1.15, 0.37, 0.72]} />
+    <Wheel position={[1.15, 0.37, -0.72]} />
+    <Wheel position={[-1.15, 0.37, 0.72]} />
+    <Wheel position={[-1.15, 0.37, -0.72]} />
+    {/* ink hulls on the main masses */}
+    <mesh position={[0, 0.56, 0]} scale={1.03}>
+      <boxGeometry args={[3.6, 0.5, 1.5]} />
       <meshBasicMaterial color={ink} side={THREE.BackSide} />
     </mesh>
-    <mesh position={[-0.25, 1.08, 0]} scale={1.05}>
-      <boxGeometry args={[1.7, 0.5, 1.25]} />
+    <mesh position={[-0.45, 1.0, 0]} scale={1.045}>
+      <boxGeometry args={[1.5, 0.32, 1.32]} />
       <meshBasicMaterial color={ink} side={THREE.BackSide} />
     </mesh>
   </group>
@@ -100,7 +157,7 @@ const Lamp = () => {
     const t = clock.getElapsedTime();
     const flicker = 0.92 + Math.sin(t * 0.9) * 0.05 + Math.sin(t * 7.3) * 0.03;
     if (light.current) light.current.intensity = 42 * flicker;
-    if (cone.current) cone.current.material.opacity = 0.10 + (flicker - 0.9) * 0.5;
+    if (cone.current) cone.current.material.opacity = 0.06 + (flicker - 0.9) * 0.4;
   });
   return (
     <group position={[0.4, 3.4, 0.2]}>
@@ -119,10 +176,10 @@ const Lamp = () => {
         <sphereGeometry args={[0.09, 12, 12]} />
         <meshBasicMaterial color="#ffd9a0" />
       </mesh>
-      {/* visible cone of light */}
+      {/* visible cone of light — sheer, reads as air not geometry */}
       <mesh ref={cone} position={[0, -1.1, 0]}>
         <coneGeometry args={[1.35, 2.1, 24, 1, true]} />
-        <meshBasicMaterial color="#ffb46b" transparent opacity={0.12} side={THREE.DoubleSide} depthWrite={false} />
+        <meshBasicMaterial color="#ffb46b" transparent opacity={0.07} side={THREE.DoubleSide} depthWrite={false} />
       </mesh>
       <pointLight ref={light} color="#ffb46b" intensity={42} distance={9} decay={1.8} position={[0, -0.4, 0]} />
     </group>
@@ -182,12 +239,27 @@ const Props = () => (
   </>
 );
 
-const Scene = () => (
+// slow dolly drift — a breathing camera, amplitude small enough to feel
+// like a held shot rather than motion for its own sake
+const CameraRig = () => {
+  useFrame(({ camera, clock }) => {
+    const t = clock.getElapsedTime();
+    camera.position.x = 4.0 + Math.sin(t * 0.11) * 0.3;
+    camera.position.y = 1.75 + Math.sin(t * 0.07) * 0.08;
+    camera.position.z = 4.3 + Math.cos(t * 0.09) * 0.25;
+    camera.lookAt(0.1, 0.72, -0.2);
+  });
+  return null;
+};
+
+const Scene = ({ animate }) => (
   <>
     <color attach="background" args={['#10161d']} />
-    <fog attach="fog" args={['#10161d', 7.5, 14]} />
-    <ambientLight intensity={0.22} color="#8fa0b3" />
-    <directionalLight position={[4, 6, 5]} intensity={0.35} color="#c7d2dd" />
+    <fog attach="fog" args={['#10161d', 8, 15]} />
+    <ambientLight intensity={0.3} color="#8fa0b3" />
+    {/* cool rim from the rear so the roofline separates from the wall */}
+    <directionalLight position={[-5, 4, -4]} intensity={0.55} color="#9fb6cc" />
+    <directionalLight position={[5, 6, 6]} intensity={0.18} color="#c7d2dd" />
     <Lamp />
     <NeonSign />
     {/* floor */}
@@ -197,8 +269,13 @@ const Scene = () => (
     </mesh>
     {/* painted floor slab under the car */}
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.15, 0.012, 0]}>
-      <planeGeometry args={[5.4, 3.4]} />
-      <meshToonMaterial color="#232c37" gradientMap={ramp3} />
+      <planeGeometry args={[5.6, 3.6]} />
+      <meshToonMaterial color="#263039" gradientMap={ramp3} />
+    </mesh>
+    {/* warm pool of lamplight on the slab — soft falloff, no hard edge */}
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0.4, 0.02, 0.2]}>
+      <circleGeometry args={[2.1, 32]} />
+      <meshBasicMaterial map={poolTexture} transparent depthWrite={false} />
     </mesh>
     {/* back wall */}
     <mesh position={[0, 2.2, -2.45]}>
@@ -207,6 +284,8 @@ const Scene = () => (
     </mesh>
     <Car />
     <Props />
+    <ContactShadows position={[0.15, 0.02, 0]} opacity={0.62} scale={7} blur={2.2} far={2.4} color="#05080b" />
+    {animate && <CameraRig />}
   </>
 );
 
@@ -214,12 +293,12 @@ const GarageScene = ({ animate = true }) => (
   <Canvas
     dpr={[1, 2]}
     frameloop={animate ? 'always' : 'demand'}
-    camera={{ position: [4.6, 2.5, 5.4], fov: 40 }}
+    camera={{ position: [4.0, 1.75, 4.3], fov: 38 }}
     gl={{ antialias: true, powerPreference: 'low-power' }}
     style={{ width: '100%', height: '100%' }}
-    onCreated={({ camera }) => camera.lookAt(0.1, 0.9, -0.4)}
+    onCreated={({ camera }) => camera.lookAt(0.1, 0.72, -0.2)}
   >
-    <Scene />
+    <Scene animate={animate} />
   </Canvas>
 );
 
