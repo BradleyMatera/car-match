@@ -276,6 +276,10 @@ const api = {
   getMe: async (token) => ok(await fetch(`${API_BASE_URL}/users/me`, { headers: { ...authHeader(token) } })).then(json),
   getPublicProfile: async (username) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(username)}/public`)).then(json),
+  getMemberDirectory: async (q = '', token = null) => {
+    const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+    return ok(await fetch(`${API_BASE_URL}/users/directory${qs}`, { headers: token ? { ...authHeader(token) } : {} })).then(json);
+  },
   updateUser: async (token, userId, data) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify(data) })).then(json),
   deleteUser: async (token, userId) =>

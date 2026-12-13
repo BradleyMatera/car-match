@@ -18,6 +18,7 @@ const Marketplace = lazy(() => import('./components/Marketplace'));
 const MessagesPage = lazy(() => import('./components/MessagesPage'));
 const PublicProfile = lazy(() => import('./components/PublicProfile'));
 const NotificationBell = lazy(() => import('./components/NotificationBell'));
+const Members = lazy(() => import('./components/Members'));
 
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
@@ -49,6 +50,7 @@ function AppContent() {
       <li><Link to="/forums">Forums</Link></li>
       <li><Link to="/marketplace">Marketplace</Link></li>
       <li><Link to="/businesses">Shops</Link></li>
+      <li><Link to="/members">Members</Link></li>
       <li><Link to="/vehicle-lookup">Garage Tools</Link></li>
     </>
   );
@@ -109,6 +111,7 @@ function AppContent() {
           <Route path="/businesses" element={<Layout><BusinessDirectory /></Layout>} />
           <Route path="/marketplace" element={<Layout><Marketplace /></Layout>} />
           <Route path="/u/:username" element={<Layout><PublicProfile /></Layout>} />
+          <Route path="/members" element={<Layout><Members /></Layout>} />
           <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login />} />
           <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUp />} />
           <Route path="/messages" element={isLoggedIn ? <Layout><MessagesPage /></Layout> : <Navigate to="/login" />} />

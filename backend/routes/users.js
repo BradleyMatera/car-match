@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
 const { logger, securityEvent } = require('../logger');
 const { geocodeLocation } = require('../utils');
+const escapeRegExp = require('../utils/escapeRegExp');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_VERSION = process.env.TOKEN_VERSION || '1';
@@ -490,6 +491,69 @@ module.exports = function createUserRoutes({
       res.json({ user: sanitizeUser(user) });
     } catch (e) {
       res.status(500).json({ message: 'Error fetching user' });
+    }
+  });
+
+  // Member directory — public listing honoring privacy prefs. Same rules as
+  // /users/:username/public: showProfile=false hides from everyone but the
+  // owner; searchable=false hides from signed-out viewers only.
+  router.get('/users/directory', async (req, res) => {
+    try {
+      let viewerId = '';
+      const auth = req.headers.authorization || '';
+      if (auth.startsWith('Bearer ')) {
+        try {
+          const decoded = jwt.verify(auth.slice(7), JWT_SECRET);
+          if (decoded && String(decoded.tokenVersion || '1') === TOKEN_VERSION) {
+            viewerId = String(decoded.id || decoded.userId || '');
+          }
+        } catch (_) { /* invalid token = anonymous viewer */ }
+      }
+      const q = String(req.query.q || '').trim().slice(0, 64);
+      const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 60, 1), 100);
+      const shape = (u) => ({
+        id: String(u._id || u.id || ''),
+        username: u.username,
+        displayTag: u.displayTag || u.username,
+        name: u.name || u.username,
+        profileImage: u.profileImage || '',
+        biography: u.biography || '',
+        location: { city: (u.location && u.location.city) || '', state: (u.location && u.location.state) || '' },
+        memberSince: u.createdAt || null,
+      });
+      let data = [];
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        const visibility = [{ 'preferences.privacy.showProfile': { $ne: false } }];
+        if (viewerId && mongoose.Types.ObjectId.isValid(viewerId)) {
+          visibility.push({ _id: new mongoose.Types.ObjectId(viewerId) });
+        }
+        const filter = { $or: visibility };
+        if (!viewerId) filter['preferences.privacy.searchable'] = { $ne: false };
+        if (q) {
+          const rx = new RegExp(escapeRegExp(q), 'i');
+          filter.$and = [{ $or: [{ username: rx }, { displayTag: rx }, { name: rx }] }];
+        }
+        const docs = await getUserModel().find(filter)
+          .select('username displayTag name profileImage biography location createdAt')
+          .sort({ username: 1 }).limit(limit).lean();
+        data = docs.map(shape);
+      } else {
+        data = users.filter(u => {
+          const p = (u.preferences && u.preferences.privacy) || {};
+          const uid = String(u.id || u._id || '');
+          if (p.showProfile === false && uid !== viewerId) return false;
+          if (!viewerId && p.searchable === false) return false;
+          if (q) {
+            const hay = `${u.username || ''} ${u.displayTag || ''} ${u.name || ''}`.toLowerCase();
+            if (!hay.includes(q.toLowerCase())) return false;
+          }
+          return true;
+        }).slice(0, limit).map(shape);
+      }
+      res.json({ data });
+    } catch (e) {
+      logger.error('Member directory error', { error: e, requestId: req.requestId });
+      res.status(500).json({ message: 'Error fetching members' });
     }
   });
 
