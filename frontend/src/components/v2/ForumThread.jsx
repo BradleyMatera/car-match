@@ -166,8 +166,8 @@ const ForumThread = ({ threadId }) => {
           Started by <Link to={`/u/${thread.authorUsername}`}>{thread.authorUsername || 'member'}</Link>
           {thread.createdAt ? ` · ${timeAgo(thread.createdAt)}` : ''}
           {` · ${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
-          {thread.pinned && <> · <Icon name="pushpin" size={13} aria-label="pinned" /> pinned</>}
-          {thread.locked && <> · <Icon name="lock" size={13} aria-label="locked" /> locked</>}
+          {thread.pinned && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>· <Icon name="pushpin" size={13} aria-label="pinned" /> pinned</span>}
+          {thread.locked && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>· <Icon name="lock" size={13} aria-label="locked" /> locked</span>}
         </p>
         {event && (
           <p style={{ fontSize: 14 }}>
