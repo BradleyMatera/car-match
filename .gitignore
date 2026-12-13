@@ -70,3 +70,6 @@ certs/*
 
 # Local deploy secrets (e.g. generated JWT_SECRET) — never commit
 .deploy/
+
+# Resend API key (loaded into gcloud Secret Manager — do not commit)
+apikey.md

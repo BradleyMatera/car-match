@@ -62,9 +62,17 @@ module.exports = function createNotificationRoutes({ authenticateToken, getNotif
   return router;
 };
 
+// Notification type → email preference key under preferences.notifications.
+const EMAIL_PREF_BY_TYPE = {
+  message: 'messagesEmail',
+  forum_reply: 'forumRepliesEmail',
+  event_rsvp: 'eventRemindersEmail',
+};
+
 // Shared generator injected into writers (messages/forums/events).
 // `notifications` = in-memory array fallback; model used when connected.
-module.exports.makeNotifier = ({ getNotificationModel, notifications }) =>
+// Also emails the recipient when they have an address + the matching pref on.
+module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserModel }) =>
   async function notify({ userId, type, text, link }) {
     if (!userId || !text) return;
     try {
@@ -75,5 +83,18 @@ module.exports.makeNotifier = ({ getNotificationModel, notifications }) =>
       }
     } catch (e) {
       logger.warn('Notify failed', { error: e, userId });
+    }
+    try {
+      const prefKey = EMAIL_PREF_BY_TYPE[type];
+      if (!prefKey || !getUserModel || mongoose.connection.readyState !== 1 || !getUserModel()) return;
+      const recipient = await getUserModel().findById(userId).select('email preferences.notifications').lean();
+      if (!recipient || !recipient.email) return;
+      const prefs = (recipient.preferences && recipient.preferences.notifications) || {};
+      if (prefs[prefKey] === false) return;
+      const { sendEmail, notificationEmail } = require('../utils/mailer');
+      sendEmail({ to: recipient.email, ...notificationEmail({ text, link }) })
+        .catch(e => logger.warn('notify email error', { error: e, userId }));
+    } catch (e) {
+      logger.warn('Notify email lookup failed', { error: e, userId });
     }
   };

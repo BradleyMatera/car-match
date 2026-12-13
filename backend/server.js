@@ -820,7 +820,7 @@ app.post('/admin/backfill-events-users', adminLimiterMiddleware, authenticateTok
 });
 
 const notifModule = require('./routes/notifications');
-const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications });
+const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications, getUserModel: () => UserModel });
 app.use('/', notifModule({ authenticateToken, getNotificationModel: () => NotificationModel, notifications }));
 
 // Forums API + /stats/site — extracted to ./routes/forums.js.

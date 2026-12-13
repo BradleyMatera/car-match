@@ -646,6 +646,17 @@ module.exports = function createUserRoutes({
       const set = {};
       const allow = ['name','displayTag','gender','biography','profileImage'];
       allow.forEach(k => { if (b[k] !== undefined) set[k] = b[k]; });
+      if (b.email !== undefined) {
+        const em = String(b.email || '').trim();
+        if (em && !REGISTRATION_RULES.email.pattern.test(em)) {
+          return res.status(400).json({ message: 'Invalid email address' });
+        }
+        if (em && mongoose.connection.readyState === 1 && getUserModel()) {
+          const clash = await getUserModel().findOne({ email: em, _id: { $ne: userId } }).lean();
+          if (clash) return res.status(409).json({ message: 'Email address is already in use' });
+        }
+        set.email = em;
+      }
       if (b.carInterests) set.carInterests = Array.isArray(b.carInterests) ? b.carInterests : [];
       if (b.cars) set.cars = Array.isArray(b.cars) ? b.cars : [];
       if (b.location) {

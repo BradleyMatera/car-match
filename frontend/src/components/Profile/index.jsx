@@ -269,6 +269,7 @@ const Profile = () => {
       if (typeof updatedUser.gender === 'string') dataToSave.gender = updatedUser.gender;
       if (typeof updatedUser.biography === 'string') dataToSave.biography = updatedUser.biography;
       if (typeof updatedUser.profileImage === 'string') dataToSave.profileImage = updatedUser.profileImage;
+      if (typeof updatedUser.email === 'string') dataToSave.email = updatedUser.email;
       if (updatedUser.location && typeof updatedUser.location === 'object') dataToSave.location = updatedUser.location;
       const resp = await api.updateUser(token, currentUser.id, dataToSave);
       updateCurrentUser(resp.user || dataToSave);
@@ -810,7 +811,7 @@ const Profile = () => {
         {editing ? (
           <div className="settings-form">
             <label>Name: <input type="text" name="name" value={updatedUser.name || ''} onChange={handleInputChange}/></label>
-            <label>Email: <input type="email" name="email" value={updatedUser.email || ''} onChange={handleInputChange} disabled /> </label>
+            <label>Email: <input type="email" name="email" value={updatedUser.email || ''} onChange={handleInputChange} /></label>
             <label>Display Tag: <input type="text" name="displayTag" value={updatedUser.displayTag || ''} onChange={handleInputChange} /></label>
             <label>Gender: 
               <select name="gender" value={updatedUser.gender || ''} onChange={handleInputChange}>
@@ -864,6 +865,24 @@ const Profile = () => {
                   <option value="large">Large</option>
                 </select>
               </label>
+            </div>
+          </div>
+          <div className="settings-section-card">
+            <div className="settings-section-title">Email Notifications</div>
+            <div className="settings-form">
+              <label>
+                <input type="checkbox" checked={prefs.notifications?.messagesEmail !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), messagesEmail: e.target.checked } })} />
+                New direct messages
+              </label>
+              <label>
+                <input type="checkbox" checked={prefs.notifications?.forumRepliesEmail !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), forumRepliesEmail: e.target.checked } })} />
+                Replies to your forum threads
+              </label>
+              <label>
+                <input type="checkbox" checked={prefs.notifications?.eventRemindersEmail !== false} onChange={e=> persistPrefs({ ...prefs, notifications: { ...(prefs.notifications||{}), eventRemindersEmail: e.target.checked } })} />
+                RSVPs to your events
+              </label>
+              {!currentUser?.email && <p className="settings-hint">Add an email address in your profile to receive these.</p>}
             </div>
           </div>
           <div className="settings-section-card">
