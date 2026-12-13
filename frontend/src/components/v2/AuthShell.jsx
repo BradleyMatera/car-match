@@ -2,7 +2,7 @@ import { V2Header, V2Footer } from './Chrome';
 
 // Auth grid shared by login/signup/reset/verify — artwork crop + form column.
 const AuthShell = ({ pic, children, footnote }) => (
-  <div className="v2">
+  <div className="v2 v2-flat">
     <V2Header />
     <main className="v2-main">
       <div className="v2-authgrid">

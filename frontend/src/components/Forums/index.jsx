@@ -652,11 +652,6 @@ const Forums = () => {
                     </div>
                   ))}
                 </div>
-              ) : threadPosts.length <= 1 ? (
-                <div className="forum-empty">
-                  <h3>No replies yet</h3>
-                  <p>Be the first to reply!</p>
-                </div>
               ) : threadPosts.map((p, idx) => {
                 const author = p.authorUsername || p.author || 'user';
                 const stats = authorStats(author);
@@ -730,6 +725,9 @@ const Forums = () => {
                 </div>
                 <small>Tip: use **bold**, _italic_, [img](url), and &gt; quote.</small>
               </form>
+            )}
+            {!currentUser && !activeThread.locked && (
+              <p className="forum-empty"><Link to="/login" state={{ from: `${location.pathname}${location.search}` }}>Sign in</Link> to reply to this thread.</p>
             )}
             {activeThread.locked && <p>This thread is locked.</p>}
           </div>

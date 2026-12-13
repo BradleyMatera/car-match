@@ -115,7 +115,7 @@ const EventsV2 = () => {
               </Link>
             ))}
             {agenda.length === 0 && !loading && (
-              <p>{error || 'No events match these filters.'}</p>
+              <p>{error || (featured ? 'No other events scheduled yet.' : 'No events match these filters.')}</p>
             )}
             {filtered.length > shown + 1 && (
               <button className="v2-btn" onClick={() => setShown(s => s + 4)}>More events　↗</button>

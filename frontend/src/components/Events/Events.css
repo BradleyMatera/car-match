@@ -11,7 +11,7 @@
   position: relative;
   z-index: 0;
 }
-.events-container > *:not(.events-bg) {
+.events-container > *:not(.events-bg):not(.modal-backdrop) {
   position: relative;
   z-index: 1;
 }
@@ -365,7 +365,7 @@
   grid-template-columns: 1fr;
   gap: var(--space-lg);
 }
-@media (min-width: 768px) {
+@media (min-width: 960px) {
   .events-layout {
     grid-template-columns: 1fr 2fr;
   }
@@ -469,7 +469,7 @@
   grid-template-columns: 2fr 1fr;
   gap: 16px;
 }
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .event-grid {
     grid-template-columns: 1fr;
   }

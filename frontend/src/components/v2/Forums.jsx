@@ -69,7 +69,7 @@ const ForumsV2 = () => {
 
   if (delegated) {
     return (
-      <div className="v2 v2-paper">
+      <div className="v2">
         <V2Header />
         <main className="v2-main"><Forums /></main>
         <V2Footer />

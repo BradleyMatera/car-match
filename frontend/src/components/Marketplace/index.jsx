@@ -160,6 +160,15 @@ const Marketplace = () => {
           <p className="mp-detail-desc">{selectedListing.description}</p>
           {selectedListing.contactPhone && <p className="mp-contact"><Icon name="phone" size={13} /> {selectedListing.contactPhone}</p>}
           {selectedListing.contactEmail && <p className="mp-contact"><Icon name="mail" size={13} /> <a href={`mailto:${selectedListing.contactEmail}`}>{selectedListing.contactEmail}</a></p>}
+          {!isOwner && selectedListing.sellerUsername && (
+            <div className="mp-safety-actions" style={{ marginTop: 12 }}>
+              {currentUser ? (
+                <Link className="btn btn-primary" to={`/messages?to=${encodeURIComponent(selectedListing.sellerUsername)}`}>Message seller</Link>
+              ) : (
+                <Link className="btn btn-primary" to="/login" state={{ from: `${routerLocation.pathname}${routerLocation.search}` }}>Sign in to message seller</Link>
+              )}
+            </div>
+          )}
           {!isOwner && currentUser && (
             <div className="mp-safety-actions">
               <button className="btn btn-small" onClick={() => setReportOpen(true)}>Report listing</button>

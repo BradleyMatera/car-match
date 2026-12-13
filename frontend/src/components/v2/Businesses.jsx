@@ -58,7 +58,7 @@ const BusinessesV2 = () => {
 
   if (delegated) {
     return (
-      <div className="v2 v2-paper">
+      <div className="v2">
         <V2Header />
         <main className="v2-main"><BusinessDirectory /></main>
         <V2Footer />

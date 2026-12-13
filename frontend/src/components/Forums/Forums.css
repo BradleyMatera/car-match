@@ -14,7 +14,7 @@
   margin: 0 auto;
   padding: var(--space-lg) var(--space-md);
 }
-.forums-container > *:not(.page-bg) {
+.forums-container > *:not(.page-bg):not(.modal-backdrop) {
   position: relative;
   z-index: 1;
 }

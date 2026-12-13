@@ -120,6 +120,7 @@ const PublicProfile = () => {
             >
               {social?.viewerFollowing ? 'Following' : 'Follow'}
             </button>
+            <Link className="btn" to={`/messages?to=${encodeURIComponent(profile.username)}`}>Message</Link>
             <button className="btn btn-small" onClick={() => setReportOpen(true)}>Report</button>
             <BlockButton token={token} userId={String(profile.id)} username={profile.username} />
           </div>

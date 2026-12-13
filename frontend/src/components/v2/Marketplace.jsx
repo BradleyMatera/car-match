@@ -91,7 +91,7 @@ const MarketplaceV2 = () => {
   );
 
   return (
-    <div className="v2">
+    <div className="v2 v2-flat">
       <V2Header />
       <main className="v2-main">
         <span className="v2-eyebrow">Classifieds{currentUser?.location?.state ? `　 /　 ${currentUser.location.state}` : ''}</span>

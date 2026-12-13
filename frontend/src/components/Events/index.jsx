@@ -32,7 +32,7 @@ const Events = () => {
   }, []);
   // Event-specific comment composer removed in favor of forum preview + link
   const [rsvpStatus, setRsvpStatus] = useState(() => new Map());
-  const { currentUser, token } = useContext(AuthContext);
+  const { currentUser, token, loadingAuth } = useContext(AuthContext);
   const userId = currentUser?.id ? String(currentUser.id) : undefined;
   const userRole = currentUser?.role || (currentUser?.developerOverride ? 'admin' : 'user');
   const isEventOwner = useCallback(
@@ -154,6 +154,10 @@ const Events = () => {
   // If URL has ?event=<id>, open that event after events load
   useEffect(() => {
     const params = new URLSearchParams(routerLocation.search);
+    if (params.get('manage') && !loadingAuth) {
+      if (currentUser) setShowCreate(true);
+      else navigate('/login', { state: { from: `${routerLocation.pathname}${routerLocation.search}` } });
+    }
     const eid = params.get('event');
     if (!eid) return;
     (async () => {
@@ -162,9 +166,7 @@ const Events = () => {
         if (ev) assignSelectedEvent(ev);
       } catch {}
     })();
-  }, [routerLocation.search, assignSelectedEvent]);
-
-  // Load a small preview of the forum thread (latest 3 posts)
+  }, [routerLocation.search, assignSelectedEvent, currentUser, navigate, loadingAuth]);
   useEffect(() => {
     (async () => {
       try {
@@ -491,7 +493,7 @@ const Events = () => {
               return (
                 <div key={eventId} className="carousel-slide">
                   <div className="carousel-card" onClick={handleCardClick}>
-                    <img src={event.image} alt={event.title} className="card-img" />
+                    {event.image && <img src={event.image} alt={event.title} className="card-img" />}
                     <div className="carousel-content">
                       <div className="card-header">
                         <h3>{event.title}</h3>
@@ -558,7 +560,7 @@ const Events = () => {
           <div className="event-details">
             {/* Hero — full-bleed for real images; framed flyer on carbon for low-res discovery thumbnails */}
             <div className={`event-hero${heroLowRes ? ' event-hero-flyer' : ''}`}
-                 style={heroLowRes ? {} : { backgroundImage:`url(${selectedEvent.image || selectedEvent.thumbnail})` }}>
+                 style={heroLowRes || !(selectedEvent.image || selectedEvent.thumbnail) ? {} : { backgroundImage:`url(${selectedEvent.image || selectedEvent.thumbnail})` }}>
               {heroLowRes && (selectedEvent.image || selectedEvent.thumbnail) && (
                 <img className="event-hero-flyer-img" src={selectedEvent.image || selectedEvent.thumbnail} alt="" aria-hidden="true" />
               )}

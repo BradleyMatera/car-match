@@ -59,7 +59,7 @@ const SearchV2 = () => {
   const first = visibleSections[0];
 
   return (
-    <div className="v2">
+    <div className="v2 v2-flat">
       <V2Header />
       <main className="v2-main">
         <span className="v2-eyebrow">Explore CarMatch</span>

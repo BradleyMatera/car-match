@@ -8,7 +8,7 @@
   min-height: 100vh;
 }
 
-.homepage-container > *:not(.page-bg) {
+.homepage-container > *:not(.page-bg):not(.modal-backdrop) {
   position: relative;
   z-index: 1;
 }

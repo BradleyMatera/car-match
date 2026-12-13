@@ -1,4 +1,5 @@
 import { useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import api from '../../api/client';
 import { ReportDialog, BlockButton } from '../Safety';
 import AuthContext from '../../context/AuthContext';
@@ -39,9 +40,14 @@ const MessagesV2 = ({ embedded = false }) => {
     } finally { setLoading(false); }
   }, [token, activeTab, filters, isEffectivelyPremium]);
 
+  const location = useLocation();
   useEffect(() => {
     applySEO({ title: 'Inbox — CarMatch', description: 'Your CarMatch conversations.' });
   }, []);
+  useEffect(() => {
+    const to = new URLSearchParams(location.search).get('to');
+    if (to && token) { setRecipient(to); setCompose(true); setActiveConvo(null); }
+  }, [location.search, token]);
   useEffect(() => { if (token) loadMessages(); }, [loadMessages, token]);
 
   // Group messages into conversations by counterpart username.
@@ -207,7 +213,7 @@ const MessagesV2 = ({ embedded = false }) => {
   if (embedded) return inner;
 
   return (
-    <div className="v2">
+    <div className="v2 v2-flat">
       <V2Header />
       <main className="v2-main">{inner}</main>
       <V2Footer />

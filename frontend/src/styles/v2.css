@@ -21,11 +21,15 @@
 .v2-paper{--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
 .v2-race{--accent:#ffe439;--bg:#161717;--panel:#242524}
 
-/* User theme preference (display.theme → html[data-theme]). Recolors neutral
-   .v2 surfaces only — paper/race editorial sections keep their art
-   direction. Light reuses the paper palette so the two agree. */
-html[data-theme="light"] .v2:not(.v2-paper):not(.v2-race){--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
-@media(prefers-color-scheme:light){html[data-theme="system"] .v2:not(.v2-paper):not(.v2-race){--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}}
+/* User theme preference (display.theme → html[data-theme]). Only pages that
+   opt in with .v2-flat recolor — they're fully --bg/--panel-driven. Pages
+   with photographic or editorial art direction (home hero, paper, race)
+   keep their designed palette regardless of preference. Light reuses the
+   paper palette so the two agree. */
+html[data-theme="light"] .v2-flat{--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
+html[data-theme="light"] .v2-flat .v2-btn{color:#fff}
+@media(prefers-color-scheme:light){html[data-theme="system"] .v2-flat{--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
+html[data-theme="system"] .v2-flat .v2-btn{color:#fff}}
 
 /* ── Shared chrome ─────────────────────────────────────────────── */
 .v2-header,.v2-footer,.v2-nav,.v2-links,.v2-brand,.v2-tabs,.v2-bar,.v2-product{display:flex;align-items:center;gap:26px}
@@ -104,7 +108,7 @@ html[data-theme="light"] .v2:not(.v2-paper):not(.v2-race){--bg:#f6f2e9;--fg:#272
 .v2-bar{align-items:center;margin:30px 0;display:flex}
 .v2-bar .v2-label{flex:1}
 .v2-field{font:500 16px f0,Arial;text-transform:none;letter-spacing:0;color:var(--fg);border:1px solid var(--rule);padding:16px;margin:9px 0 22px;background:transparent;width:100%}
-.v2 input.v2-field,.v2 select.v2-field,.v2 textarea.v2-field{display:block}
+.v2 input.v2-field,.v2 select.v2-field,.v2 textarea.v2-field{display:block;background:transparent;color:var(--fg);border:1px solid var(--rule);border-radius:0;box-shadow:none}
 .v2-field::placeholder{color:inherit;opacity:.5}
 .v2-drift{background:linear-gradient(90deg,#090909eb,transparent 80%),url(../assets/design/grid.jpg) center 48%/cover;padding:90px 5%}
 .v2-drift h1{font-style:italic;max-width:5ch;font-size:104px}
@@ -133,7 +137,7 @@ html[data-theme="light"] .v2:not(.v2-paper):not(.v2-race){--bg:#f6f2e9;--fg:#272
 .v2-home .v2-header{height:92px;border-bottom:1px solid #fff4;margin:0 5%;padding:0;background:transparent}
 .v2-home .v2-brand{font-size:28px;letter-spacing:-1.6px;font-weight:850;gap:8px}
 .v2-home .v2-nav,.v2-home .v2-links{gap:2.3vw;font-size:15px;display:flex;align-items:center}
-.v2-join{background:#fff;color:#101419;padding:12px 22px;border-radius:30px;font-weight:800;border:0;cursor:pointer;font:inherit}
+.v2 .v2-join{background:#fff;color:#101419;padding:12px 22px;border-radius:30px;font-weight:800;border:0;cursor:pointer;font:inherit}
 .v2-hero{height:810px;position:relative;background:linear-gradient(90deg,#030910ae,transparent 75%),linear-gradient(0deg,#080e16,transparent 32%),url(../assets/design/drive.jpg) center/cover}
 .v2-lead{padding:135px 6% 0}
 .v2-hero .v2-eyebrow{display:block;text-transform:uppercase;letter-spacing:1.5px;font:600 13px/1.5 Consolas,monospace}

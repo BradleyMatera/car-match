@@ -36,7 +36,7 @@ const AdminV2 = () => {
 
   if (currentUser?.role !== 'admin') {
     return (
-      <div className="v2">
+      <div className="v2 v2-flat">
         <V2Header />
         <main className="v2-main">
           <span className="v2-eyebrow">Community operations　 /　 Staff only</span>
@@ -70,7 +70,7 @@ const AdminV2 = () => {
   const e = overview?.email || {};
 
   return (
-    <div className="v2">
+    <div className="v2 v2-flat">
       <V2Header />
       <main className="v2-main">
         <span className="v2-eyebrow">Community operations　 /　 Staff only</span>
