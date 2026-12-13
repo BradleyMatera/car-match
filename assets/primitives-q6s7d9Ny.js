@@ -1,2 +1,0 @@
-import{f as e,n as t,r as n}from"./index-DtnU1qBC.js";var r=e(),i=({children:e,delay:i=0,y:a=26,as:o=`div`,className:s,style:c,...l})=>{let u=n(),d=t[o]||t.div;return u?(0,r.jsx)(d,{className:s,style:c,...l,children:e}):(0,r.jsx)(d,{className:s,style:c,initial:{opacity:0,y:a},whileInView:{opacity:1,y:0},viewport:{once:!0,margin:`-60px`},transition:{type:`spring`,stiffness:260,damping:30,delay:i},...l,children:e})};export{i as t};
-//# sourceMappingURL=primitives-q6s7d9Ny.js.map
