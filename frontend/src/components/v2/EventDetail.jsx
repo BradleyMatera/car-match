@@ -17,8 +17,11 @@ const cleanDescription = (raw) => (raw || '')
   .trim();
 
 const directionsUrl = (venue, location) => {
-  const q = [venue?.name, ...(venue?.address || []), venue?.city, venue?.state]
-    .filter(Boolean).join(', ') || location || '';
+  const parts = [];
+  [venue?.name, ...(venue?.address || []), venue?.city, venue?.state]
+    .filter(Boolean)
+    .forEach(p => { if (!parts.some(q => q === p || q.includes(p) || p.includes(q))) parts.push(p); });
+  const q = parts.join(', ') || location || '';
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 };
 
