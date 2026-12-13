@@ -13,11 +13,14 @@ module.exports = function createNotificationRoutes({ authenticateToken, requireW
     try {
       const userId = String(req.user.id || req.user.userId);
       if (mongoose.connection.readyState === 1 && getNotificationModel()) {
-        const docs = await getNotificationModel().find({ userId }).sort({ createdAt: -1 }).limit(50).lean();
-        return res.json({ data: docs.map(d => ({ id: d._id.toString(), type: d.type, text: d.text, link: d.link, read: d.read, createdAt: d.createdAt })) });
+        const [docs, unreadCount] = await Promise.all([
+          getNotificationModel().find({ userId }).sort({ createdAt: -1 }).limit(50).lean(),
+          getNotificationModel().countDocuments({ userId, read: false }),
+        ]);
+        return res.json({ unreadCount, data: docs.map(d => ({ id: d._id.toString(), type: d.type, text: d.text, link: d.link, read: d.read, createdAt: d.createdAt })) });
       }
       const mine = notifications.filter(n => String(n.userId) === userId).slice(-50).reverse();
-      res.json({ data: mine });
+      res.json({ unreadCount: notifications.filter(n => String(n.userId) === userId && !n.read).length, data: mine });
     } catch (error) {
       logger.error('Get notifications error', { error, requestId: req.requestId });
       res.status(500).json({ message: 'Error fetching notifications' });

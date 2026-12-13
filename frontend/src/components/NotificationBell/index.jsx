@@ -12,11 +12,14 @@ const NotificationBell = () => {
   const wrapRef = useRef(null);
   const navigate = useNavigate();
 
+  const [unreadCount, setUnreadCount] = useState(0);
   const load = useCallback(async () => {
     if (!token) return;
     try {
       const r = await api.getNotifications(token);
       setItems(r.data || []);
+      // Authoritative total from the API (covers items beyond the 50-item window).
+      setUnreadCount(typeof r.unreadCount === 'number' ? r.unreadCount : (r.data || []).filter(n => !n.read).length);
     } catch { /* session issues handled elsewhere */ }
   }, [token]);
 
@@ -33,20 +36,22 @@ const NotificationBell = () => {
     return () => document.removeEventListener('mousedown', onDocClick);
   }, [open]);
 
-  const unread = items.filter(n => !n.read).length;
+  const unread = unreadCount;
 
   const openItem = async (n) => {
     setOpen(false);
     if (!n.read) {
       setItems(prev => prev.map(x => x.id === n.id ? { ...x, read: true } : x));
-      api.markNotificationRead(token, n.id).catch(() => {});
+      setUnreadCount(c => Math.max(0, c - 1));
+      api.markNotificationRead(token, n.id).catch(() => load());
     }
     if (n.link) navigate(n.link);
   };
 
   const markAll = async () => {
     setItems(prev => prev.map(x => ({ ...x, read: true })));
-    try { await api.markAllNotificationsRead(token); } catch { /* keep optimistic state */ }
+    setUnreadCount(0);
+    try { await api.markAllNotificationsRead(token); } catch { load(); }
   };
 
   const rel = (ts) => {

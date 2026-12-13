@@ -153,56 +153,91 @@ const startOutboxWorker = ({ intervalMs = 60000, batch = 10 } = {}) => {
 const sendEmail = enqueueEmail;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const escAttr = esc;
+
+// Transactional shell — light-theme responsive layout (review T24-03
+// reference): dark header with CarMatch wordmark + gold lane markings, one
+// solid-red action, visible fallback URL, live text only, no remote artwork.
+// activity=1 renders the preferences footer (optional mail only).
+const txHtml = ({ heading, message, actionUrl, actionLabel, guidance, activity }) => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting">
+<style>@media screen and (max-width:480px){.pad{padding:24px 18px!important}h1{font-size:26px!important;line-height:32px!important}.button{display:block!important;text-align:center!important}}</style>
+</head>
+<body style="margin:0;padding:0;background:#eef0f3;font-family:Arial,Helvetica,sans-serif;color:#18212c">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(heading)} — CarMatch</div>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3"><tr><td align="center" style="padding:20px 8px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="max-width:560px;table-layout:fixed">
+<tr><td bgcolor="#121b27" style="padding:20px 28px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+<td style="font:bold italic 24px Arial,sans-serif;color:#ffffff">Car<span style="color:#ffc44d">Match</span></td>
+<td width="66" align="right"><table aria-hidden="true" role="presentation" width="66" cellspacing="0" cellpadding="0" border="0"><tr style="font-size:1px;line-height:4px"><td width="10" bgcolor="#ffc44d">&nbsp;</td><td width="6">&nbsp;</td><td width="16" bgcolor="#ffc44d">&nbsp;</td><td width="6">&nbsp;</td><td width="28" bgcolor="#ffc44d">&nbsp;</td></tr></table></td>
+</tr></table></td></tr>
+<tr><td class="pad" style="padding:32px;font:16px/25px Arial,sans-serif;color:#18212c;overflow-wrap:anywhere">
+<h1 style="margin:0 0 16px;font:bold 30px/36px Arial,sans-serif">${esc(heading)}</h1>
+<p style="margin:0 0 24px">${esc(message)}</p>
+${actionUrl ? `<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin-bottom:24px"><tr><td bgcolor="#b51e24" style="border-radius:6px;mso-padding-alt:14px 22px">
+<a class="button" href="${escAttr(actionUrl)}" style="display:inline-block;padding:14px 22px;color:#ffffff;font:bold 16px/22px Arial,sans-serif;text-decoration:none">${esc(actionLabel)}</a>
+</td></tr></table>` : ''}
+<p style="margin:0 0 22px;font:16px/24px Arial,sans-serif">${esc(guidance)}</p>
+${actionUrl ? `<p style="margin:0 0 6px;font:14px/21px Arial,sans-serif;color:#465466">If the button doesn't work, copy this link into your browser.</p>
+<a href="${escAttr(actionUrl)}" style="font:14px/21px Arial,sans-serif;color:#174f82;text-decoration:underline;word-break:break-all;overflow-wrap:anywhere">${esc(actionUrl)}</a>` : ''}
+</td></tr>
+<tr><td style="border-top:1px solid #d8dfe6;padding:20px 28px;font:14px/22px Arial,sans-serif;color:#465466">
+${activity
+  ? `You enabled activity emails from CarMatch.<br><a href="${escAttr(SITE_URL + '/profile')}" style="color:#174f82;text-decoration:underline">Manage email preferences</a>`
+  : `CarMatch account security · Keep account links private.`}
+</td></tr>
+</table></td></tr></table></body></html>`;
+
+const txText = ({ heading, message, actionUrl, actionLabel, guidance, activity }) =>
+  `${heading}\n\n${message}\n\n${actionUrl ? `${actionLabel}: ${actionUrl}\n\n` : ''}${guidance}\n\n${activity ? `Manage email preferences: ${SITE_URL}/profile\n\n` : ''}— CarMatch`;
 
 // Generic subject — activity details stay behind sign-in (a wrong mailbox or
 // a shared lock screen must not reveal sender names, titles or associations).
-const notificationEmail = ({ text, link }) => ({
-  subject: 'New activity on CarMatch',
-  text: `You have new activity on CarMatch. Sign in to view details: ${SITE_URL}${link || ''}\n\n— CarMatch`,
-  html: `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0b0b0f;color:#e8e8ec;border-radius:8px">
-  <div style="font-size:12px;letter-spacing:2px;color:#f0a500;text-transform:uppercase;margin-bottom:12px">CarMatch</div>
-  <p style="font-size:15px;line-height:1.5;margin:0 0 16px">${esc(text)}</p>
-  ${link ? `<a href="${SITE_URL}${esc(link)}" style="display:inline-block;background:#e10600;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">View on CarMatch</a>` : ''}
-  <p style="font-size:11px;color:#828a95;margin-top:24px">You're receiving this because of your CarMatch notification preferences.</p>
-</div>`,
-});
-
-const shell = (bodyHtml) => `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0b0b0f;color:#e8e8ec;border-radius:8px">
-  <div style="font-size:12px;letter-spacing:2px;color:#f0a500;text-transform:uppercase;margin-bottom:12px">CarMatch</div>
-  ${bodyHtml}
-</div>`;
-
-const ctaButton = (href, label) => `<a href="${href}" style="display:inline-block;background:#e10600;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">${esc(label)}</a>`;
+const notificationEmail = ({ text, link }) => {
+  const actionUrl = link ? `${SITE_URL}${link}` : SITE_URL;
+  const t = {
+    heading: 'New activity on CarMatch',
+    message: 'You have new activity on CarMatch. Sign in to view the details.',
+    actionUrl, actionLabel: 'View activity',
+    guidance: 'Details stay behind sign-in for your privacy.',
+    activity: true,
+  };
+  return { subject: 'New activity on CarMatch', text: txText(t), html: txHtml(t) };
+};
 
 const passwordResetEmail = ({ link }) => {
-  const url = `${SITE_URL}${link}`;
-  return {
-    subject: 'Reset your CarMatch password',
-    text: `Someone requested a password reset for your CarMatch account.\n\nReset your password: ${url}\n\nThis link expires in 1 hour. If you didn't request this, you can ignore this email — your password won't change.\n\n— CarMatch`,
-    html: shell(`<p style="font-size:15px;line-height:1.5;margin:0 0 16px">Someone requested a password reset for your CarMatch account.</p>
-  <p style="margin:0 0 16px">${ctaButton(url, 'Reset password')}</p>
-  <p style="font-size:11px;color:#828a95">This link expires in 1 hour. If you didn't request this, ignore this email — your password won't change.</p>`),
+  const t = {
+    heading: 'Reset your CarMatch password',
+    message: 'Someone requested a password reset for your CarMatch account.',
+    actionUrl: `${SITE_URL}${link}`, actionLabel: 'Reset password',
+    guidance: 'This link expires in 1 hour. If you didn’t request this, ignore this email — your password won’t change.',
+    activity: false,
   };
+  return { subject: 'Reset your CarMatch password', text: txText(t), html: txHtml(t) };
 };
 
 const verifyEmailEmail = ({ link, name }) => {
-  const url = `${SITE_URL}${link}`;
-  return {
-    subject: 'Welcome to CarMatch — verify your email',
-    text: `Hey ${name || 'driver'},\n\nWelcome to CarMatch! Verify this email address to secure your account:\n\n${url}\n\nThis link expires in 24 hours.\n\n— CarMatch`,
-    html: shell(`<p style="font-size:15px;line-height:1.5;margin:0 0 16px">Hey ${esc(name || 'driver')} — welcome to CarMatch. Verify this email address to secure your account:</p>
-  <p style="margin:0 0 16px">${ctaButton(url, 'Verify email')}</p>
-  <p style="font-size:11px;color:#828a95">This link expires in 24 hours. If you didn't create this account, ignore this email.</p>`),
+  const t = {
+    heading: 'Verify your CarMatch email',
+    message: `Hey ${name || 'driver'} — confirm this mailbox belongs to you to secure your CarMatch account.`,
+    actionUrl: `${SITE_URL}${link}`, actionLabel: 'Verify email',
+    guidance: 'This link expires in 24 hours. If you didn’t create this account or request this change, ignore this email.',
+    activity: false,
   };
+  return { subject: 'Verify your CarMatch email', text: txText(t), html: txHtml(t) };
 };
 
-const securityEmail = ({ text, link }) => ({
-  subject: 'CarMatch security alert',
-  text: `${text}\n\nIf this wasn't you, secure your account immediately: ${SITE_URL}${link || '/forgot-password'}\n\n— CarMatch`,
-  html: shell(`<p style="font-size:15px;line-height:1.5;margin:0 0 16px">${esc(text)}</p>
-  <p style="margin:0 0 16px">${ctaButton(`${SITE_URL}${link || '/login'}`, 'Review account')}</p>
-  <p style="font-size:11px;color:#828a95">If this wasn't you, reset your password immediately.</p>`),
-});
+const securityEmail = ({ text, link }) => {
+  const t = {
+    heading: 'CarMatch security alert',
+    message: text,
+    actionUrl: `${SITE_URL}${link || '/forgot-password'}`, actionLabel: 'Secure my account',
+    guidance: 'If this wasn’t you, reset your password immediately and review your recent account activity.',
+    activity: false,
+  };
+  return { subject: 'CarMatch security alert', text: txText(t), html: txHtml(t) };
+};
 
 // Resend (svix) webhook signature verification — signature is over
 // `${id}.${timestamp}.${rawBody}` with the whsec_ base64 secret.
@@ -224,4 +259,4 @@ const verifyResendSignature = (rawBody, headers, secret = process.env.RESEND_WEB
   } catch { return false; }
 };
 
-module.exports = { sendEmail, enqueueEmail, sendViaResend, startOutboxWorker, verifyResendSignature, notificationEmail, passwordResetEmail, verifyEmailEmail, securityEmail, shell, ctaButton };
+module.exports = { sendEmail, enqueueEmail, sendViaResend, startOutboxWorker, verifyResendSignature, notificationEmail, passwordResetEmail, verifyEmailEmail, securityEmail, txHtml, txText };
