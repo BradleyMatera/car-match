@@ -55,6 +55,7 @@ const ForumThread = ({ threadId }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reply, setReply] = useState('');
+  const [preview, setPreview] = useState(false);
   const [sending, setSending] = useState(false);
   const [reportPost, setReportPost] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -159,96 +160,111 @@ const ForumThread = ({ threadId }) => {
         <Link to="/forums">← Forums</Link>
         {category ? `　 /　 ${category.name}` : ''}
       </span>
-      <div className="v2-two">
-        <div>
-          <h1 style={{ fontSize: 'clamp(34px,5vw,56px)' }}>{thread.title}</h1>
-          <p>
-            Started by <Link to={`/u/${thread.authorUsername}`}>{thread.authorUsername || 'member'}</Link>
-            {thread.createdAt ? ` · ${timeAgo(thread.createdAt)}` : ''}
-            {thread.pinned && <> · <Icon name="pushpin" size={13} aria-label="pinned" /> pinned</>}
-            {thread.locked && <> · <Icon name="lock" size={13} aria-label="locked" /> locked</>}
+      <header className="v2-thread-head">
+        <h1 style={{ fontSize: 'clamp(34px,5vw,56px)' }}>{thread.title}</h1>
+        <p>
+          Started by <Link to={`/u/${thread.authorUsername}`}>{thread.authorUsername || 'member'}</Link>
+          {thread.createdAt ? ` · ${timeAgo(thread.createdAt)}` : ''}
+          {` · ${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
+          {thread.pinned && <> · <Icon name="pushpin" size={13} aria-label="pinned" /> pinned</>}
+          {thread.locked && <> · <Icon name="lock" size={13} aria-label="locked" /> locked</>}
+        </p>
+        {event && (
+          <p style={{ fontSize: 14 }}>
+            Discussion for event: <Link to={`/events?event=${event.id || event._id}`}>{event.title || 'View event'}</Link>
           </p>
-          {event && (
-            <p style={{ fontSize: 14 }}>
-              Discussion for event: <Link to={`/events?event=${event.id || event._id}`}>{event.title || 'View event'}</Link>
-            </p>
-          )}
-        </div>
-        {canModerate && (
-          <aside className="v2-aside">
-            <div className="v2-pane">
-              <h2>Moderation</h2>
-              <button className="v2-line" onClick={doPin}><span className="v2-eyebrow">Pin</span><span><strong>{thread.pinned ? 'Unpin thread' : 'Pin to top'}</strong></span><span aria-hidden="true">↗</span></button>
-              <button className="v2-line" onClick={doLock}><span className="v2-eyebrow">Lock</span><span><strong>{thread.locked ? 'Unlock replies' : 'Lock replies'}</strong></span><span aria-hidden="true">↗</span></button>
-              {!confirmDelete ? (
-                <button className="v2-line" onClick={() => setConfirmDelete(true)}><span className="v2-eyebrow">Delete</span><span><strong>Remove thread</strong></span><span aria-hidden="true">↗</span></button>
-              ) : (
-                <div style={{ padding: '10px 0' }}>
-                  <p style={{ fontSize: 14 }}>Delete this thread and all posts?</p>
-                  <button className="v2-btn" onClick={doDelete}>Confirm delete</button>
-                  <button className="v2-ghost v2-btn" onClick={() => setConfirmDelete(false)}>Cancel</button>
-                </div>
-              )}
-            </div>
-          </aside>
         )}
-      </div>
-
-      {posts.map((p, idx) => {
-        const author = p.authorUsername || p.author || 'user';
-        const atts = extractAttachments(p.body);
-        const edited = Boolean(p.editedAt || (p.updatedAt && p.updatedAt !== p.createdAt));
-        const isOP = idx === 0 && author === thread.authorUsername;
-        return (
-          <div key={p.id || p._id || idx} className="v2-line" style={{ gridTemplateColumns: 'minmax(0,140px) minmax(0,1fr) auto', cursor: 'default', alignItems: 'start' }}>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 4, paddingTop: 2, minWidth: 0 }}>
-              <strong style={{ fontSize: 20, fontFamily: 'f2,serif' }}>{initials(author)}</strong>
-              <Link to={`/u/${author}`} style={{ fontSize: 13, overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{author}</Link>
-              <span className="v2-eyebrow">{isOP ? 'Author' : `${postCountBy.get(author) || 1} in thread`}</span>
-            </span>
-            <span style={{ minWidth: 0 }}>
-              <span className="v2-eyebrow">{ordinal(idx)}　 · 　{timeAgo(p.createdAt)}{edited ? ' (edited)' : ''}</span>
-              <span className="v2-post-body" style={{ display: 'block', fontSize: 16, lineHeight: 1.6, margin: '10px 0' }}
-                dangerouslySetInnerHTML={{ __html: formatPost(p.body) }} />
-              {atts.length > 0 && (
-                <span style={{ display: 'block', fontSize: 13 }}>
-                  {atts.map(a => <a key={a.url} href={a.url} target="_blank" rel="noreferrer" style={{ display: 'block' }}><Icon name="link" size={13} /> {a.name}</a>)}
-                </span>
-              )}
-            </span>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {currentUser && !thread.locked && (
-                <>
-                  <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '6px 12px', fontSize: 12 }} onClick={() => quoteInto(p.body)}>Quote</button>
-                  <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '6px 12px', fontSize: 12 }} onClick={() => replyRef.current?.focus()}>Reply</button>
-                </>
-              )}
-              {currentUser && String(p.authorId || p.author) !== String(currentUser.id) && (
-                <button className="v2-ghost v2-btn" style={{ margin: 0, padding: '6px 12px', fontSize: 12 }} onClick={() => setReportPost(p)}>Report</button>
-              )}
-            </span>
+        {canModerate && (
+          <div className="v2-modbar">
+            <button className="v2-ghost v2-btn" onClick={doPin}>
+              <Icon name="pushpin" size={13} /> {thread.pinned ? 'Unpin' : 'Pin'}
+            </button>
+            <button className="v2-ghost v2-btn" onClick={doLock}>
+              <Icon name="lock" size={13} /> {thread.locked ? 'Unlock' : 'Lock'}
+            </button>
+            {!confirmDelete ? (
+              <button className="v2-ghost v2-btn" onClick={() => setConfirmDelete(true)}>
+                <Icon name="trash" size={13} /> Delete thread
+              </button>
+            ) : (
+              <>
+                <button className="v2-btn" onClick={doDelete}>Confirm delete</button>
+                <button className="v2-ghost v2-btn" onClick={() => setConfirmDelete(false)}>Cancel</button>
+              </>
+            )}
           </div>
-        );
-      })}
-      {posts.length === 0 && <p>No posts in this thread yet.</p>}
+        )}
+      </header>
+
+      <section className="v2-posts">
+        {posts.map((p, idx) => {
+          const author = p.authorUsername || p.author || 'user';
+          const atts = extractAttachments(p.body);
+          const edited = Boolean(p.editedAt || (p.updatedAt && p.updatedAt !== p.createdAt));
+          const isOP = idx === 0;
+          const own = currentUser && String(p.authorId || p.author) === String(currentUser.id);
+          return (
+            <article key={p.id || p._id || idx} className="v2-post" id={`post-${idx + 1}`}>
+              <aside className="v2-post-side">
+                <strong className="v2-post-ava" aria-hidden="true">{initials(author)}</strong>
+                <div className="v2-post-id">
+                  <Link className="v2-post-name" to={`/u/${author}`}>{author}</Link>
+                  <span className="v2-eyebrow">{isOP ? 'Original poster' : `${postCountBy.get(author) || 1} in thread`}</span>
+                </div>
+              </aside>
+              <div className="v2-post-main">
+                <div className="v2-post-meta">
+                  <a className="v2-eyebrow" href={`#post-${idx + 1}`}>{ordinal(idx)}</a>
+                  <span className="v2-eyebrow">{timeAgo(p.createdAt)}{edited ? ' · edited' : ''}</span>
+                  <span className="v2-post-actions">
+                    {currentUser && !thread.locked && (
+                      <>
+                        <button type="button" onClick={() => quoteInto(p.body)}>Quote</button>
+                        <button type="button" onClick={() => { replyRef.current?.focus(); replyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>Reply</button>
+                      </>
+                    )}
+                    {currentUser && !own && (
+                      <button type="button" onClick={() => setReportPost(p)}>Report</button>
+                    )}
+                  </span>
+                </div>
+                <div className="v2-post-body" dangerouslySetInnerHTML={{ __html: formatPost(p.body) }} />
+                {atts.length > 0 && (
+                  <div className="v2-post-atts">
+                    {atts.map(a => <a key={a.url} href={a.url} target="_blank" rel="noreferrer"><Icon name="link" size={13} /> {a.name}</a>)}
+                  </div>
+                )}
+              </div>
+            </article>
+          );
+        })}
+        {posts.length === 0 && <p>No posts in this thread yet.</p>}
+      </section>
 
       {thread.locked ? (
-        <p style={{ marginTop: 24 }}><Icon name="lock" size={14} /> This thread is locked — no new replies.</p>
+        <p className="v2-locked"><Icon name="lock" size={14} /> This thread is locked — no new replies.</p>
       ) : !currentUser ? (
         loadingAuth ? null : (
-          <p style={{ marginTop: 24 }}>
+          <p className="v2-locked">
             <Link to="/login" state={{ from: `${location.pathname}${location.search}` }}>Sign in</Link> to reply to this thread.
           </p>
         )
       ) : (
-        <form onSubmit={send} style={{ marginTop: 24 }}>
+        <form className="v2-composer" onSubmit={send}>
           <label className="v2-label" htmlFor="v2-reply">Reply
-            <textarea id="v2-reply" ref={replyRef} className="v2-field" rows={5} maxLength={5000}
+            <textarea id="v2-reply" ref={replyRef} className="v2-field" rows={6} maxLength={5000}
               value={reply} onChange={e => setReply(e.target.value)}
               placeholder="Write a reply…  (**bold**, _italic_, > quote, [img](url))" />
           </label>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          {preview && reply.trim() && (
+            <div className="v2-preview">
+              <span className="v2-eyebrow">Preview</span>
+              <div className="v2-post-body" dangerouslySetInnerHTML={{ __html: formatPost(reply) }} />
+            </div>
+          )}
+          <div className="v2-composer-foot">
             <span className="v2-eyebrow">{reply.length} / 5000</span>
+            <button type="button" className="v2-ghost v2-btn" onClick={() => setPreview(v => !v)}>{preview ? 'Hide preview' : 'Preview'}</button>
             <button type="submit" className="v2-btn" disabled={sending || !reply.trim()}>{sending ? 'Posting…' : 'Post reply　↗'}</button>
           </div>
         </form>

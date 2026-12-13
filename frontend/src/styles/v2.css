@@ -31,6 +31,17 @@ html[data-theme="light"] .v2-flat .v2-btn{color:#fff}
 @media(prefers-color-scheme:light){html[data-theme="system"] .v2-flat{--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
 html[data-theme="system"] .v2-flat .v2-btn{color:#fff}}
 
+/* Midnight edition (display.design → html[data-v2skin]). The night variant of
+   the paper system — same serif typography and layout, ink palette. Placed
+   after the light-theme rules so a dark skin choice always wins. */
+html[data-v2skin="midnight"] .v2-paper{--bg:#141a23;--fg:#ece9e2;--rule:#ffffff30;--panel:#1f2936;--accent:#ff8a5c}
+html[data-v2skin="midnight"] .v2-paper .v2-btn{color:#14181f}
+html[data-v2skin="midnight"] .v2-paper-home{--fg:#ece9e2;--accent:#ff8a5c;background:#141a23;color:#ece9e2}
+html[data-v2skin="midnight"] .v2-paper-home em,html[data-v2skin="midnight"] .v2-paper-home .v2-k{color:#ff8a5c}
+html[data-v2skin="midnight"] .v2-paper-home .v2-btn{background:var(--accent);color:#14181f}
+html[data-v2skin="midnight"] .v2-flat{--bg:#141a23;--fg:#ece9e2;--rule:#ffffff30;--panel:#1f2936;--accent:#ff8a5c}
+html[data-v2skin="midnight"] .v2-flat .v2-btn{color:#14181f}
+
 /* ── Shared chrome ─────────────────────────────────────────────── */
 .v2-header,.v2-footer,.v2-nav,.v2-links,.v2-brand,.v2-tabs,.v2-bar,.v2-product{display:flex;align-items:center;gap:26px}
 .v2-links>*{flex-shrink:0}
@@ -118,9 +129,40 @@ html[data-theme="system"] .v2-flat .v2-btn{color:#fff}}
 .v2-product .v2-pic{width:110px}
 .v2-bubble{margin:24px 0 24px auto;width:75%;padding:18px;background:#283b50;border-radius:16px 16px 0 16px;display:block;font:500 18px/1.55 f0}
 .v2-bubble-in{margin:24px auto 24px 0;width:75%;padding:18px;background:var(--panel);border-radius:16px 16px 16px 0;display:block;font:500 18px/1.55 f0}
+/* Forum thread — post blocks. Author rail left on desktop, stacked on mobile;
+   reading measure capped, quote blocks and per-post actions inline. */
+.v2-posts{margin:34px 0 0}
+.v2-post{display:grid;grid-template-columns:150px minmax(0,1fr);gap:30px;padding:32px 0;border-top:1px solid var(--rule)}
+.v2-post:first-of-type{border-top:2px solid var(--fg)}
+.v2-post-side{display:flex;flex-direction:column;gap:8px;min-width:0;align-content:start}
+.v2-post-ava{font:500 40px/1 f1;color:var(--accent)}
+.v2-post-id{min-width:0}
+.v2-post-name{font-weight:800;font-size:14px;overflow-wrap:anywhere;word-break:break-word;display:block}
+.v2-post-main{min-width:0}
+.v2-post-meta{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;margin-bottom:12px}
+.v2-post-meta .v2-eyebrow{font-size:11.5px}
+.v2-post-actions{margin-left:auto;display:flex;gap:18px}
+.v2-post-actions button{background:none;border:0;padding:0;color:var(--accent);font:700 12px Consolas,monospace;letter-spacing:1.2px;text-transform:uppercase;cursor:pointer}
+.v2-post-actions button:hover{text-decoration:underline}
+.v2-post-body{font-size:16.5px;line-height:1.65;max-width:70ch}
 .v2-post-body blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--accent);background:var(--panel);font-style:italic}
 .v2-post-body a{color:var(--accent);text-decoration:underline}
-.v2-post-body img{border:1px solid var(--rule);border-radius:4px}
+.v2-post-body img{border:1px solid var(--rule);border-radius:4px;max-width:100%}
+.v2-post-atts{margin-top:14px;font-size:13px}
+.v2-post-atts a{display:block;padding:2px 0}
+.v2-modbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.v2-modbar .v2-btn{margin:0;padding:9px 16px;font-size:13px;gap:8px}
+.v2-locked{margin-top:32px;font-size:15px}
+.v2-composer{margin-top:36px}
+.v2-composer-foot{display:flex;align-items:center;gap:14px;margin-top:10px}
+.v2-composer-foot .v2-btn{margin:0}
+.v2-composer-foot .v2-eyebrow{margin-right:auto}
+.v2-preview{margin-top:14px;padding:18px;border:1px dashed var(--rule);background:var(--panel)}
+@media(max-width:720px){
+.v2-post{grid-template-columns:1fr;gap:10px;padding:24px 0}
+.v2-post-side{flex-direction:row;align-items:center;gap:12px}
+.v2-post-ava{font-size:26px}
+.v2-post-actions{margin-left:0;width:100%}}
 .v2-authgrid{align-items:center;grid-template-columns:53% 40%}
 .v2-authgrid h1{font-size:60px}
 .v2-authgrid .v2-pic{aspect-ratio:auto;height:100%;min-height:650px;background-size:cover;background-position:center}

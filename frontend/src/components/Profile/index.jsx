@@ -35,7 +35,7 @@ const UpgradeModal = ({ show, onClose, onUpgrade }) => {
 
 const Profile = () => {
   const { currentUser, token, updateCurrentUser } = useContext(AuthContext);
-  const { setMode } = useDesign();
+  const { setDesign } = useDesign();
   const [searchParams] = useSearchParams();
 
   const [userEvents, setUserEvents] = useState([]);
@@ -911,13 +911,14 @@ const Profile = () => {
                 <select value={prefs.display?.design || 'classic'} onChange={e=> {
                   const d = e.target.value;
                   persistPrefs({ ...prefs, display: { ...(prefs.display||{}), design: d } });
-                  setMode(d === 'classic' ? 'v1' : 'v2');
+                  setDesign(d);
                 }}>
-                  <option value="editorial">Editorial (new design)</option>
-                  <option value="classic">Classic (original design)</option>
+                  <option value="editorial">Editorial (paper)</option>
+                  <option value="midnight">Midnight (dark editorial)</option>
+                  <option value="classic">Classic (original)</option>
                 </select>
               </label>
-              <p className="settings-hint">Switch between the new editorial design and this original look. Saved to your account.</p>
+              <p className="settings-hint">Editorial is the cream paper look; Midnight is the same design on a dark palette; Classic is this original look. Saved to your account.</p>
               <label>Text Size:
                 <select value={prefs.display?.textSize || 'normal'} onChange={e=> persistPrefs({ ...prefs, display: { ...(prefs.display||{}), textSize: e.target.value } })}>
                   <option value="normal">Normal</option>

@@ -26,7 +26,7 @@ const JOURNAL_TYPES = [['maintenance', 'Maintenance'], ['upgrade', 'Upgrade'], [
 
 const ProfileV2 = () => {
   const { currentUser, token, updateCurrentUser, logout } = useContext(AuthContext);
-  const { setMode } = useDesign();
+  const { setDesign } = useDesign();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const tab = params.get('tab') || 'profile';
@@ -689,13 +689,14 @@ const ProfileV2 = () => {
                     <select className="v2-field" value={prefs.display?.design || 'editorial'} onChange={e => {
                       const d = e.target.value;
                       persistPrefs({ display: { design: d } });
-                      setMode(d === 'classic' ? 'v1' : 'v2');
+                      setDesign(d);
                     }}>
-                      <option value="editorial">Editorial (new design)</option>
-                      <option value="classic">Classic (original design)</option>
+                      <option value="editorial">Editorial (paper)</option>
+                      <option value="midnight">Midnight (dark editorial)</option>
+                      <option value="classic">Classic (original)</option>
                     </select>
                   </label>
-                  <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 18px' }}>Switches the whole site between the new editorial design and the original CarMatch look. Saved to your account.</p>
+                  <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 18px' }}>Editorial is the cream paper look; Midnight is the same design on a dark palette; Classic is the original CarMatch. Saved to your account.</p>
                   <label className="v2-label">Text size
                     <select className="v2-field" value={prefs.display?.textSize || 'normal'} onChange={e => persistPrefs({ display: { textSize: e.target.value } })}>
                       <option value="normal">Normal</option><option value="large">Large</option>

@@ -7,7 +7,7 @@ import Layout from './components/Layout';
 import AuthContext, { AuthProvider } from './context/AuthContext';
 import Icon from './components/Icons';
 import { trackPageView } from './utils/analytics';
-import { DesignProvider, useDesignV2 } from './design/context';
+import { DesignProvider, useDesign, useDesignV2 } from './design/context';
 
 const Events = lazy(() => import('./components/Events'));
 const Profile = lazy(() => import('./components/Profile'));
@@ -83,6 +83,7 @@ function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
   const isLoggedIn = !!currentUser;
   const v2 = useDesignV2();
+  const { skin } = useDesign();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -106,6 +107,12 @@ function AppContent() {
     const t = currentUser?.preferences?.display?.theme || 'system';
     document.documentElement.dataset.theme = t === 'light' || t === 'dark' ? t : 'system';
   }, [currentUser?.preferences?.display?.theme]);
+
+  // design skin → data-v2skin on <html>. 'midnight' recolors the paper
+  // surfaces to the dark ink palette while keeping editorial typography.
+  useEffect(() => {
+    document.documentElement.dataset.v2skin = v2 ? skin : '';
+  }, [v2, skin]);
 
   if (loadingAuth) {
     return <div className="app-loading">Loading application...</div>;

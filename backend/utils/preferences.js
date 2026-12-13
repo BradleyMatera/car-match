@@ -27,7 +27,7 @@ const ENUMS = {
   'privacy.allowMessages': ['everyone', 'followed', 'none'],
   'display.theme': ['light', 'dark', 'system'],
   'display.textSize': ['normal', 'large'],
-  'display.design': ['editorial', 'classic'],
+  'display.design': ['editorial', 'classic', 'midnight'],
 };
 
 // Legacy flat keys stored by the pre-matrix schema → canonical path.
