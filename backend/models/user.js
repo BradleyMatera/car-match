@@ -70,6 +70,10 @@ const UserSchema = new mongoose.Schema({
   role: { type: String, enum: ['user', 'moderator', 'admin'], default: 'user' },
   savedListings: { type: [String], default: [] },
   emailVerified: { type: Boolean, default: false },
+  // Staged address awaiting proof of mailbox ownership. Recovery and
+  // notifications keep using the verified `email` until this is promoted
+  // by a matched verification transaction (prevents typo recovery hijack).
+  pendingEmail: { type: String, default: null },
   passwordChangedAt: { type: Date, default: null },
   accountType: { type: String, enum: ['member', 'seed', 'demo', 'system', 'admin'], default: 'member' },
   following: { type: [String], default: [] },

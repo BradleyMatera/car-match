@@ -52,7 +52,7 @@ module.exports = function createSearchRoutes({
           getBusinessModel?.() ? getBusinessModel().find({ archived: { $ne: true }, $or: [{ name: rx }, { city: rx }, { state: rx }, { description: rx }] }).select('name category city state').limit(per).lean() : [],
         ]);
 
-        out.members = members.map(u => ({ id: String(u._id), username: u.username, displayTag: u.displayTag, name: u.name, location: u.location || {}, link: `/u/${u.username}` }));
+        out.members = members.map(u => ({ id: String(u._id), username: u.username, displayTag: u.displayTag, name: u.name, location: { city: u.location?.city, state: u.location?.state }, link: `/u/${u.username}` }));
         out.threads = threads.map(t => ({ id: String(t._id), title: t.title, by: t.authorUsername, link: `/forums?open=${t._id}` }));
         out.events = evts.map(e => ({ id: String(e._id), title: e.title || e.name, date: e.date, location: e.location || {}, link: `/events?event=${e._id}` }));
         out.listings = listings.map(l => ({ id: String(l._id), title: l.title, price: l.price, category: l.category, seller: l.sellerUsername, link: `/marketplace?listing=${l._id}` }));

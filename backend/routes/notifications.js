@@ -6,7 +6,7 @@ const mongoose = require('mongoose');
 const { isObjectIdLike } = require('../utils');
 const { logger } = require('../logger');
 
-module.exports = function createNotificationRoutes({ authenticateToken, getNotificationModel, notifications }) {
+module.exports = function createNotificationRoutes({ authenticateToken, requireWritableStore, getNotificationModel, notifications }) {
   const router = express.Router();
 
   router.get('/notifications', authenticateToken, async (req, res) => {
@@ -24,7 +24,7 @@ module.exports = function createNotificationRoutes({ authenticateToken, getNotif
     }
   });
 
-  router.patch('/notifications/read-all', authenticateToken, async (req, res) => {
+  router.patch('/notifications/read-all', authenticateToken, requireWritableStore, async (req, res) => {
     try {
       const userId = String(req.user.id || req.user.userId);
       if (mongoose.connection.readyState === 1 && getNotificationModel()) {
@@ -39,7 +39,7 @@ module.exports = function createNotificationRoutes({ authenticateToken, getNotif
     }
   });
 
-  router.patch('/notifications/:id/read', authenticateToken, async (req, res) => {
+  router.patch('/notifications/:id/read', authenticateToken, requireWritableStore, async (req, res) => {
     try {
       const userId = String(req.user.id || req.user.userId);
       const { id } = req.params;

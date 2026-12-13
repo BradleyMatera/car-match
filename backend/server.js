@@ -546,6 +546,12 @@ const seedDemoData = () => {
     logger.error('Seed demo data failed', { error: e });
   }
 };
+// Demo seeding must never run against production — refuse to boot if the
+// flag is set there (T14-03: an explicit seed flag in prod is a config bug).
+if (isProduction && process.env.SEED_DEMO_DATA === 'true') {
+  logger.error('SEED_DEMO_DATA=true is not allowed in production — refusing to start');
+  process.exit(1);
+}
 const demoDataSeeded = process.env.SEED_DEMO_DATA === 'true' || !isProduction;
 if (demoDataSeeded) {
   seedDemoData();
@@ -829,12 +835,12 @@ app.post('/admin/backfill-events-users', adminLimiterMiddleware, authenticateTok
 
 const notifModule = require('./routes/notifications');
 const notify = notifModule.makeNotifier({ getNotificationModel: () => NotificationModel, notifications, getUserModel: () => UserModel });
-app.use('/', notifModule({ authenticateToken, getNotificationModel: () => NotificationModel, notifications }));
+app.use('/', notifModule({ authenticateToken, requireWritableStore, getNotificationModel: () => NotificationModel, notifications }));
 
 // Forums API + /stats/site — extracted to ./routes/forums.js.
 app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel, notify }));
 // Auth + user routes — extracted to ./routes/users.js.
-app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel, getMessageModel: () => MessageModel, getNotificationModel: () => NotificationModel }));
+app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel, getMessageModel: () => MessageModel, getNotificationModel: () => NotificationModel, getBusinessModel: () => BusinessModel, getReviewModel: () => ReviewModel }));
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN

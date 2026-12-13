@@ -2,6 +2,7 @@ import React, { useState, useEffect, useContext, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import { applySEO } from '../../utils/seo';
+import { formatEventDate } from '../../utils/dates';
 import AuthContext from '../../context/AuthContext';
 import Icon from '../Icons';
 import './Search.css';
@@ -32,12 +33,13 @@ const Search = () => {
     if (q.trim().length < 2) { setResults(null); setStatus('idle'); return; }
     setStatus('loading');
     clearTimeout(timer.current);
+    const controller = new AbortController();
     timer.current = setTimeout(() => {
-      api.search(q, token)
+      api.search(q, token, { signal: controller.signal })
         .then((d) => { setResults(d); setStatus('ok'); })
-        .catch(() => setStatus('error'));
+        .catch((e) => { if (e?.name !== 'AbortError') setStatus('error'); });
     }, 250);
-    return () => clearTimeout(timer.current);
+    return () => { clearTimeout(timer.current); controller.abort(); };
   }, [q, token]);
 
   const submit = (e) => {
@@ -97,7 +99,7 @@ const Search = () => {
                     {s.key === 'events' && (
                       <>
                         <span className="search-result-title">{it.title}</span>
-                        <span className="search-result-meta">{it.date ? new Date(it.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}{it.location?.city ? ` · ${it.location.city}, ${it.location.state || ''}` : ''}</span>
+                        <span className="search-result-meta">{it.date ? formatEventDate(it.date, { month: 'short', day: 'numeric', year: 'numeric' }) : ''}{it.location?.city ? ` · ${it.location.city}, ${it.location.state || ''}` : ''}</span>
                       </>
                     )}
                     {s.key === 'listings' && (

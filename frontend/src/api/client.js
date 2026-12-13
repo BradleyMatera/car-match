@@ -176,9 +176,10 @@ const api = {
       headers: authHeader(token),
     })).then(json),
 
-  search: async (q, token) =>
+  search: async (q, token, { signal } = {}) =>
     ok(await fetch(`${API_BASE_URL}/search?q=${encodeURIComponent(q)}`, {
       headers: token ? authHeader(token) : {},
+      signal,
     })).then(json),
 
   // --- Admin ---

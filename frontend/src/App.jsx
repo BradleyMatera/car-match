@@ -123,6 +123,7 @@ function AppContent() {
           <Route path="/search" element={<Layout><Search /></Layout>} />
           <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login />} />
           <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUp />} />
+          <Route path="/forgot-password" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/feed" element={isLoggedIn ? <Layout><Feed /></Layout> : <Navigate to="/login" />} />

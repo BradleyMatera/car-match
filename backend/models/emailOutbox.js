@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 // row + sweeper guarantees eventual delivery or a recorded failure.
 const EmailOutboxSchema = new mongoose.Schema({
   to: { type: String, required: true, index: true },
-  subject: { type: String, required: true },
+  subject: { type: String },
   text: String,
   html: String,
   kind: { type: String, default: 'notification' }, // notification|security|lifecycle
@@ -15,6 +15,15 @@ const EmailOutboxSchema = new mongoose.Schema({
   resendId: String,
   sentAt: Date,
   nextAttemptAt: { type: Date, default: Date.now, index: true },
+  // Lease fields: a worker must claim a row before sending so the immediate
+  // sender, overlapping ticks and sibling instances cannot double-send.
+  claimedAt: Date,
+  claimedBy: String,
+  // Set on terminal states (sent/failed/suppressed); TTL index purges the
+  // redacted record after retention. Message bodies are erased at terminal.
+  purgeAt: Date,
 }, { timestamps: true });
+
+EmailOutboxSchema.index({ purgeAt: 1 }, { expireAfterSeconds: 0 });
 
 module.exports = mongoose.models.EmailOutbox || mongoose.model('EmailOutbox', EmailOutboxSchema);

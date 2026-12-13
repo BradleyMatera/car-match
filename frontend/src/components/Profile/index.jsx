@@ -7,6 +7,7 @@ import Section from '../Section';
 import Grid from '../Grid';
 import Spacing from '../Spacing';
 import { applySEO } from '../../utils/seo';
+import { formatEventDate } from '../../utils/dates';
 import { toast } from '../../utils/toast';
 import Icon from '../Icons';
 
@@ -265,6 +266,16 @@ const Profile = () => {
       toast.success('Verification email sent — check your inbox.');
     } catch (err) {
       toast.error(err.message || 'Could not send verification email.');
+    }
+  };
+
+  const handleCancelEmailChange = async () => {
+    try {
+      await api.updateUser(token, currentUser.id, { cancelEmailChange: true });
+      updateCurrentUser({ ...currentUser, pendingEmail: null });
+      toast.success('Pending email change cancelled.');
+    } catch (err) {
+      toast.error(err.message || 'Cancel failed.');
     }
   };
 
@@ -787,7 +798,7 @@ const Profile = () => {
                   <div className="title">{ev.title}</div>
                   {going && <span className="rsvp-status"><Icon name="check" size={13} /> You're Attending</span>}
                   <div className="meta">
-                    <span><Icon name="calendar" size={13} /> {ev.date ? new Date(ev.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'TBD'}</span>
+                    <span><Icon name="calendar" size={13} /> {ev.date ? formatEventDate(ev.date, { weekday: 'short', month: 'short', day: 'numeric' }) : 'TBD'}</span>
                     <span><Icon name="pin" size={13} /> {ev.location || 'TBD'}</span>
                   </div>
                   <div className="actions">
@@ -855,6 +866,13 @@ const Profile = () => {
                   : <button className="email-verify-link" onClick={handleResendVerification}>unverified — resend link</button>
               )}
             </p>
+            {currentUser.pendingEmail && (
+              <p><strong>Pending Email:</strong> {currentUser.pendingEmail}{' '}
+                <button className="email-verify-link" onClick={handleResendVerification}>resend link</button>{' '}
+                <button className="email-verify-link" onClick={handleCancelEmailChange}>cancel</button>
+                <span className="settings-hint"> — awaiting verification at the new address</span>
+              </p>
+            )}
             <p><strong>Display Tag:</strong> {currentUser.displayTag}</p>
             <p><strong>Gender:</strong> {currentUser.gender}</p>
             <p><strong>Location:</strong> {currentUser.location?.city}, {currentUser.location?.state}</p>

@@ -1,7 +1,7 @@
 import React, { useState, useContext, useEffect } from 'react';
 import AuthContext from '../../context/AuthContext';
 import './Login.css';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
 import api from '../../api/client';
@@ -14,7 +14,8 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
-  const [forgotMode, setForgotMode] = useState(false);
+  const location = useLocation();
+  const [forgotMode, setForgotMode] = useState(location.pathname === '/forgot-password');
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSent, setForgotSent] = useState(false);
 
@@ -96,7 +97,7 @@ const Login = () => {
             <div className="auth-success-banner">
               <span className="auth-success-icon">✓</span>
               <p>Check your email for reset instructions.</p>
-              <button className="auth-link-btn" onClick={() => { setForgotMode(false); setForgotSent(false); }}>
+              <button className="auth-link-btn" onClick={() => { setForgotMode(false); setForgotSent(false); if (location.pathname === '/forgot-password') navigate('/login'); }}>
                 ← Back to Login
               </button>
             </div>
@@ -117,7 +118,7 @@ const Login = () => {
               <button type="submit" className="auth-submit-btn" disabled={loading}>
                 {loading ? <span className="auth-spinner" /> : 'Send Reset Link'}
               </button>
-              <button type="button" className="auth-link-btn" onClick={() => { setForgotMode(false); setError(null); }}>
+              <button type="button" className="auth-link-btn" onClick={() => { setForgotMode(false); setError(null); if (location.pathname === '/forgot-password') navigate('/login'); }}>
                 ← Back to Login
               </button>
             </form>

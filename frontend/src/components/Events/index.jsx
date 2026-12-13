@@ -12,6 +12,7 @@ import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import Section from '../Section';
 import { applySEO } from '../../utils/seo';
+import { parseEventDate } from '../../utils/dates';
 import { toast } from '../../utils/toast';
 import Icon from '../Icons';
 
@@ -91,8 +92,8 @@ const Events = () => {
         setEvents(eventsData.map(event => ({
           ...event,
           createdByUserId: event.createdByUserId ? String(event.createdByUserId) : undefined,
-          start: event.date ? new Date(event.date) : null,
-          end: event.date ? new Date(event.date) : null,
+          start: event.date ? parseEventDate(event.date) : null,
+          end: event.date ? parseEventDate(event.date) : null,
         })));
         // Preload RSVP status if logged in
         if (token) {
@@ -180,8 +181,8 @@ const Events = () => {
     setEvents(refreshed.map(ev => ({
       ...ev,
       createdByUserId: ev.createdByUserId ? String(ev.createdByUserId) : undefined,
-      start: ev.date ? new Date(ev.date) : null,
-      end: ev.date ? new Date(ev.date) : null,
+      start: ev.date ? parseEventDate(ev.date) : null,
+      end: ev.date ? parseEventDate(ev.date) : null,
     })));
     if (selectedEvent) {
       const updated = refreshed.find(e => String(e.id) === String(selectedEvent.id));
@@ -248,7 +249,7 @@ const Events = () => {
   };
 
   const handleDateClick = (date) => {
-    const eventForDate = events.find((event) => event?.date && date.toDateString() === new Date(event.date).toDateString());
+    const eventForDate = events.find((event) => event?.date && date.toDateString() === parseEventDate(event.date).toDateString());
     assignSelectedEvent(eventForDate);
   };
 
@@ -272,7 +273,7 @@ const Events = () => {
       if (!matchesSearch) return false;
       if (dateFilter === 'all') return true;
       if (!event.date) return false;
-      const d = new Date(event.date);
+      const d = parseEventDate(event.date);
       if (dateFilter === 'upcoming') return d >= now;
       if (dateFilter === 'week') return d >= startOfWeek && d < endOfWeek;
       if (dateFilter === 'month') return d >= startOfMonth && d < endOfMonth;
@@ -282,7 +283,7 @@ const Events = () => {
 
   const eventDates = useMemo(() => {
     const set = new Set();
-    events.forEach((e) => { if (e.date) set.add(new Date(e.date).toDateString()); });
+    events.forEach((e) => { if (e.date) set.add(parseEventDate(e.date).toDateString()); });
     return set;
   }, [events]);
 
@@ -489,7 +490,7 @@ const Events = () => {
                       </div>
                       <p className="event-date">
                         {event.date
-                          ? new Date(event.date).toLocaleDateString('en-US', {
+                          ? parseEventDate(event.date).toLocaleDateString('en-US', {
                               weekday: 'long',
                               month: 'long',
                               day: 'numeric',
@@ -535,7 +536,7 @@ const Events = () => {
             onChange={handleDateClick}
             tileClassName={({ date }) => eventDates.has(date.toDateString()) ? 'has-events' : null}
             tileContent={({ date }) => {
-              const event = events.find(e => e.date && date.toDateString() === new Date(e.date).toDateString());
+              const event = events.find(e => e.date && date.toDateString() === parseEventDate(e.date).toDateString());
               return event ? <div className="event-marker">•</div> : null;
             }}
           />
@@ -556,7 +557,7 @@ const Events = () => {
                 </div>
                 <h2>{selectedEvent.title}</h2>
                 <div className="hero-meta">
-                  <span><Icon name="calendar" size={13} /> {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) : 'Date TBA'}</span>
+                  <span><Icon name="calendar" size={13} /> {selectedEvent.date ? parseEventDate(selectedEvent.date).toLocaleDateString('en-US', { weekday:'long', month:'long', day:'numeric' }) : 'Date TBA'}</span>
                   <span><Icon name="pin" size={13} /> {selectedEvent.location || 'TBD'}</span>
                   <span><Icon name="users" size={13} /> {selectedEvent.rsvpCount || 0} attending</span>
                 </div>
@@ -626,7 +627,7 @@ const Events = () => {
                 <div className="side-card">
                   <h4>Event at a Glance</h4>
                   <ul className="glance-list">
-                    <li><Icon name="calendar" size={13} /> {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString() : 'Date TBA'}</li>
+                    <li><Icon name="calendar" size={13} /> {selectedEvent.date ? parseEventDate(selectedEvent.date).toLocaleDateString() : 'Date TBA'}</li>
                     <li><Icon name="pin" size={13} /> {selectedEvent.location || 'TBD'}</li>
                     <li><Icon name="user" size={13} /> Organizer: {isOwner ? 'You' : selectedEvent.createdByUsername ? <Link to={`/u/${selectedEvent.createdByUsername}`}>{selectedEvent.createdByUsername}</Link> : 'Unknown'}</li>
                   </ul>
@@ -769,8 +770,8 @@ const Events = () => {
                       {
                         ...createdEvent,
                         createdByUserId: createdEvent.createdByUserId ? String(createdEvent.createdByUserId) : undefined,
-                        start: createdEvent.date ? new Date(createdEvent.date) : null,
-                        end: createdEvent.date ? new Date(createdEvent.date) : null,
+                        start: createdEvent.date ? parseEventDate(createdEvent.date) : null,
+                        end: createdEvent.date ? parseEventDate(createdEvent.date) : null,
                       },
                       ...without,
                     ];

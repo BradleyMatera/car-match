@@ -27,7 +27,7 @@ module.exports = function createUserRoutes({
   authenticateToken, requireWritableStore, authLimiterMiddleware,
   getUserModel, users, getEventModel, getForumThreadModel, getForumPostModel, getMarketplaceModel,
   getPasswordResetTokenModel, getEmailVerificationTokenModel,
-  getMessageModel, getNotificationModel,
+  getMessageModel, getNotificationModel, getBusinessModel, getReviewModel,
 }) {
   const router = express.Router();
 
@@ -367,9 +367,32 @@ module.exports = function createUserRoutes({
       if (!identifier || mongoose.connection.readyState !== 1 || !getUserModel() || !getPasswordResetTokenModel?.()) {
         return res.json(FORGOT_OK);
       }
-      const query = identifier.includes('@') ? { email: identifier } : { username: identifier };
+      const query = identifier.includes('@')
+        ? { $or: [{ email: identifier }, { pendingEmail: identifier }] }
+        : { username: identifier };
       const dbUser = await getUserModel().findOne(query).lean();
       if (!dbUser || !dbUser.email || dbUser.email.endsWith('@example.com')) return res.json(FORGOT_OK);
+
+      // Recovery mail only goes to a mailbox whose owner proved control.
+      // Legacy/unverified accounts get assisted recovery instead: a
+      // verification link to the address on file — verify, then request
+      // the reset again. A typo'd stranger can never redirect recovery.
+      if (!dbUser.emailVerified) {
+        if (getEmailVerificationTokenModel?.()) {
+          const vtoken = crypto.randomBytes(32).toString('hex');
+          const vtarget = dbUser.pendingEmail || dbUser.email;
+          await getEmailVerificationTokenModel().deleteMany({ userId: dbUser._id });
+          await getEmailVerificationTokenModel().create({
+            userId: dbUser._id, email: vtarget.toLowerCase(),
+            tokenHash: crypto.createHash('sha256').update(vtoken).digest('hex'),
+            expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          });
+          const tpl = verifyEmailEmail({ link: `/verify-email?token=${vtoken}`, name: dbUser.name });
+          await sendEmail({ to: vtarget, ...tpl, kind: 'lifecycle' });
+        }
+        securityEvent('Password reset deferred — unverified email', { requestId: req.requestId, userId: dbUser._id.toString(), ip: req.ip });
+        return res.json(FORGOT_OK);
+      }
 
       const token = crypto.randomBytes(32).toString('hex');
       const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -378,7 +401,7 @@ module.exports = function createUserRoutes({
         userId: dbUser._id, tokenHash, expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       });
       const { subject, text, html } = passwordResetEmail({ link: `/reset-password?token=${token}` });
-      await sendEmail({ to: dbUser.email, subject, text, html });
+      await sendEmail({ to: dbUser.email, subject, text, html, kind: 'security' });
       securityEvent('Password reset requested', { requestId: req.requestId, userId: dbUser._id.toString(), ip: req.ip });
       res.json(FORGOT_OK);
     } catch (error) {
@@ -398,7 +421,13 @@ module.exports = function createUserRoutes({
         return res.status(503).json({ message: 'Password reset is unavailable right now' });
       }
       const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
-      const doc = await getPasswordResetTokenModel().findOne({ tokenHash, usedAt: null, expiresAt: { $gt: new Date() } });
+      // Atomic single-use claim — a concurrent replay of the same link gets
+      // no document back and fails instead of racing the password update.
+      const doc = await getPasswordResetTokenModel().findOneAndUpdate(
+        { tokenHash, usedAt: null, expiresAt: { $gt: new Date() } },
+        { $set: { usedAt: new Date() } },
+        { new: true }
+      );
       if (!doc) return res.status(400).json({ message: 'Reset link is invalid or has expired' });
 
       const hashed = await bcrypt.hash(pw, saltRounds);
@@ -406,7 +435,6 @@ module.exports = function createUserRoutes({
         { _id: doc.userId },
         { $set: { password: hashed, passwordChangedAt: new Date() } }
       );
-      await getPasswordResetTokenModel().updateOne({ _id: doc._id }, { $set: { usedAt: new Date() } });
       await getPasswordResetTokenModel().deleteMany({ userId: doc.userId, _id: { $ne: doc._id } });
 
       // Evict any stale in-memory copy so an old password hash can't linger.
@@ -438,7 +466,28 @@ module.exports = function createUserRoutes({
       const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
       const doc = await getEmailVerificationTokenModel().findOne({ tokenHash, expiresAt: { $gt: new Date() } });
       if (!doc) return res.status(400).json({ message: 'Verification link is invalid or has expired' });
-      await getUserModel().updateOne({ _id: doc.userId, email: doc.email }, { $set: { emailVerified: true } });
+      const addr = String(doc.email || '');
+      const addrRx = new RegExp(`^${addr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i');
+      // Promotion paths: (a) token for the current address → mark verified;
+      // (b) token for a staged pendingEmail → promote atomically if still
+      // staged and still unique.
+      const sameCurrent = await getUserModel().updateOne(
+        { _id: doc.userId, email: addrRx }, { $set: { emailVerified: true } }
+      );
+      if (sameCurrent.matchedCount === 0) {
+        const clash = await getUserModel().findOne({ _id: { $ne: doc.userId }, $or: [{ email: addrRx }, { pendingEmail: addrRx }] }).lean();
+        if (clash) {
+          await getEmailVerificationTokenModel().deleteMany({ userId: doc.userId });
+          return res.status(409).json({ message: 'That address is already in use by another account' });
+        }
+        const promoted = await getUserModel().updateOne(
+          { _id: doc.userId, pendingEmail: addrRx },
+          { $set: { email: addr, emailVerified: true }, $unset: { pendingEmail: '' } }
+        );
+        if (promoted.matchedCount === 0) {
+          return res.status(400).json({ message: 'Verification link is invalid or has expired' });
+        }
+      }
       await getEmailVerificationTokenModel().deleteMany({ userId: doc.userId });
       securityEvent('Email verified', { requestId: req.requestId, userId: doc.userId.toString() });
       res.json({ message: 'Email verified' });
@@ -456,18 +505,19 @@ module.exports = function createUserRoutes({
       }
       const dbUser = await getUserModel().findById(req.user.id).lean();
       if (!dbUser) return res.status(404).json({ message: 'User not found' });
-      if (!dbUser.email) return res.status(400).json({ message: 'Add an email address first' });
-      if (dbUser.emailVerified) return res.json({ message: 'Email already verified' });
+      const target = dbUser.pendingEmail || dbUser.email;
+      if (!target) return res.status(400).json({ message: 'Add an email address first' });
+      if (!dbUser.pendingEmail && dbUser.emailVerified) return res.json({ message: 'Email already verified' });
 
       const token = crypto.randomBytes(32).toString('hex');
       await getEmailVerificationTokenModel().deleteMany({ userId: dbUser._id });
       await getEmailVerificationTokenModel().create({
-        userId: dbUser._id, email: dbUser.email,
+        userId: dbUser._id, email: target.toLowerCase(),
         tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
         expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       });
       const { subject, text, html } = verifyEmailEmail({ link: `/verify-email?token=${token}`, name: dbUser.name });
-      await sendEmail({ to: dbUser.email, subject, text, html, kind: 'lifecycle' });
+      await sendEmail({ to: target, subject, text, html, kind: 'lifecycle' });
       res.json({ message: 'Verification email sent' });
     } catch (error) {
       logger.error('Resend-verification error', { error: error.message, requestId: req.requestId });
@@ -645,20 +695,25 @@ module.exports = function createUserRoutes({
     try {
       const db = mongoose.connection.readyState === 1 && getUserModel();
       const meId = String(req.user.id || req.user.userId);
-      const out = { exportedAt: new Date().toISOString(), user: null, threads: [], posts: [], messages: [], listings: [], notifications: [] };
+      const out = { exportedAt: new Date().toISOString(), user: null, threads: [], posts: [], messages: [], listings: [], notifications: [], events: [], rsvps: [], businesses: [], reviews: [] };
       if (db) {
         const oid = mongoose.Types.ObjectId.isValid(meId) ? new mongoose.Types.ObjectId(meId) : null;
         const me = oid ? await getUserModel().findById(oid).lean() : await getUserModel().findOne({ username: req.user.username }).lean();
         out.user = sanitizeUser(me || req.user);
         const uname = out.user.username;
-        const [threads, posts, messages, listings, notifications] = await Promise.all([
+        const [threads, posts, messages, listings, notifications, evts, rsvps, biz, revs] = await Promise.all([
           getForumThreadModel?.() ? getForumThreadModel().find({ authorUsername: uname }).lean() : [],
           getForumPostModel?.() ? getForumPostModel().find({ authorUsername: uname }).lean() : [],
           getMessageModel?.() ? getMessageModel().find({ $or: [{ senderId: meId }, { recipientId: meId }] }).lean() : [],
           getMarketplaceModel?.() ? getMarketplaceModel().find({ sellerUsername: uname }).lean() : [],
           getNotificationModel?.() ? getNotificationModel().find({ userId: meId }).lean() : [],
+          getEventModel?.() && oid ? getEventModel().find({ createdByUserId: oid }).lean() : [],
+          getEventModel?.() && oid ? getEventModel().find({ rsvps: oid }).select('title name date location').lean() : [],
+          getBusinessModel?.() ? getBusinessModel().find({ ownerId: meId }).lean() : [],
+          getReviewModel?.() ? getReviewModel().find({ reviewerUsername: uname }).lean() : [],
         ]);
         out.threads = threads; out.posts = posts; out.messages = messages; out.listings = listings; out.notifications = notifications;
+        out.events = evts; out.rsvps = rsvps; out.businesses = biz; out.reviews = revs;
       } else {
         out.user = sanitizeUser(users.find(u => String(u.id) === meId) || req.user);
       }
@@ -826,18 +881,33 @@ module.exports = function createUserRoutes({
       const set = {};
       const allow = ['name','displayTag','gender','biography','profileImage'];
       allow.forEach(k => { if (b[k] !== undefined) set[k] = b[k]; });
+      const existing = (mongoose.connection.readyState === 1 && getUserModel())
+        ? await getUserModel().findById(userId).lean() : null;
       if (b.email !== undefined) {
-        const em = String(b.email || '').trim();
-        if (em && !REGISTRATION_RULES.email.pattern.test(em)) {
-          return res.status(400).json({ message: 'Invalid email address' });
+        const em = String(b.email || '').trim().toLowerCase();
+        const current = String(existing?.email || '').toLowerCase();
+        if (em && em === current) {
+          // No-op — re-saving the same address must not invalidate verification.
+        } else if (em) {
+          if (!REGISTRATION_RULES.email.pattern.test(em)) {
+            return res.status(400).json({ message: 'Invalid email address' });
+          }
+          if (mongoose.connection.readyState === 1 && getUserModel()) {
+            const clash = await getUserModel().findOne({
+              _id: { $ne: userId }, $or: [{ email: em }, { pendingEmail: em }],
+            }).lean();
+            if (clash) return res.status(409).json({ message: 'Email address is already in use' });
+          }
+          // Stage the address — the current verified email stays active for
+          // recovery until the pending address is verified and promoted.
+          set.pendingEmail = em;
         }
-        if (em && mongoose.connection.readyState === 1 && getUserModel()) {
-          const clash = await getUserModel().findOne({ email: em, _id: { $ne: userId } }).lean();
-          if (clash) return res.status(409).json({ message: 'Email address is already in use' });
+      }
+      if (b.cancelEmailChange === true) {
+        set.pendingEmail = null;
+        if (mongoose.connection.readyState === 1 && getEmailVerificationTokenModel?.()) {
+          await getEmailVerificationTokenModel().deleteMany({ userId }).catch(() => {});
         }
-        set.email = em;
-        // A new address is unverified until its owner proves control.
-        set.emailVerified = false;
       }
       if (b.carInterests) set.carInterests = Array.isArray(b.carInterests) ? b.carInterests : [];
       if (b.cars) set.cars = Array.isArray(b.cars) ? b.cars : [];
@@ -869,18 +939,26 @@ module.exports = function createUserRoutes({
       if (mongoose.connection.readyState === 1 && getUserModel()) {
         await getUserModel().updateOne({ _id: userId }, { $set: set });
         updated = await getUserModel().findById(userId).lean();
-        // Re-verify a newly set address
-        if (set.email && getEmailVerificationTokenModel?.()) {
+        // Verify the staged address; notify the prior verified mailbox.
+        if (set.pendingEmail && getEmailVerificationTokenModel?.()) {
           try {
             const token = crypto.randomBytes(32).toString('hex');
             await getEmailVerificationTokenModel().deleteMany({ userId: updated._id });
             await getEmailVerificationTokenModel().create({
-              userId: updated._id, email: set.email,
+              userId: updated._id, email: set.pendingEmail,
               tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
               expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
             });
             const tpl = verifyEmailEmail({ link: `/verify-email?token=${token}`, name: updated.name });
-            await sendEmail({ to: set.email, ...tpl, kind: 'lifecycle' });
+            await sendEmail({ to: set.pendingEmail, ...tpl, kind: 'lifecycle' });
+            const prior = existing?.email;
+            if (prior && existing.emailVerified && !prior.endsWith('@example.com')) {
+              const notice = securityEmail({
+                text: `A request was made to change the email on your CarMatch account (${updated.username}) to a new address. If this wasn't you, secure your account immediately.`,
+                link: '/forgot-password',
+              });
+              await sendEmail({ to: prior, ...notice, kind: 'security' });
+            }
           } catch (e) {
             logger.warn('email-change verification enqueue failed', { error: e.message, requestId: req.requestId });
           }

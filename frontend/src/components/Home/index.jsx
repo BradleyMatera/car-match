@@ -4,6 +4,7 @@ import './Home.css';
 import api from '../../api/client';
 import Icon from '../Icons';
 import { applySEO } from '../../utils/seo';
+import { parseEventDate } from '../../utils/dates';
 
 // Simple count-up hook: animates a number from 0 -> target over ~1s once mounted.
 const useCountUp = (target, duration = 1000) => {
@@ -45,7 +46,7 @@ const StatCard = ({ value, label, icon }) => {
 
 const formatEventDate = (dateStr) => {
   if (!dateStr) return null;
-  const d = new Date(dateStr);
+  const d = parseEventDate(dateStr);
   if (isNaN(d)) return null;
   return {
     month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
@@ -159,8 +160,8 @@ const Home = () => {
       try {
         const evs = await api.getEvents();
         const withDates = (evs || [])
-          .map((e) => ({ ...e, dateObj: new Date(e.date) }))
-          .filter((e) => !isNaN(e.dateObj));
+          .map((e) => ({ ...e, dateObj: parseEventDate(e.date) }))
+          .filter((e) => e.dateObj);
         withDates.sort((a, b) => a.dateObj - b.dateObj);
         setEvents(withDates);
         setEventsError(null);
