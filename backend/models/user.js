@@ -80,5 +80,6 @@ const UserSchema = new mongoose.Schema({
 // Enforce email uniqueness only when email exists
 UserSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: 'string' } } });
 UserSchema.index({ role: 1 });
+UserSchema.index({ accountType: 1 });
 
 module.exports = mongoose.models.User || mongoose.model('User', UserSchema);

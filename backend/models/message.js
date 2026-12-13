@@ -14,5 +14,9 @@ const MessageSchema = new mongoose.Schema({
   systemMessage: { type: Boolean, default: false },
 }, { timestamps: true });
 
+MessageSchema.index({ recipientId: 1, timestamp: -1 });
+MessageSchema.index({ senderId: 1, timestamp: -1 });
+MessageSchema.index({ recipientId: 1, read: 1 });
+
 module.exports = mongoose.models.Message || mongoose.model('Message', MessageSchema);
 

@@ -38,6 +38,9 @@ const BusinessSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
+BusinessSchema.index({ category: 1, state: 1 });
+BusinessSchema.index({ businessName: 'text', description: 'text', services: 'text' });
+
 const ReviewSchema = new mongoose.Schema({
   businessId: { type: mongoose.Schema.Types.ObjectId, ref: 'Business' },
   reviewerId: { type: String },
@@ -46,6 +49,8 @@ const ReviewSchema = new mongoose.Schema({
   text: { type: String },
   createdAt: { type: Date, default: Date.now },
 });
+
+ReviewSchema.index({ businessId: 1, createdAt: -1 });
 
 const MarketplaceSchema = new mongoose.Schema({
   sellerId: { type: String, required: true },
@@ -68,6 +73,10 @@ const MarketplaceSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
+
+MarketplaceSchema.index({ sellerId: 1 });
+MarketplaceSchema.index({ status: 1, category: 1, createdAt: -1 });
+MarketplaceSchema.index({ title: 'text', description: 'text' });
 
 const BusinessModel = mongoose.models.Business || mongoose.model('Business', BusinessSchema);
 const ReviewModel = mongoose.models.Review || mongoose.model('Review', ReviewSchema);
