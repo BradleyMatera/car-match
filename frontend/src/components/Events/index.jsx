@@ -267,16 +267,26 @@ const Events = () => {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1);
 
+    const q = searchQuery.trim().toLowerCase();
+    const locOf = (event) => {
+      const l = event.location;
+      if (!l) return '';
+      if (typeof l === 'string') return l;
+      return [l.city, l.state, l.venue, l.address, l.name].filter(Boolean).join(' ');
+    };
     return events.filter((event) => {
-      const matchesSearch = !searchQuery.trim() ||
-        (event.title || '').toLowerCase().includes(searchQuery.trim().toLowerCase());
+      const hay = `${event.title || ''} ${event.name || ''} ${locOf(event)}`.toLowerCase();
+      const matchesSearch = !q || hay.includes(q);
       if (!matchesSearch) return false;
       if (dateFilter === 'all') return true;
       if (!event.date) return false;
       const d = parseEventDate(event.date);
+      if (!d) return false;
+      // Past events stay out of "upcoming" and are excluded from week/month —
+      // earlier dates in the current period must not surface as upcoming.
       if (dateFilter === 'upcoming') return d >= now;
-      if (dateFilter === 'week') return d >= startOfWeek && d < endOfWeek;
-      if (dateFilter === 'month') return d >= startOfMonth && d < endOfMonth;
+      if (dateFilter === 'week') return d >= now && d < endOfWeek;
+      if (dateFilter === 'month') return d >= now && d < endOfMonth;
       return true;
     });
   }, [events, searchQuery, dateFilter]);
@@ -339,7 +349,9 @@ const Events = () => {
     autoplay: true,
     autoplaySpeed: 3000,
     dots: true,
-    infinite: true,
+    // infinite=true clones slides; clones are aria-hidden yet contain
+    // focusable links/buttons (axe aria-hidden-focus). Off.
+    infinite: false,
     speed: 500,
     slidesToShow: 3,
     slidesToScroll: 1,
@@ -389,10 +401,10 @@ const Events = () => {
           <input
             type="search"
             className="events-search-input"
-            placeholder="Search events by title…"
+            placeholder="Search by title or location…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search events by title"
+            aria-label="Search events by title or location"
           />
           <select
             className="events-date-filter"

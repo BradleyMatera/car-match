@@ -148,7 +148,8 @@ const requestContextMiddleware = (req, res, next) => {
     const meta = {
       requestId,
       method: req.method,
-      path: req.originalUrl,
+      // Redact identifiers embedded in request paths (VIN etc.) — T16-02.
+      path: String(req.originalUrl || '').replace(/(\/decode-vin\/)[^/?]+/i, '$1<redacted>'),
       status: res.statusCode,
       durationMs: Number(durationMs.toFixed(2)),
       ip: req.ip,

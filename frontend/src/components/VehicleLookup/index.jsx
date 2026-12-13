@@ -26,12 +26,18 @@ const VehicleLookup = () => {
     try {
       const result = await api.decodeVin(vin.toUpperCase());
       setDecoded(result.decoded);
-      if (result.decoded?.make && result.decoded?.model && result.decoded?.year) {
+      // Backend returns modelYear — a missing field must not gate the handoff
+      // to make/model/year searches (M03-01).
+      if (result.decoded?.make && result.decoded?.model && (result.decoded?.modelYear || result.decoded?.year)) {
         setMake(result.decoded.make);
         setModel(result.decoded.model);
         setYear(result.decoded.modelYear || result.decoded.year);
       }
-      toast.success('VIN decoded successfully.');
+      if (result.empty) {
+        toast.info('NHTSA returned no usable fields for this VIN.');
+      } else {
+        toast.success(result.partial ? 'VIN decoded (partial record).' : 'VIN decoded successfully.');
+      }
     } catch (err) {
       toast.error(err.message || 'Failed to decode VIN.');
     } finally {
@@ -146,7 +152,7 @@ const VehicleLookup = () => {
       {activeTab === 'vin' && (
         <div className="vl-section">
           <h3>Decode a VIN</h3>
-          <p className="vl-desc">Enter any 17-character VIN to get full vehicle specifications from the NHTSA database.</p>
+          <p className="vl-desc">Enter any 17-character VIN to see available factory details from the NHTSA database.</p>
           <div className="vl-input-row">
             <input
               type="text"
@@ -197,10 +203,10 @@ const VehicleLookup = () => {
               {recalls && (
                 <div className="vl-results">
                   {recalls.Count === 0 ? (
-                    <p className="vl-empty">No recalls found for this vehicle. That's good news!</p>
+                    <p className="vl-empty">No campaigns returned for {year} {make} {model} model search. Check your VIN with <a href="https://www.nhtsa.gov/recalls" target="_blank" rel="noreferrer">NHTSA</a> for individual results.</p>
                   ) : (
                     <>
-                      <p className="vl-count">{recalls.Count} recall(s) found:</p>
+                      <p className="vl-count">Campaigns for {year} {make} {model} — {recalls.Count} result(s):</p>
                       {(recalls.results || []).map((r, i) => (
                         <div key={i} className="recall-card">
                           <div className="recall-header">

@@ -145,6 +145,9 @@
 @media (max-width: 860px) {
   .hero-tach { opacity: 0.25; right: -40px; }
 }
+/* Clip the decorative tach inside the hero so its negative right offset
+   never widens the document at 320px (M17). */
+.hero-compact { overflow: hidden; }
 
 .hero-actions {
   display: flex;
@@ -693,6 +696,6 @@
   .home-container { padding: 0 var(--space-md); }
   .home-section { padding: var(--space-xl) 0; }
   .section-title { font-size: 1.45rem; }
-  .quick-actions-grid { grid-template-columns: 1fr 1fr; }
+  .quick-actions-grid { grid-template-columns: 1fr; }
   .event-feed-grid { grid-template-columns: 1fr; }
 }

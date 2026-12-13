@@ -43,29 +43,32 @@ module.exports = function createVehicleRoutes({ createSensitiveLimiter, useLimit
     })
   );
 
-  // Helper: fetch JSON from NHTSA with caching. Returns { ok, status, data }.
+  // Helper: fetch JSON from NHTSA with caching + 8s deadline. Never logs the
+  // upstream URL — it can embed a VIN (T16-02/BE-04).
   const nhtsaFetch = async (url) => {
     const cached = nhtsaCacheGet(url);
     if (cached !== undefined) return { ok: true, status: 200, data: cached, cached: true };
     try {
-      const resp = await fetch(url, { headers: { 'User-Agent': 'CarMatch/1.0 (car-match-community)' } });
+      const resp = await fetch(url, {
+        headers: { 'User-Agent': 'CarMatch/1.0 (car-match-community)' },
+        signal: AbortSignal.timeout(8000),
+      });
       if (!resp.ok) return { ok: false, status: resp.status };
       const data = await resp.json();
       nhtsaCacheSet(url, data);
       return { ok: true, status: resp.status, data };
     } catch (e) {
-      logger.warn('NHTSA fetch failed', { error: e, url });
+      logger.warn('NHTSA fetch failed', { error: e?.name === 'TimeoutError' ? 'timeout' : 'fetch-error', host: (() => { try { return new URL(url).host; } catch { return 'nhtsa'; } })() });
       return { ok: false, status: 502 };
     }
   };
 
-  // Route 1: GET /vehicle/decode-vin/:vin
-  // Proxy to vpic.nhtsa.dot.gov DecodeVin and flatten the Results array
-  // (which is a list of { Variable, Value } pairs) into a clean object.
-  router.get('/vehicle/decode-vin/:vin', vehicleLimiter, async (req, res) => {
-    const vin = String(req.params.vin || '').trim().toUpperCase();
-    if (!vin || vin.length !== 17) {
-      return res.status(400).json({ message: 'Invalid VIN. A VIN must be exactly 17 characters.' });
+  // Route 1: POST /vehicle/decode-vin — body-based lookup keeps the VIN out of
+  // request-line access logs (T16-02). GET path variant kept for compat.
+  const decodeVinHandler = async (vinParam, res) => {
+    const vin = String(vinParam || '').trim().toUpperCase();
+    if (!vin || vin.length !== 17 || /[IOQ]/.test(vin)) {
+      return res.status(400).json({ message: 'Invalid VIN. A VIN must be exactly 17 characters (no I, O or Q).' });
     }
     const url = `https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVin/${encodeURIComponent(vin)}?format=json`;
     const result = await nhtsaFetch(url);
@@ -101,7 +104,16 @@ module.exports = function createVehicleRoutes({ createSensitiveLimiter, useLimit
       plant: pick('Plant City', 'Plant Company Name', 'PlantCompanyName', 'Plant'),
       vehicleType: pick('Vehicle Type', 'VehicleType'),
     };
-    res.json({ vin, decoded });
+    // Distinguish partial decode from a full failure — never announce success
+    // on an empty result (T16-02).
+    const useful = ['make', 'model', 'modelYear'].filter(k => decoded[k]).length;
+    res.json({ vin, decoded, partial: useful > 0 && useful < 3, empty: useful === 0 });
+  };
+  router.post('/vehicle/decode-vin', vehicleLimiter, async (req, res) => {
+    await decodeVinHandler(req.body?.vin, res);
+  });
+  router.get('/vehicle/decode-vin/:vin', vehicleLimiter, async (req, res) => {
+    await decodeVinHandler(req.params.vin, res);
   });
 
   // Route 2: GET /vehicle/recalls?make=&model=&year=

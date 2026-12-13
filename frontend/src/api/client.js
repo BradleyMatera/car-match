@@ -372,8 +372,13 @@ const api = {
   },
 
   // --- NHTSA Vehicle Data (free, no API key — proxied through backend) ---
+  // POST body keeps the VIN out of upstream/access logs (T16-02).
   decodeVin: async (vin) =>
-    ok(await fetch(`${API_BASE_URL}/vehicle/decode-vin/${encodeURIComponent(vin)}`)).then(json),
+    ok(await fetch(`${API_BASE_URL}/vehicle/decode-vin`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vin }),
+    })).then(json),
   getRecalls: async (make, model, year) =>
     ok(await fetch(`${API_BASE_URL}/vehicle/recalls?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&year=${encodeURIComponent(year)}`)).then(json),
   getSafetyRatings: async (make, model, year) =>

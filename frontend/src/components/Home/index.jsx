@@ -6,43 +6,17 @@ import Icon from '../Icons';
 import { applySEO } from '../../utils/seo';
 import { parseEventDate } from '../../utils/dates';
 
-// Simple count-up hook: animates a number from 0 -> target over ~1s once mounted.
-const useCountUp = (target, duration = 1000) => {
-  const [value, setValue] = useState(0);
-  const rafRef = useRef(null);
-  useEffect(() => {
-    const final = Number(target) || 0;
-    if (final <= 0) { setValue(0); return; }
-    let start = null;
-    const step = (ts) => {
-      if (start === null) start = ts;
-      const progress = Math.min((ts - start) / duration, 1);
-      // easeOutCubic for a nice finish
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(eased * final));
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(step);
-      }
-    };
-    rafRef.current = requestAnimationFrame(step);
-    return () => { if (rafRef.current) cancelAnimationFrame(rafRef.current); };
-  }, [target, duration]);
-  return value;
-};
-
-// Small presentational wrapper so each stat animates independently.
-const StatCard = ({ value, label, icon }) => {
-  const animated = useCountUp(value);
-  return (
-    <div className="stat-card">
-      <div className="stat-icon"><Icon name={icon} size={22} /></div>
-      <div className="stat-body">
-        <div className="stat-num">{animated.toLocaleString()}</div>
-        <div className="stat-label">{label}</div>
-      </div>
+// Static stat card — intermediate count-up frames looked like real totals
+// and shifted layout (MO08). Render the final localized value directly.
+const StatCard = ({ value, label, icon }) => (
+  <div className="stat-card">
+    <div className="stat-icon"><Icon name={icon} size={22} /></div>
+    <div className="stat-body">
+      <div className="stat-num">{(Number(value) || 0).toLocaleString()}</div>
+      <div className="stat-label">{label}</div>
     </div>
-  );
-};
+  </div>
+);
 
 const formatEventDate = (dateStr) => {
   if (!dateStr) return null;
@@ -93,8 +67,10 @@ const Home = () => {
   const [eventsError, setEventsError] = useState(null);
   const [listings, setListings] = useState([]);
   const [listingsLoading, setListingsLoading] = useState(true);
+  const [listingsError, setListingsError] = useState(null);
   const [businesses, setBusinesses] = useState([]);
   const [businessesLoading, setBusinessesLoading] = useState(true);
+  const [businessesError, setBusinessesError] = useState(null);
 
   useEffect(() => {
     return applySEO({
@@ -172,13 +148,17 @@ const Home = () => {
         setEventsLoading(false);
       }
 
-      // Recent marketplace listings (for activity feed)
+      // Recent marketplace listings (for activity feed) — keep error
+      // distinct from genuine zero so a failed source never reads as
+      // "no activity".
       setListingsLoading(true);
       try {
         const result = await api.getListings({ pageSize: 4 });
         setListings(result.data || result.listings || result || []);
+        setListingsError(null);
       } catch (e) {
         setListings([]);
+        setListingsError("Couldn't load listings");
       } finally {
         setListingsLoading(false);
       }
@@ -188,8 +168,10 @@ const Home = () => {
       try {
         const result = await api.getBusinesses({ pageSize: 4 });
         setBusinesses(result.data || result.businesses || result || []);
+        setBusinessesError(null);
       } catch (e) {
         setBusinesses([]);
+        setBusinessesError("Couldn't load shops");
       } finally {
         setBusinessesLoading(false);
       }
@@ -258,9 +240,11 @@ const Home = () => {
         icon: 'wrench',
       });
     });
+    if (listingsError) items.push({ type: 'error', title: listingsError, meta: 'Marketplace is unavailable', time: null, to: '/marketplace', icon: 'tag' });
+    if (businessesError) items.push({ type: 'error', title: businessesError, meta: 'Directory is unavailable', time: null, to: '/businesses', icon: 'wrench' });
     items.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
     return items.slice(0, 8);
-  }, [latestThreads, upcomingEvents, listings, businesses]);
+  }, [latestThreads, upcomingEvents, listings, businesses, listingsError, businessesError]);
 
   return (
     <div className="homepage-container">
@@ -523,7 +507,7 @@ const Home = () => {
                         <span className="activity-title">{item.title}</span>
                         <span className="activity-meta">{item.meta}</span>
                       </span>
-                      <span className="activity-time">{timeAgo(item.time)}</span>
+                      <span className="activity-time">{item.type === 'error' ? 'retry' : timeAgo(item.time)}</span>
                     </Link>
                   </li>
                 ))}
