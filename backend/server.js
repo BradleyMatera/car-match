@@ -984,8 +984,9 @@ const eventsDomain = require('./events/domain')({ events, getEventModel: () => E
 const { computeNextEventId, normalizeEventRecord, findEventByParam, syncEventCache } = eventsDomain;
 const {
   eventsRefreshTrigger, eventsRefreshStatus,
-  businessesRefreshTrigger, businessesRefreshStatus,
+  businessesRefreshTrigger, businessesRefreshStatus, outboxDrain,
 } = require('./refresh')({ computeNextEventId, normalizeEventRecord, events });
+app.post('/internal/outbox-drain', outboxDrain);
 app.use('/', require('./routes/events')({ authenticateToken, requireWritableStore, eventWriteLimiter, rsvpLimiter, events, rsvps, getEventModel: () => EventModel, getUserModel: () => UserModel, ephemeralAllowed, domain: eventsDomain, eventsRefreshStatus, eventsRefreshTrigger, notify }));
 
 // Event creation endpoint

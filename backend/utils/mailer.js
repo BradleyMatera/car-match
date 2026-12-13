@@ -134,15 +134,22 @@ const enqueueEmail = async ({ to, subject, text, html, kind = 'notification' }) 
 // 60s sweeper for retries. Relies on --no-cpu-throttling to keep ticking
 // between requests; every tick drains up to `batch` due messages via atomic
 // claims, so overlapping ticks and sibling instances cannot double-send.
+const drainOutbox = async ({ limit = 25 } = {}) => {
+  if (!dbReady() || !getOutbox()) return { processed: 0, skipped: 'db-unavailable' };
+  let processed = 0;
+  for (let i = 0; i < limit; i++) {
+    const doc = await claimOutboxDoc();
+    if (!doc) break;
+    await processOutboxDoc(doc);
+    processed++;
+  }
+  return { processed };
+};
+
 const startOutboxWorker = ({ intervalMs = 60000, batch = 10 } = {}) => {
   return setInterval(async () => {
     try {
-      if (!dbReady() || !getOutbox()) return;
-      for (let i = 0; i < batch; i++) {
-        const doc = await claimOutboxDoc();
-        if (!doc) break;
-        await processOutboxDoc(doc);
-      }
+      await drainOutbox({ limit: batch });
     } catch (e) {
       logger.warn('outbox sweep error', { error: e.message });
     }
@@ -259,4 +266,4 @@ const verifyResendSignature = (rawBody, headers, secret = process.env.RESEND_WEB
   } catch { return false; }
 };
 
-module.exports = { sendEmail, enqueueEmail, sendViaResend, startOutboxWorker, verifyResendSignature, notificationEmail, passwordResetEmail, verifyEmailEmail, securityEmail, txHtml, txText };
+module.exports = { sendEmail, enqueueEmail, sendViaResend, startOutboxWorker, drainOutbox, verifyResendSignature, notificationEmail, passwordResetEmail, verifyEmailEmail, securityEmail, txHtml, txText };

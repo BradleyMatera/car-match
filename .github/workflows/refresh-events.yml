@@ -20,13 +20,14 @@ jobs:
       - name: Determine refresh mode
         id: mode
         run: |
-          # Check if this is the weekly Sunday run (7 AM UTC)
-          if [ "$(date -u +%H)" = "07" ] && [ "$(date -u +%u)" = "7" ]; then
+          # Scope comes from WHICH schedule fired (github.event.schedule),
+          # not runner wall time — a delayed dispatch keeps its intended scope.
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            [ "${{ github.event.inputs.full }}" = "true" ] && echo "full=1" >> $GITHUB_OUTPUT || echo "full=0" >> $GITHUB_OUTPUT
+            echo "Manual dispatch"
+          elif [ "${{ github.event.schedule }}" = "0 7 * * 0" ]; then
             echo "full=1" >> $GITHUB_OUTPUT
-            echo "Weekly full refresh detected"
-          elif [ "${{ github.event.inputs.full }}" = "true" ]; then
-            echo "full=1" >> $GITHUB_OUTPUT
-            echo "Manual full refresh requested"
+            echo "Weekly full refresh"
           else
             echo "full=0" >> $GITHUB_OUTPUT
             echo "Daily core refresh"
@@ -48,21 +49,30 @@ jobs:
           echo "HTTP Status: $HTTP_CODE"
           echo "Response: $BODY"
           if [ "$HTTP_CODE" != "202" ]; then
-            echo "Refresh failed with HTTP $HTTP_CODE"
+            echo "::error::Refresh trigger failed with HTTP $HTTP_CODE"
             exit 1
           fi
-          echo "Refresh started — polling status."
 
       - name: Wait for refresh to finish
         run: |
+          LAST=""
           for i in $(seq 1 60); do
             STATUS=$(curl -sS -m 30 \
               "${{ vars.CLOUD_RUN_URL }}/events/refresh-status" \
               -H "x-refresh-secret: ${{ secrets.REFRESH_SECRET }}")
-            RUNNING=$(echo "$STATUS" | grep -o '"running":true' || true)
-            if [ -z "$RUNNING" ]; then
-              echo "$STATUS"
-              break
-            fi
+            echo "$STATUS" | grep -q '"running":true' || { LAST="$STATUS"; break; }
+            LAST="$STATUS"
             echo "still running ($i)..."; sleep 10
           done
+          echo "$LAST"
+          if echo "$LAST" | grep -q '"running":true'; then
+            echo "::error::Refresh still running after 10 minutes"
+            exit 1
+          fi
+          ERR=$(echo "$LAST" | jq -r '.error // empty' 2>/dev/null)
+          if [ -n "$ERR" ]; then
+            echo "::error::Refresh finished with error: $ERR"
+            exit 1
+          fi
+          RES=$(echo "$LAST" | jq -r '.result | if . == null then "none" else (.total|tostring) end' 2>/dev/null)
+          echo "Refresh complete — total docs: $RES"

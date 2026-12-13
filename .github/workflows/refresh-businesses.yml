@@ -12,15 +12,44 @@ jobs:
     steps:
       - name: Trigger business refresh
         run: |
-          RESPONSE=$(curl -sS -m 120 -X POST "${{ secrets.CLOUD_RUN_URL }}/businesses/refresh-discovered" \
+          # URL comes from repo variables (same source as refresh-events);
+          # a secrets.CLOUD_RUN_URL legacy config still works via fallback.
+          BASE_URL="${{ vars.CLOUD_RUN_URL || secrets.CLOUD_RUN_URL }}"
+          RESPONSE=$(curl -sS -m 120 -w "\n%{http_code}" \
+            -X POST "$BASE_URL/businesses/refresh-discovered" \
             -H "x-refresh-secret: ${{ secrets.REFRESH_SECRET }}" \
-            -H "Content-Type: application/json")
-          echo "Response: $RESPONSE"
-          # Check if the response contains an error
-          if echo "$RESPONSE" | grep -q '"error"'; then
-            echo "::error::Business refresh failed"
+            -H "Content-Type: application/json" \
+            -d '{}')
+          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+          BODY=$(echo "$RESPONSE" | head -n -1)
+          echo "HTTP Status: $HTTP_CODE"
+          echo "Response: $BODY"
+          if [ "$HTTP_CODE" != "202" ]; then
+            echo "::error::Business refresh trigger failed with HTTP $HTTP_CODE"
             exit 1
           fi
-        env:
-          CLOUD_RUN_URL: ${{ secrets.CLOUD_RUN_URL }}
-          REFRESH_SECRET: ${{ secrets.REFRESH_SECRET }}
+
+      - name: Wait for refresh to finish
+        run: |
+          BASE_URL="${{ vars.CLOUD_RUN_URL || secrets.CLOUD_RUN_URL }}"
+          LAST=""
+          for i in $(seq 1 60); do
+            STATUS=$(curl -sS -m 30 \
+              "$BASE_URL/businesses/refresh-status" \
+              -H "x-refresh-secret: ${{ secrets.REFRESH_SECRET }}")
+            echo "$STATUS" | grep -q '"running":true' || { LAST="$STATUS"; break; }
+            LAST="$STATUS"
+            echo "still running ($i)..."; sleep 10
+          done
+          echo "$LAST"
+          if echo "$LAST" | grep -q '"running":true'; then
+            echo "::error::Refresh still running after 10 minutes"
+            exit 1
+          fi
+          ERR=$(echo "$LAST" | jq -r '.error // empty' 2>/dev/null)
+          if [ -n "$ERR" ]; then
+            echo "::error::Refresh finished with error: $ERR"
+            exit 1
+          fi
+          RES=$(echo "$LAST" | jq -r '.result | if . == null then "none" else (.total|tostring) end' 2>/dev/null)
+          echo "Refresh complete — total docs: $RES"

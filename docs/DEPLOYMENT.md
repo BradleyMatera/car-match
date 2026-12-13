@@ -101,3 +101,23 @@ Notes
 - Health endpoint: `GET /health` returns `{ status: "ok", db: { connected: true|false } }`. (`/healthz` also exists but is intercepted by Cloud Run's GFE — use `/health` for monitoring.)
 - The frontend bakes `REACT_APP_API_BASE_URL` at build time. Changing the backend URL requires a new Pages build (push to `main` or manual workflow run).
 - Mixed content: GitHub Pages is HTTPS, so the backend must be HTTPS. Cloud Run provides HTTPS automatically — never point the frontend at an HTTP backend URL.
+
+## Scheduled jobs
+
+- **Outbox drain**: Cloud Scheduler job `outbox-drain` (us-central1) POSTs
+  `/internal/outbox-drain` every 2 minutes with `x-refresh-secret`. Recreate
+  with `gcloud scheduler jobs create http outbox-drain --schedule="*/2 * * * *"
+  --uri="<service-url>/internal/outbox-drain" --http-method=POST
+  --headers="x-refresh-secret=<refresh-secret value>,Content-Type=application/json" --message-body="{}"`.
+  The in-process sweeper remains as fallback when an instance is awake.
+- **Discovery refresh**: `refresh-events.yml` + `refresh-businesses.yml` in
+  GitHub Actions. Scope is chosen by `github.event.schedule` (not wall time);
+  polling fails on timeout or terminal error. Runs are leased in Mongo
+  (`refreshruns` collection) — duplicate triggers no-op and dead workers'
+  leases expire.
+
+## Secrets bound to Cloud Run
+
+`JWT_SECRET`, `MONGODB_URI`, `RESEND_API_KEY`, `SERPAPI_KEY`, `REFRESH_SECRET`
+(via `--set-secrets`). `resend-webhook-secret` exists in code but is not yet
+created in Secret Manager — add before enabling webhook verification.

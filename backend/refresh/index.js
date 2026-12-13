@@ -4,7 +4,7 @@
 //
 // Requires --no-cpu-throttling on Cloud Run: after the 202 response the
 // instance's CPU is throttled to near-zero otherwise and jobs stall.
-const { createHash } = require('crypto');
+const { createHash, randomBytes } = require('crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
@@ -15,6 +15,8 @@ const SERPAPI_KEY = process.env.SERPAPI_KEY;
 const REFRESH_SECRET = process.env.REFRESH_SECRET;
 const JWT_SECRET = process.env.JWT_SECRET;
 const saltRounds = 10;
+// Stable per-instance identity for run-lease ownership diagnostics.
+const INSTANCE_ID = `${process.env.K_REVISION || 'local'}-${randomBytes(3).toString('hex')}`;
 
 // Auth check shared by the refresh trigger + status endpoints:
 // shared secret (GitHub Actions cron) OR admin JWT.
@@ -325,7 +327,8 @@ module.exports = function createRefresh(deps) {
       }
     }
 
-    if (allDocs.length >= 10) {
+    const failedBizQueries = results.filter(r => r.error).length;
+    if (allDocs.length >= 10 && failedBizQueries === 0) {
       const grace = new Date(Date.now() - 30 * 24 * 3600 * 1000);
       const stale = await BusinessModel.find({
         tags: 'discovered',
@@ -342,7 +345,7 @@ module.exports = function createRefresh(deps) {
         prunedCount = stale.length;
       }
     } else {
-      logger.warn('businesses/refresh-discovered: low upstream yield — keeping existing listings', { count: allDocs.length });
+      logger.warn('businesses/refresh-discovered: incomplete coverage — keeping existing listings', { count: allDocs.length, failedQueries: failedBizQueries });
     }
 
     logger.info('Discovered businesses refresh complete', { created: createdCount, updated: updatedCount, pruned: prunedCount, total: allDocs.length, requestId });
@@ -352,6 +355,7 @@ module.exports = function createRefresh(deps) {
       updated: updatedCount,
       pruned: prunedCount,
       total: allDocs.length,
+      failedQueries: failedBizQueries,
       results,
     };
   }
@@ -533,7 +537,8 @@ module.exports = function createRefresh(deps) {
       // run AND last refreshed >7 days ago, OR already past-dated. Skipped
       // entirely when the upstream yield is suspiciously low (<10 docs) — a
       // bad SerpAPI day must not hide the feed. Threads/posts are preserved.
-      if (allDocs.length >= 10) {
+      const failedEventQueries = results.filter(r => r.error).length;
+      if (allDocs.length >= 10 && failedEventQueries === 0) {
         const grace = new Date(Date.now() - 7 * 24 * 3600 * 1000);
         const today = new Date().toISOString().split('T')[0];
         const stale = await EventModel.find({
@@ -557,7 +562,7 @@ module.exports = function createRefresh(deps) {
           prunedCount = stale.length;
         }
       } else {
-        logger.warn('refresh-discovered: low upstream yield — keeping existing events', { count: allDocs.length });
+        logger.warn('refresh-discovered: incomplete coverage — keeping existing events', { count: allDocs.length, failedQueries: results.filter(r => r.error).length });
       }
     } else {
       logger.warn('refresh-discovered: MongoDB not connected, events not created', { count: allDocs.length });
@@ -571,58 +576,141 @@ module.exports = function createRefresh(deps) {
       pruned: prunedCount,
       total: allDocs.length,
       queries: queries.length,
+      failedQueries: results.filter(r => r.error).length,
       results,
     };
   }
 
-  // Shared 202-trigger: check auth, reject if already running, flag the job,
+  // Shared 202-trigger: check auth, claim a persisted run lease (SRE-02 —
+  // multi-instance safe; a second trigger while a live lease exists is a
+  // no-op, and a dead worker's lease expires so the next trigger reclaims),
   // arm a watchdog so `running` can never stick, run in background.
-  const makeTrigger = (getJob, setJob, run, failLabel, getQueryCount, isEvents) => (req, res) => {
+  // Falls back to process-local job state only when Mongo is down.
+  const makeTrigger = (getJob, setJob, run, failLabel, getQueryCount, isEvents, kind) => async (req, res) => {
     if (!checkRefreshAuth(req, res)) return;
     if (!SERPAPI_KEY) {
       return res.status(503).json({ message: 'SerpAPI key not configured' });
     }
-    const job = getJob();
-    if (job.running) {
-      return res.status(202).json({ message: 'Refresh already running', running: true, startedAt: job.startedAt });
+    const requestId = req.requestId;
+    const now = new Date();
+    const leaseMs = 12 * 60 * 1000;
+    const dbUp = mongoose.connection.readyState === 1;
+    const RefreshRun = dbUp ? require('../models/refreshRun').RefreshRun : null;
+
+    const scope = isEvents
+      ? (req.query.full === '1' || req.query.full === 'true' || req.body?.full === true ? 'full' : 'core')
+      : 'default';
+    const queryCount = getQueryCount(req);
+    let runDoc = null;
+
+    if (RefreshRun) {
+      // Expire abandoned leases before deciding — a crashed instance's
+      // 'running' row must not block the schedule forever.
+      try {
+        await RefreshRun.updateMany(
+          { kind, status: 'running', leaseUntil: { $lt: now } },
+          { $set: { status: 'failed', error: 'lease expired — worker died or exceeded deadline', finishedAt: now } }
+        );
+      } catch (e) {
+        logger.warn('Lease expiry sweep failed', { error: e?.message, kind });
+      }
+      const live = await RefreshRun.findOne({ kind, status: 'running' }).lean().catch(() => null);
+      if (live) {
+        return res.status(202).json({ message: 'Refresh already running', running: true, runId: live.runId, startedAt: live.startedAt });
+      }
+      try {
+        runDoc = await RefreshRun.create({
+          runId: `${kind}-${Date.now()}-${randomBytes(4).toString('hex')}`,
+          kind, scope, status: 'running',
+          ownerInstance: INSTANCE_ID,
+          leaseUntil: new Date(now.getTime() + leaseMs),
+          deadline: new Date(now.getTime() + leaseMs),
+          queryCount,
+          startedAt: now,
+        });
+      } catch (e) {
+        if (e && e.code === 11000) {
+          return res.status(202).json({ message: 'Refresh already running', running: true });
+        }
+        throw e;
+      }
+    } else {
+      const job = getJob();
+      if (job.running) {
+        return res.status(202).json({ message: 'Refresh already running', running: true, startedAt: job.startedAt });
+      }
     }
 
-    const requestId = req.requestId;
     const runArgs = [];
     if (isEvents) {
-      const isFullRefresh = req.query.full === '1' || req.query.full === 'true' || req.body?.full === true;
-      const queries = isFullRefresh ? [...REFRESH_CORE_QUERIES, ...REFRESH_EXTENDED_QUERIES] : REFRESH_CORE_QUERIES;
-      logger.info('Event refresh mode', { full: isFullRefresh, queryCount: queries.length, requestId });
+      const queries = scope === 'full' ? [...REFRESH_CORE_QUERIES, ...REFRESH_EXTENDED_QUERIES] : REFRESH_CORE_QUERIES;
+      logger.info('Event refresh mode', { full: scope === 'full', queryCount: queries.length, requestId });
       runArgs.push(queries);
     }
     runArgs.push(requestId);
 
-    setJob({ running: true, startedAt: new Date().toISOString(), finishedAt: null, result: null, error: null });
+    const finishRun = (fields) => {
+      if (!runDoc) return;
+      RefreshRun.updateOne({ _id: runDoc._id }, { $set: fields })
+        .catch(e => logger.warn('Run record update failed', { error: e?.message, runId: runDoc.runId }));
+    };
+
+    setJob({ running: true, startedAt: now.toISOString(), finishedAt: null, result: null, error: null });
     const watchdog = setTimeout(() => {
       const j = getJob();
       if (j.running) {
         logger.error(`${failLabel} refresh watchdog timeout`, { requestId });
         setJob({ running: false, startedAt: j.startedAt, finishedAt: new Date().toISOString(), result: null, error: 'Job exceeded 12 minute watchdog' });
+        finishRun({ status: 'failed', error: 'watchdog timeout', finishedAt: new Date() });
       }
-    }, 12 * 60 * 1000);
+    }, leaseMs);
     watchdog.unref();
     run(...runArgs)
       .finally(() => clearTimeout(watchdog))
       .then((result) => {
         const j = getJob();
         setJob({ running: false, startedAt: j.startedAt, finishedAt: new Date().toISOString(), result, error: null });
+        const counts = result ? { count: result.count, updated: result.updated, pruned: result.pruned, total: result.total, failedQueries: result.failedQueries } : null;
+        finishRun({ status: 'succeeded', result, counts, finishedAt: new Date() });
       })
       .catch((error) => {
         logger.error(`${failLabel} refresh failed`, { error: error?.message || error, requestId });
         const j = getJob();
         setJob({ running: false, startedAt: j.startedAt, finishedAt: new Date().toISOString(), result: null, error: String(error?.message || error) });
+        finishRun({ status: 'failed', error: String(error?.message || error), finishedAt: new Date() });
       });
 
-    return res.status(202).json({ message: 'Refresh started', running: true, queryCount: getQueryCount(req) });
+    return res.status(202).json({ message: 'Refresh started', running: true, runId: runDoc ? runDoc.runId : undefined, queryCount, scope });
   };
 
-  const makeStatus = (getJob) => (req, res) => {
+  const makeStatus = (getJob, kind) => async (req, res) => {
     if (!checkRefreshAuth(req, res)) return;
+    // Prefer the persisted run record — it reflects the true fleet-wide
+    // state. Process-local state is only a no-DB fallback.
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const { RefreshRun } = require('../models/refreshRun');
+        const now = new Date();
+        const live = await RefreshRun.findOne({ kind, status: 'running', leaseUntil: { $gt: now } }).lean();
+        if (live) {
+          return res.json({ running: true, runId: live.runId, startedAt: live.startedAt, scope: live.scope, result: null, error: null });
+        }
+        // Expire any stale running row we observe, then return latest terminal run.
+        await RefreshRun.updateMany(
+          { kind, status: 'running', leaseUntil: { $lte: now } },
+          { $set: { status: 'failed', error: 'lease expired — worker died or exceeded deadline', finishedAt: now } }
+        );
+        const last = await RefreshRun.findOne({ kind }).sort({ createdAt: -1 }).lean();
+        if (last) {
+          return res.json({
+            running: false, runId: last.runId, startedAt: last.startedAt, finishedAt: last.finishedAt,
+            scope: last.scope, result: last.result || null, error: last.error || null,
+          });
+        }
+      } catch (e) {
+        logger.warn('Run status lookup failed', { error: e?.message, kind });
+      }
+    }
     return res.json(getJob());
   };
 
@@ -636,8 +724,9 @@ module.exports = function createRefresh(deps) {
         ? REFRESH_CORE_QUERIES.length + REFRESH_EXTENDED_QUERIES.length
         : REFRESH_CORE_QUERIES.length),
       true,
+      'events',
     ),
-    eventsRefreshStatus: makeStatus(() => discoveredRefreshJob),
+    eventsRefreshStatus: makeStatus(() => discoveredRefreshJob, 'events'),
     businessesRefreshTrigger: makeTrigger(
       () => businessRefreshJob,
       (j) => { businessRefreshJob = j; },
@@ -645,7 +734,21 @@ module.exports = function createRefresh(deps) {
       'Discovered businesses',
       () => BUSINESS_SEARCH_QUERIES.length,
       false,
+      'businesses',
     ),
-    businessesRefreshStatus: makeStatus(() => businessRefreshJob),
+    businessesRefreshStatus: makeStatus(() => businessRefreshJob, 'businesses'),
+    // T24-01: external scheduler (Cloud Scheduler / GH cron) drains the email
+    // outbox independent of web traffic. Same shared-secret/admin auth.
+    outboxDrain: async (req, res) => {
+      if (!checkRefreshAuth(req, res)) return;
+      try {
+        const { drainOutbox } = require('../utils/mailer');
+        const out = await drainOutbox({ limit: 25 });
+        return res.json({ ok: true, ...out });
+      } catch (e) {
+        logger.error('Outbox drain error', { error: e?.message, requestId: req.requestId });
+        return res.status(500).json({ message: 'Drain failed' });
+      }
+    },
   };
 };
