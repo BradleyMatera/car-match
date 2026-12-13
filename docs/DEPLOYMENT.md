@@ -110,6 +110,12 @@ Notes
   --uri="<service-url>/internal/outbox-drain" --http-method=POST
   --headers="x-refresh-secret=<refresh-secret value>,Content-Type=application/json" --message-body="{}"`.
   The in-process sweeper remains as fallback when an instance is awake.
+- **Event reminders**: Cloud Scheduler job `event-reminders` (us-central1)
+  POSTs `/internal/event-reminders` hourly (`15 * * * *`, UTC) with
+  `x-refresh-secret`. Each RSVP'd user gets one `event_reminder`
+  notification (in-app + email per their `eventReminders` prefs) when an
+  event enters the 48h window; `Event.remindedUserIds` makes runs
+  idempotent and covers late RSVPs.
 - **Discovery refresh**: `refresh-events.yml` + `refresh-businesses.yml` in
   GitHub Actions. Scope is chosen by `github.event.schedule` (not wall time);
   polling fails on timeout or terminal error. Runs are leased in Mongo
