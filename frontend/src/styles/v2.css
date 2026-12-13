@@ -163,6 +163,23 @@ html[data-v2skin="midnight"] .v2-flat .v2-btn{color:#14181f}
 .v2-post-side{flex-direction:row;align-items:center;gap:12px}
 .v2-post-ava{font-size:26px}
 .v2-post-actions{margin-left:0;width:100%}}
+
+/* Event detail — logistics-first layout. Glance panel carries when/where/
+   admission/source as scannable rows; description gets real paragraph space. */
+.v2-ev-hero{margin:8px 0 40px;border:1px solid var(--rule)}
+.v2-ev-hero img{display:block;width:100%;max-height:440px;object-fit:cover}
+.v2-glance{margin:14px 0 44px;border-block:1px solid var(--rule)}
+.v2-glance-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;padding:16px 0;border-bottom:1px solid var(--rule)}
+.v2-glance-row:last-child{border-bottom:0}
+.v2-glance-row .v2-eyebrow{padding-top:3px}
+.v2-glance-row p{margin:0 0 4px;font-size:15px}
+.v2-extlink{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-weight:800;font-size:14px;text-decoration:underline;margin-top:4px}
+.v2-ev-desc{font-size:16.5px;line-height:1.65;max-width:70ch;margin:0 0 16px}
+.v2-ev-rsvp .v2-btn{margin:6px 0 0}
+.v2-ev-thumb{width:64px;height:64px;object-fit:cover;flex-shrink:0;align-self:center}
+.v2-ev-row{grid-template-columns:auto auto 1fr auto}
+.v2-edit .v2-field{margin-top:6px}
+@media(max-width:720px){.v2-glance-row{grid-template-columns:1fr;gap:6px}}
 .v2-authgrid{align-items:center;grid-template-columns:53% 40%}
 .v2-authgrid h1{font-size:60px}
 .v2-authgrid .v2-pic{aspect-ratio:auto;height:100%;min-height:650px;background-size:cover;background-position:center}

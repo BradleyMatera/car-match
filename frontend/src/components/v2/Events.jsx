@@ -5,15 +5,17 @@ import AuthContext from '../../context/AuthContext';
 import { parseEventDate } from '../../utils/dates';
 import { applySEO } from '../../utils/seo';
 import { V2Header, V2Footer } from './Chrome';
+import EventDetail from './EventDetail';
 import Events from '../Events';
 
-// Race-themed events index. Deep links (?event=, ?manage=) delegate to the
-// legacy component inside v2 chrome so RSVP/edit/comments/create keep working.
+// Race-themed events index. ?event= renders the native v2 detail view;
+// ?manage= still delegates to the legacy component for the create/edit forms.
 const EventsV2 = () => {
   const { currentUser } = useContext(AuthContext);
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  const delegated = params.get('event') || params.get('manage');
+  const eventId = params.get('event');
+  const delegated = params.get('manage');
   const [events, setEvents] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -24,7 +26,7 @@ const EventsV2 = () => {
 
   useEffect(() => {
     applySEO({ title: 'Events — CarMatch', description: 'Upcoming meets, drives and shows near you.' });
-    if (delegated) return;
+    if (delegated || eventId) return;
     (async () => {
       setLoading(true);
       try {
@@ -42,7 +44,7 @@ const EventsV2 = () => {
         setLoading(false);
       }
     })();
-  }, [delegated]);
+  }, [delegated, eventId]);
 
   const filtered = useMemo(() => {
     const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -67,6 +69,16 @@ const EventsV2 = () => {
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const fmt = (e) => `${(e.location || 'TBA').split(',')[0]} · ${DAYS[e.dateObj.getDay()]}, ${e.time || e.startTime || 'time TBA'}`;
   const region = currentUser?.location?.city ? `${currentUser.location.city} region` : 'All regions';
+
+  if (eventId) {
+    return (
+      <div className="v2 v2-race">
+        <V2Header />
+        <EventDetail eventId={eventId} />
+        <V2Footer />
+      </div>
+    );
+  }
 
   if (delegated) {
     return (
@@ -107,13 +119,18 @@ const EventsV2 = () => {
         <div className="v2-two">
           <div>
             <h2>On the calendar</h2>
-            {agenda.map(e => (
-              <Link key={e.id || e._id} className="v2-line" to={`/events?event=${e.id || e._id}`}>
-                <span className="v2-eyebrow">{String(e.dateObj.getDate()).padStart(2, '0')} {MONTHS[e.dateObj.getMonth()]}</span>
-                <span><strong>{e.title || e.name}</strong><p>{fmt(e)}</p></span>
-                <span aria-hidden="true">↗</span>
-              </Link>
-            ))}
+            {agenda.map(e => {
+              const isDiscovered = (e.tags || []).includes('discovered') || e.source === 'google_events';
+              const venue = e.venue?.name || (e.location || 'TBA').split(',')[0];
+              return (
+                <Link key={e.id || e._id} className="v2-line v2-ev-row" to={`/events?event=${e.id || e._id}`}>
+                  {(e.thumbnail || e.image) && <img className="v2-ev-thumb" src={e.thumbnail || e.image} alt="" aria-hidden="true" loading="lazy" referrerPolicy="no-referrer" onError={x => { x.currentTarget.style.display = 'none'; }} />}
+                  <span className="v2-eyebrow">{String(e.dateObj.getDate()).padStart(2, '0')} {MONTHS[e.dateObj.getMonth()]}</span>
+                  <span><strong>{e.title || e.name}</strong><p>{venue}{e.dateText ? ` · ${e.dateText.split(',')[1]?.trim() || e.dateText}` : ''} · {(e.rsvpCount || 0)} going{isDiscovered ? ' · discovered' : ''}</p></span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              );
+            })}
             {agenda.length === 0 && !loading && (
               <p>{error || (featured ? 'No other events scheduled yet.' : 'No events match these filters.')}</p>
             )}

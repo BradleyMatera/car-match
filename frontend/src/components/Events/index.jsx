@@ -42,9 +42,9 @@ const Events = () => {
   const isOwner = isEventOwner(selectedEvent);
   const canManageSelectedEvent = Boolean(isOwner || currentUser?.developerOverride || userRole === 'admin');
   const [showCreate, setShowCreate] = useState(false);
-  const [createData, setCreateData] = useState({ name: '', description: '', date: '', location: '', image: '' });
+  const [createData, setCreateData] = useState({ name: '', description: '', date: '', location: '', image: '', sourceUrl: '', venueName: '' });
   const [editingEvent, setEditingEvent] = useState(false);
-  const [editData, setEditData] = useState({ name: '', description: '', date: '', location: '' });
+  const [editData, setEditData] = useState({ name: '', description: '', date: '', location: '', sourceUrl: '', venueName: '' });
   // Editing event comments removed from UI (still supported in API)
   const [forumPreview, setForumPreview] = useState([]);
   const routerLocation = useLocation();
@@ -679,7 +679,7 @@ const Events = () => {
                   <div className="side-card">
                     <h4>Manage Event</h4>
                     <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                      <button className="btn btn-small" onClick={()=>{ setEditingEvent(true); setEditData({ name: selectedEvent.name, description: selectedEvent.description, date: selectedEvent.date, location: selectedEvent.location, image: selectedEvent.image || '' }); }}>Edit</button>
+                      <button className="btn btn-small" onClick={()=>{ setEditingEvent(true); setEditData({ name: selectedEvent.name, description: selectedEvent.description, date: selectedEvent.date, location: selectedEvent.location, image: selectedEvent.image || '', sourceUrl: selectedEvent.sourceUrl || '', venueName: selectedEvent.venue?.name || '' }); }}>Edit</button>
                       {!selectedEvent.threadId && (
                         <button className="btn btn-small" onClick={async ()=>{
                           try {
@@ -723,7 +723,12 @@ const Events = () => {
                     <form onSubmit={async (e)=>{
                       e.preventDefault();
                       try {
-                        await api.updateEvent(token, selectedEvent.id, editData);
+                        const { venueName, sourceUrl, ...rest } = editData;
+                        await api.updateEvent(token, selectedEvent.id, {
+                          ...rest,
+                          sourceUrl: sourceUrl || undefined,
+                          venue: venueName ? { name: venueName } : undefined,
+                        });
                         setEditingEvent(false);
                         await refreshEvents();
                         const ev = await api.getEvent(selectedEvent.id);
@@ -736,6 +741,8 @@ const Events = () => {
                       <input placeholder="Name" value={editData.name} onChange={e=>setEditData(d=>({...d,name:e.target.value}))} required />
                       <input placeholder="Date (YYYY-MM-DD)" value={editData.date} onChange={e=>setEditData(d=>({...d,date:e.target.value}))} required />
                       <input placeholder="Location" value={editData.location} onChange={e=>setEditData(d=>({...d,location:e.target.value}))} required />
+                      <input placeholder="Venue name (optional)" value={editData.venueName} onChange={e=>setEditData(d=>({...d,venueName:e.target.value}))} />
+                      <input type="url" placeholder="Original listing / event link (optional)" value={editData.sourceUrl} onChange={e=>setEditData(d=>({...d,sourceUrl:e.target.value}))} />
                       <label className="modal-file-label">Event image</label>
                       <input type="file" accept="image/*" onChange={(e) => handleImageFile(e.target.files?.[0], setEditData)} />
                       {editData.image && <img src={editData.image} alt="Preview" className="modal-image-preview" />}
@@ -772,9 +779,14 @@ const Events = () => {
               }
               setIsCreating(true);
               try {
-                const ev = await api.createEvent(token, createData);
+                const { venueName, sourceUrl, ...rest } = createData;
+                const ev = await api.createEvent(token, {
+                  ...rest,
+                  sourceUrl: sourceUrl || undefined,
+                  venue: venueName ? { name: venueName } : undefined,
+                });
                 setShowCreate(false);
-                setCreateData({ name:'', description:'', date:'', location:'', image:'' });
+                setCreateData({ name:'', description:'', date:'', location:'', image:'', sourceUrl:'', venueName:'' });
                 await refreshEvents();
                 const createdEvent = ev?.data ?? ev;
                 if (createdEvent && createdEvent.id) {
@@ -803,6 +815,8 @@ const Events = () => {
                 <input ref={modalNameRef} placeholder="Name" value={createData.name} onChange={e=>setCreateData(d=>({...d,name:e.target.value}))} required />
                 <input placeholder="Date (YYYY-MM-DD)" value={createData.date} onChange={e=>setCreateData(d=>({...d,date:e.target.value}))} required />
                 <input placeholder="Location (City, State)" value={createData.location} onChange={e=>setCreateData(d=>({...d,location:e.target.value}))} required />
+                <input placeholder="Venue name (optional — e.g. Ace Cafe)" value={createData.venueName} onChange={e=>setCreateData(d=>({...d,venueName:e.target.value}))} />
+                <input type="url" placeholder="Event link (optional — FB/Meetup/official page)" value={createData.sourceUrl} onChange={e=>setCreateData(d=>({...d,sourceUrl:e.target.value}))} />
                 <label className="modal-file-label">Event image (optional)</label>
                 <input type="file" accept="image/*" onChange={(e) => handleImageFile(e.target.files?.[0], setCreateData)} />
                 {createData.image && <img src={createData.image} alt="Preview" className="modal-image-preview" />}

@@ -86,6 +86,15 @@ const ForumThread = ({ threadId }) => {
 
   useEffect(() => { load(); }, [threadId]);
 
+  // Deep links like ?open=<thread>&post=<postId> scroll to that reply once loaded.
+  useEffect(() => {
+    const want = new URLSearchParams(location.search).get('post');
+    if (!want || !posts.length) return;
+    const idx = posts.findIndex(p => String(p.id || p._id) === String(want));
+    if (idx < 0) return;
+    document.getElementById(`post-${idx + 1}`)?.scrollIntoView({ block: 'center' });
+  }, [posts, location.search]);
+
   const quoteInto = (body) => {
     setReply(prev => prev + `\n> ${body.replaceAll('\n', '\n> ')}\n\n`);
     replyRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });

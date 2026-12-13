@@ -89,6 +89,16 @@ const normalizeEvent = (raw = {}) => {
     createdByUsername: raw.createdByUsername || raw.organizerUsername,
     tags: raw.tags || [],
     threadId: raw.threadId ? ensureString(raw.threadId) : undefined,
+    sourceUrl: raw.sourceUrl,
+    source: raw.source,
+    ticketUrl: raw.ticketUrl,
+    dateText: raw.dateText,
+    venue: raw.venue && typeof raw.venue === 'object' ? {
+      name: raw.venue.name,
+      address: Array.isArray(raw.venue.address) ? raw.venue.address : [],
+      city: raw.venue.city,
+      state: raw.venue.state,
+    } : undefined,
   };
 };
 
