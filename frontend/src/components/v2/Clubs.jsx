@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
 import { V2Header, V2Footer } from './Chrome';
+import { Reveal } from '../../motion/primitives';
 
 const EMPTY_CLUB = { name: '', tag: '', description: '', city: '', state: '' };
 
@@ -137,12 +138,14 @@ const ClubsV2 = () => {
                 </div>
                 <aside className="v2-aside">
                   <h2>Members　 ({club.memberCount})</h2>
-                  {(club.members || []).map(m => (
-                    <Link key={m.userId} className="v2-line" to={`/u/${m.username}`}>
-                      <span className="v2-eyebrow">{String(m.userId) === String(club.ownerId) ? 'Owner' : 'Member'}</span>
-                      <span><strong>{m.username}</strong></span>
-                      <span aria-hidden="true">↗</span>
-                    </Link>
+                  {(club.members || []).map((m, i) => (
+                    <Reveal key={m.userId} delay={i * 0.04} y={12}>
+                      <Link className="v2-line" to={`/u/${m.username}`}>
+                        <span className="v2-eyebrow">{String(m.userId) === String(club.ownerId) ? 'Owner' : 'Member'}</span>
+                        <span><strong>{m.username}</strong></span>
+                        <span aria-hidden="true">↗</span>
+                      </Link>
+                    </Reveal>
                   ))}
                 </aside>
               </div>
@@ -171,12 +174,14 @@ const ClubsV2 = () => {
             {status === 'loading' && <p>Loading clubs…</p>}
             {status === 'error' && <p>Couldn’t load clubs right now.</p>}
             {status === 'ok' && (clubs || []).length === 0 && <p>No clubs yet — start the first one.</p>}
-            {status === 'ok' && (clubs || []).map(c => (
-              <button key={c.id} className="v2-line" style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, borderBottom: '1px solid var(--line, #2a2f36)', cursor: 'pointer', font: 'inherit', color: 'inherit' }} onClick={() => openClub(c.id)}>
-                <span className="v2-eyebrow">{c.tag || [c.city, c.state].filter(Boolean).join(', ') || 'Club'}</span>
-                <span><strong>{c.name}</strong><p>{c.memberCount} {c.memberCount === 1 ? 'member' : 'members'} · led by {c.ownerUsername}</p></span>
-                <span aria-hidden="true">↗</span>
-              </button>
+            {status === 'ok' && (clubs || []).map((c, i) => (
+              <Reveal key={c.id} delay={i * 0.04} y={12}>
+                <button className="v2-line" style={{ width: '100%', textAlign: 'left', background: 'none', border: 0, borderBottom: '1px solid var(--line, #2a2f36)', cursor: 'pointer', font: 'inherit', color: 'inherit' }} onClick={() => openClub(c.id)}>
+                  <span className="v2-eyebrow">{c.tag || [c.city, c.state].filter(Boolean).join(', ') || 'Club'}</span>
+                  <span><strong>{c.name}</strong><p>{c.memberCount} {c.memberCount === 1 ? 'member' : 'members'} · led by {c.ownerUsername}</p></span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              </Reveal>
             ))}
           </>
         )}

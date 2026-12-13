@@ -4,6 +4,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { applySEO } from '../../utils/seo';
 import { V2Header, V2Footer } from './Chrome';
+import { Reveal } from '../../motion/primitives';
 import BusinessDirectory from '../BusinessDirectory';
 
 const CATEGORIES = [
@@ -115,7 +116,11 @@ const BusinessesV2 = () => {
           </div>
           <aside className="v2-aside">
             <h2>Nearby shops</h2>
-            {nearby.map(b => row(b, [b.city, b.state].filter(Boolean).join(', ') || '—'))}
+            {nearby.map((b, i) => (
+              <Reveal key={b.id || b._id} delay={i * 0.04} y={12}>
+                {row(b, [b.city, b.state].filter(Boolean).join(', ') || '—')}
+              </Reveal>
+            ))}
             {nearby.length === 0 && businesses.length > 1 === false && !loading && businesses.length === 0 && null}
             {nearby.length === 0 && featured && <p style={{ fontSize: 15 }}>Only one result matched.</p>}
           </aside>

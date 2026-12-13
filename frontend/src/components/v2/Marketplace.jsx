@@ -4,6 +4,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { applySEO } from '../../utils/seo';
 import { V2Header, V2Footer } from './Chrome';
+import { Reveal } from '../../motion/primitives';
 import Marketplace from '../Marketplace';
 
 const CATS = [['', 'All listings'], ['parts', 'Parts'], ['vehicles', 'Vehicles'], ['tools', 'Tools'], ['services', 'Services'], ['saved', 'Saved']];
@@ -76,7 +77,7 @@ const MarketplaceV2 = () => {
   }
 
   const card = (l, i) => (
-    <figure key={l._id || l.id}>
+    <Reveal as="figure" key={l._id || l.id} delay={i * 0.05} y={16}>
       <Link to={`/marketplace?listing=${l._id || l.id}`} aria-label={`View ${l.title}`}>
         {l.photos?.[0] ? (
           <img src={l.photos[0]} alt={l.title} style={{ width: '100%', aspectRatio: 1.5, objectFit: 'cover' }} loading="lazy" />
@@ -87,7 +88,7 @@ const MarketplaceV2 = () => {
       <span className="v2-eyebrow">{loc(l)} · {l.condition || 'Listed'}</span>
       <h2><Link to={`/marketplace?listing=${l._id || l.id}`} style={{ color: 'inherit' }}>{l.title}</Link></h2>
       <p>{money(l.price)}　 /　 {l.category}{l.fitment ? `　 /　 ${l.fitment}` : '　 /　 Fitment not specified'}</p>
-    </figure>
+    </Reveal>
   );
 
   return (

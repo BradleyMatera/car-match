@@ -4,6 +4,7 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { applySEO } from '../../utils/seo';
 import { V2Header, V2Footer } from './Chrome';
+import { Reveal } from '../../motion/primitives';
 
 const PICS = [4, 6, 8, 0, 1, 2];
 
@@ -37,7 +38,7 @@ const MembersV2 = () => {
     const loc = [m.location?.city, m.location?.state].filter(Boolean).join(', ');
     const interest = m.carInterests?.[0] || 'Member';
     return (
-      <figure key={m.id || m.username}>
+      <Reveal as="figure" key={m.id || m.username} delay={i * 0.05} y={16}>
         <Link to={`/u/${m.username}`} aria-label={`View ${m.name || m.username}`}>
           {m.profileImage ? (
             <img src={m.profileImage} alt="" loading="lazy" style={{ width: '100%', aspectRatio: 1.5, objectFit: 'cover' }} />
@@ -48,7 +49,7 @@ const MembersV2 = () => {
         <span className="v2-eyebrow">{interest}</span>
         <h2><Link to={`/u/${m.username}`} style={{ color: 'inherit' }}>{m.name || m.username}</Link></h2>
         <p>@{m.displayTag || m.username}　{loc ? `·　${loc}` : ''}</p>
-      </figure>
+      </Reveal>
     );
   };
 
@@ -80,11 +81,13 @@ const MembersV2 = () => {
             {rest.map((m, i) => {
               const loc = [m.location?.city, m.location?.state].filter(Boolean).join(', ');
               return (
-                <Link key={m.id || m.username} className="v2-line" to={`/u/${m.username}`}>
-                  <span className="v2-eyebrow">{m.carInterests?.[0] || 'Member'}</span>
-                  <span><strong>{m.name || m.username}</strong><p>@{m.displayTag || m.username}{loc ? ` · ${loc}` : ''}</p></span>
-                  <span aria-hidden="true">↗</span>
-                </Link>
+                <Reveal key={m.id || m.username} delay={i * 0.04} y={12}>
+                  <Link className="v2-line" to={`/u/${m.username}`}>
+                    <span className="v2-eyebrow">{m.carInterests?.[0] || 'Member'}</span>
+                    <span><strong>{m.name || m.username}</strong><p>@{m.displayTag || m.username}{loc ? ` · ${loc}` : ''}</p></span>
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </Reveal>
               );
             })}
           </>

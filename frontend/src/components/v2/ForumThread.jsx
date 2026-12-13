@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { ReportDialog } from '../Safety';
 import Icon from '../Icons';
+import { Reveal } from '../../motion/primitives';
 
 const getThreadId = (t) => t?.id || t?._id || t?.threadId;
 
@@ -169,7 +170,7 @@ const ForumThread = ({ threadId }) => {
         <Link to="/forums">← Forums</Link>
         {category ? `　 /　 ${category.name}` : ''}
       </span>
-      <header className="v2-thread-head">
+      <Reveal as="header" className="v2-thread-head" y={18}>
         <h1 style={{ fontSize: 'clamp(34px,5vw,56px)' }}>{thread.title}</h1>
         <p>
           Started by <Link to={`/u/${thread.authorUsername}`}>{thread.authorUsername || 'member'}</Link>
@@ -203,7 +204,7 @@ const ForumThread = ({ threadId }) => {
             )}
           </div>
         )}
-      </header>
+      </Reveal>
 
       <section className="v2-posts">
         {posts.map((p, idx) => {

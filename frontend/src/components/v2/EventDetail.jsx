@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { parseEventDate } from '../../utils/dates';
 import Icon from '../Icons';
+import { Reveal } from '../../motion/primitives';
 
 const LEGACY_LINE = /^(📅|📍|🔗)\s*/;
 
@@ -191,10 +192,10 @@ const EventDetail = ({ eventId }) => {
       </div>
 
       {(ev.image || ev.thumbnail) && (
-        <figure className="v2-ev-hero">
+        <Reveal as="figure" className="v2-ev-hero" y={24}>
           <img src={ev.image || ev.thumbnail} alt={ev.title || 'Event photo'} loading="lazy" referrerPolicy="no-referrer"
             onError={e => { e.currentTarget.parentElement.style.display = 'none'; }} />
-        </figure>
+        </Reveal>
       )}
 
       <div className="v2-two">

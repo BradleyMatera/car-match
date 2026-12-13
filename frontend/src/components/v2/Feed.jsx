@@ -5,6 +5,7 @@ import { applySEO } from '../../utils/seo';
 import { parseEventDate } from '../../utils/dates';
 import AuthContext from '../../context/AuthContext';
 import { V2Header, V2Footer } from './Chrome';
+import { Reveal } from '../../motion/primitives';
 
 const KIND_LABEL = {
   thread: 'started a thread',
@@ -90,32 +91,38 @@ const FeedV2 = () => {
               </figure>
             )}
             {visible.slice(1).map((it, i) => (
-              <Link key={`${it.kind}-${it.id}`} className="v2-line" to={it.link}>
-                <span className="v2-eyebrow">{it.kind} · {rel(it.at)}</span>
-                <span><strong>{it.title}</strong><p>{it.by} {KIND_LABEL[it.kind] || 'shared'}</p></span>
-                <span aria-hidden="true">↗</span>
-              </Link>
+              <Reveal key={`${it.kind}-${it.id}`} delay={i * 0.04} y={12}>
+                <Link className="v2-line" to={it.link}>
+                  <span className="v2-eyebrow">{it.kind} · {rel(it.at)}</span>
+                  <span><strong>{it.title}</strong><p>{it.by} {KIND_LABEL[it.kind] || 'shared'}</p></span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </Reveal>
             ))}
           </div>
           <aside className="v2-aside">
             <div className="v2-pane">
               <h2>Your weekend</h2>
-              {upcoming.map(e => (
-                <Link key={e.id || e._id} className="v2-line" to={`/events?event=${e.id || e._id}`}>
-                  <span className="v2-eyebrow">{String(e.dateObj.getDate()).padStart(2, '0')} {MONTHS[e.dateObj.getMonth()]}</span>
-                  <span><strong>{e.title || e.name}</strong><p>{(e.location || 'TBA').split(',')[0]}</p></span>
-                  <span aria-hidden="true">↗</span>
-                </Link>
+              {upcoming.map((e, i) => (
+                <Reveal key={e.id || e._id} delay={i * 0.04} y={12}>
+                  <Link className="v2-line" to={`/events?event=${e.id || e._id}`}>
+                    <span className="v2-eyebrow">{String(e.dateObj.getDate()).padStart(2, '0')} {MONTHS[e.dateObj.getMonth()]}</span>
+                    <span><strong>{e.title || e.name}</strong><p>{(e.location || 'TBA').split(',')[0]}</p></span>
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </Reveal>
               ))}
               {upcoming.length === 0 && <p style={{ fontSize: 15 }}>No RSVPs yet — <Link to="/events">browse events</Link>.</p>}
             </div>
             <h2>Suggested builders</h2>
-            {suggested.map(m => (
-              <Link key={m.id || m.username} className="v2-line" to={`/u/${m.username}`}>
-                <span className="v2-eyebrow">＋</span>
-                <span><strong>{m.name || m.username}</strong><p>{m.carInterests?.[0] || `@${m.username}`}</p></span>
-                <span aria-hidden="true">↗</span>
-              </Link>
+            {suggested.map((m, i) => (
+              <Reveal key={m.id || m.username} delay={i * 0.04} y={12}>
+                <Link className="v2-line" to={`/u/${m.username}`}>
+                  <span className="v2-eyebrow">＋</span>
+                  <span><strong>{m.name || m.username}</strong><p>{m.carInterests?.[0] || `@${m.username}`}</p></span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </Reveal>
             ))}
           </aside>
         </div>
