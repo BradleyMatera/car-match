@@ -950,6 +950,21 @@ const Profile = () => {
 
       {activeTab==='settings' && (
       <Section>
+        <h2>Your Data</h2>
+        <div className="danger-zone-card">
+          <div className="settings-section-title">Export Data</div>
+          <p>Download everything we store about your account — profile, threads, posts, messages, listings and notifications — as JSON.</p>
+          <button className="btn" onClick={async () => {
+            try {
+              const blob = await api.exportMyData(token);
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url; a.download = `carmatch-export-${currentUser.username || 'me'}.json`;
+              a.click(); URL.revokeObjectURL(url);
+              toast.success('Export downloaded.');
+            } catch (e) { toast.error(e.message || 'Export failed'); }
+          }}>Download My Data</button>
+        </div>
         <h2>Danger Zone</h2>
         <div className="danger-zone-card">
           <div className="settings-section-title">Delete Account</div>

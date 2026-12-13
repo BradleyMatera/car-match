@@ -127,6 +127,24 @@ nav a.nav-join-link:hover {
   color: #fff;
 }
 
+/* Header search shortcut */
+.nav-search-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  margin-left: 8px;
+  transition: all var(--transition);
+}
+.nav-search-link:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
 /* Logout button */
 .logout-button {
   background: transparent;

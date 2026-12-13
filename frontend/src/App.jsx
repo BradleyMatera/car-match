@@ -23,6 +23,7 @@ const ResetPassword = lazy(() => import('./components/ResetPassword'));
 const VerifyEmail = lazy(() => import('./components/VerifyEmail'));
 const Feed = lazy(() => import('./components/Feed'));
 const Admin = lazy(() => import('./components/Admin'));
+const Search = lazy(() => import('./components/Search'));
 
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
@@ -85,6 +86,7 @@ function AppContent() {
             {navLinks}
           </ul>
         </nav>
+        <Link to="/search" className="nav-search-link" aria-label="Search"><Icon name="search" size={18} /></Link>
         {isLoggedIn && <Suspense fallback={null}><NotificationBell /></Suspense>}
         <button
           className="hamburger"
@@ -118,6 +120,7 @@ function AppContent() {
           <Route path="/marketplace" element={<Layout><Marketplace /></Layout>} />
           <Route path="/u/:username" element={<Layout><PublicProfile /></Layout>} />
           <Route path="/members" element={<Layout><Members /></Layout>} />
+          <Route path="/search" element={<Layout><Search /></Layout>} />
           <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login />} />
           <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUp />} />
           <Route path="/reset-password" element={<ResetPassword />} />

@@ -176,6 +176,11 @@ const api = {
       headers: authHeader(token),
     })).then(json),
 
+  search: async (q, token) =>
+    ok(await fetch(`${API_BASE_URL}/search?q=${encodeURIComponent(q)}`, {
+      headers: token ? authHeader(token) : {},
+    })).then(json),
+
   // --- Admin ---
   getAdminOverview: async (token) =>
     ok(await fetch(`${API_BASE_URL}/admin/overview`, { headers: authHeader(token) })).then(json),
@@ -339,6 +344,10 @@ const api = {
   },
   updateUser: async (token, userId, data) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify(data) })).then(json),
+  exportMyData: async (token) => {
+    const resp = await ok(await fetch(`${API_BASE_URL}/users/me/export`, { headers: { ...authHeader(token) } }));
+    return resp.blob();
+  },
   deleteUser: async (token, userId) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
 

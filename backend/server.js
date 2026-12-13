@@ -876,7 +876,7 @@ app.use('/', notifModule({ authenticateToken, getNotificationModel: () => Notifi
 // Forums API + /stats/site — extracted to ./routes/forums.js.
 app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel, notify }));
 // Auth + user routes — extracted to ./routes/users.js.
-app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel }));
+app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel, getMessageModel: () => MessageModel, getNotificationModel: () => NotificationModel }));
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
@@ -992,6 +992,11 @@ app.use('/', require('./routes/social')({
   getUserModel: () => UserModel, users, notify,
   getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost,
   getEventModel: () => EventModel, getMarketplaceModel: () => MarketplaceModel,
+}));
+app.use('/', require('./routes/search')({
+  getUserModel: () => UserModel, users, events, businesses,
+  getForumThreadModel: () => ForumThread, getEventModel: () => EventModel,
+  getMarketplaceModel: () => MarketplaceModel, getBusinessModel: () => BusinessModel,
 }));
 app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users, notify }));
 // Events domain + routes — helpers shared with refresh pipeline; extracted modules.

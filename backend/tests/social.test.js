@@ -119,6 +119,18 @@ test('reset-password validates input', async () => {
   assert.strictEqual(weak.status, 400);
 });
 
+test('data export returns the account payload', async () => {
+  const a = await register();
+  assert.strictEqual((await get('/users/me/export')).status, 401);
+  const res = await get('/users/me/export', a.token);
+  assert.strictEqual(res.status, 200);
+  assert.ok((res.headers.get('content-disposition') || '').includes('attachment'));
+  const body = await res.json();
+  assert.strictEqual(body.user.username, a.username);
+  assert.ok(!body.user.password, 'export must not leak the password hash');
+  assert.ok(Array.isArray(body.threads) && Array.isArray(body.messages));
+});
+
 test('admin overview denies regular members', async () => {
   const a = await register();
   assert.strictEqual((await get('/admin/overview', a.token)).status, 403);

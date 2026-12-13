@@ -27,6 +27,7 @@ module.exports = function createUserRoutes({
   authenticateToken, requireWritableStore, authLimiterMiddleware,
   getUserModel, users, getEventModel, getForumThreadModel, getForumPostModel, getMarketplaceModel,
   getPasswordResetTokenModel, getEmailVerificationTokenModel,
+  getMessageModel, getNotificationModel,
 }) {
   const router = express.Router();
 
@@ -635,6 +636,37 @@ module.exports = function createUserRoutes({
       res.json({ user: sanitizeUser(user) });
     } catch (e) {
       res.status(500).json({ message: 'Error fetching user' });
+    }
+  });
+
+  // Full account data export — everything we store about the member, as JSON.
+  // db-mode returns joined collections; memory mode exports the profile only.
+  router.get('/users/me/export', authenticateToken, async (req, res) => {
+    try {
+      const db = mongoose.connection.readyState === 1 && getUserModel();
+      const meId = String(req.user.id || req.user.userId);
+      const out = { exportedAt: new Date().toISOString(), user: null, threads: [], posts: [], messages: [], listings: [], notifications: [] };
+      if (db) {
+        const oid = mongoose.Types.ObjectId.isValid(meId) ? new mongoose.Types.ObjectId(meId) : null;
+        const me = oid ? await getUserModel().findById(oid).lean() : await getUserModel().findOne({ username: req.user.username }).lean();
+        out.user = sanitizeUser(me || req.user);
+        const uname = out.user.username;
+        const [threads, posts, messages, listings, notifications] = await Promise.all([
+          getForumThreadModel?.() ? getForumThreadModel().find({ authorUsername: uname }).lean() : [],
+          getForumPostModel?.() ? getForumPostModel().find({ authorUsername: uname }).lean() : [],
+          getMessageModel?.() ? getMessageModel().find({ $or: [{ senderId: meId }, { recipientId: meId }] }).lean() : [],
+          getMarketplaceModel?.() ? getMarketplaceModel().find({ sellerUsername: uname }).lean() : [],
+          getNotificationModel?.() ? getNotificationModel().find({ userId: meId }).lean() : [],
+        ]);
+        out.threads = threads; out.posts = posts; out.messages = messages; out.listings = listings; out.notifications = notifications;
+      } else {
+        out.user = sanitizeUser(users.find(u => String(u.id) === meId) || req.user);
+      }
+      res.setHeader('Content-Disposition', `attachment; filename="carmatch-export-${out.user.username || 'me'}.json"`);
+      res.json(out);
+    } catch (e) {
+      logger.error('Data export failed', { error: e.message, requestId: req.requestId });
+      res.status(500).json({ message: 'Error exporting data' });
     }
   });
 
