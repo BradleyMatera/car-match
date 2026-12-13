@@ -17,6 +17,7 @@
 .v2 a:focus-visible,.v2 button:focus-visible,.v2 summary:focus-visible,
 .v2 input:focus-visible,.v2 select:focus-visible,.v2 textarea:focus-visible,
 .v2 [tabindex]:focus-visible{outline:3px solid #3bbdfd;outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.v2 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .v2-paper{--bg:#f6f2e9;--fg:#27231f;--rule:#31292344;--panel:#ebe5d9;--accent:#822f20}
 .v2-race{--accent:#ffe439;--bg:#161717;--panel:#242524}
 
@@ -29,7 +30,7 @@
 .v2-nav{gap:2.3vw}
 .v2-nav a:hover,.v2-footer a:hover{text-decoration:underline}
 .v2-burger{display:none;border:0;background:none;color:inherit;font-size:22px;cursor:pointer;font-style:normal}
-.v2-nav-signout{display:none}
+.v2-nav-signout,.v2-nav-extra{display:none}
 .v2-footer{background:#090e14;color:#fff;flex-wrap:wrap;padding:45px 5%;border-bottom:0}
 .v2-footer .v2-meta{margin-top:45px;padding-top:24px;border-top:1px solid #fff4;color:#adb7c2;font-size:11px;display:flex;justify-content:space-between;width:100%}
 .v2-main{width:88%;margin:64px auto 90px;max-width:1350px;display:block}
@@ -42,6 +43,7 @@
 .v2-race .v2-btn{border-radius:0;font:18px f3;text-transform:uppercase;letter-spacing:.6px}
 .v2-ghost{background:none;border:1px solid var(--rule);color:inherit}
 .v2-btn.v2-ghost{color:var(--fg);background:none}
+.v2-signout{padding:9px 16px}
 .v2-eyebrow,.v2-label{display:block;text-transform:uppercase;letter-spacing:1.4px;font:700 13px/1.45 Consolas,monospace;color:var(--accent)}
 .v2 h1,.v2 h2,.v2 h3,.v2 p,.v2 figure{margin:0;color:var(--fg)}
 .v2 h1{font:750 clamp(60px,6vw,100px)/1.05 f0;letter-spacing:-.065em;margin:14px 0 30px}
@@ -184,19 +186,38 @@
 .v2-dialog h3{font-size:28px}
 .v2-dialog button{background:#111;color:#fff;padding:12px 24px;border:0;cursor:pointer;font:inherit}
 
-/* ── Responsive (the 950px contract) ───────────────────────────── */
-@media(max-width:950px){
+/* ── Responsive ────────────────────────────────────────────────── */
+/* Collapse band: the desktop nav + full member links cannot fit below
+   ~1060px, so the hamburger collapse starts there. The remaining layout
+   changes still use the mandated 950px transition. */
+@media(max-width:1060px){
 .v2-header .v2-nav{display:none}
 .v2-burger{display:block;font-style:normal}
+.v2-header{position:relative}
+.v2-header.open .v2-nav{display:flex;position:absolute;top:100%;left:0;right:0;background:#10161d;padding:22px;flex-direction:column;z-index:30;gap:20px;border-bottom:1px solid var(--rule)}
+.v2-nav-signout{display:block;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:0}
+.v2-nav-extra{display:block}
+}
+@media(max-width:1280px) and (min-width:1061px){
+.v2-nav{gap:1.2vw}
+.v2-links{gap:12px}
+.v2-links .v2-btn{padding:8px 12px;font-size:12px;margin:0}
+.v2-header{font-size:13px}
+.v2-brand{font-size:22px}
+.v2-brand svg{width:31px;height:auto}
+.v2-home .v2-links,.v2-home .v2-nav{gap:1.5vw;font-size:13px}
+.v2-home .v2-links .v2-btn{gap:10px;padding:8px 12px;font-size:12px}
+}
+@media(max-width:430px){
+.v2-links>a[href$="/messages"],.v2-links>a[href$="/admin"]{display:none}
+}
+@media(max-width:950px){
 .v2-header,.v2-footer{padding:18px 5%;font-size:13px}
 .v2-links{gap:14px}
 .v2-links .v2-btn{padding:8px 12px;font-size:12px;margin:0}
 .v2-links .v2-signout{display:none}
-.v2-nav-signout{display:block;background:none;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left;padding:0}
 .v2-brand{font-size:22px}
 .v2-brand svg{width:31px;height:auto}
-.v2-header.open .v2-nav{display:flex;position:absolute;top:100%;left:0;right:0;background:#10161d;padding:22px;flex-direction:column;z-index:30;gap:20px;border-bottom:1px solid var(--rule)}
-.v2-header{position:relative}
 .v2-main{margin:34px auto 55px;width:90%}
 .v2-cards,.v2-two,.v2-authgrid,.v2-chat{grid-template-columns:100%;gap:22px;margin:24px 0 36px}
 .v2-chat>div{grid-row:1}

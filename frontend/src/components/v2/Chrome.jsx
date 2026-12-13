@@ -58,7 +58,13 @@ export const V2Header = ({ home = false }) => {
       <nav className="v2-nav" aria-label="Primary" onClick={close}>
         {NAV_LINKS.map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}
         {currentUser && (
-          <button className="v2-nav-signout" onClick={() => { logout(); navigate('/'); }}>Sign out</button>
+          <>
+            <Link className="v2-nav-extra" to="/messages">Inbox</Link>
+            <Link className="v2-nav-extra" to="/members">Members</Link>
+            <Link className="v2-nav-extra" to="/feed">Journal</Link>
+            {currentUser.role === 'admin' && <Link className="v2-nav-extra" to="/admin">Staff</Link>}
+            <button className="v2-nav-signout" onClick={() => { logout(); navigate('/'); }}>Sign out</button>
+          </>
         )}
       </nav>
       <div className="v2-links">
@@ -69,7 +75,7 @@ export const V2Header = ({ home = false }) => {
             <NotificationBell />
             {currentUser.role === 'admin' && <Link to="/admin">Staff</Link>}
             <Link to="/profile" aria-label="My profile">{initials}</Link>
-            <button className="v2-ghost v2-btn v2-signout" style={{ margin: 0, padding: '9px 16px' }}
+            <button className="v2-ghost v2-btn v2-signout" style={{ margin: 0 }}
               onClick={() => { logout(); navigate('/'); }}>Sign out</button>
           </>
         ) : (
@@ -98,7 +104,7 @@ export const V2Footer = ({ home = false }) => {
     </nav>
     <div className="v2-meta">
       <span>© 2026 CarMatch</span>
-      <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Back to top ↑</a>
+      <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }}>Back to top ↑</a>
     </div>
   </footer>
   );
