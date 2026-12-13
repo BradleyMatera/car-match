@@ -138,3 +138,53 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 - 2026-12-13: **USER-REPORTED BUG (Bradley): email buttons unclickable.** Root cause: `SITE_URL` env var on Cloud Run was `https;\bradleymatera.github.io\car-match` — mangled by inline `--set-env-vars` on Windows (`:`→`;`, `/`→`\`), so every emailed CTA had a garbage href. Also found `LOG_DIR=F:\Scratch\Temp\logs` (Windows path leaked into container env). Fixed via `--env-vars-file` deploy → rev `00053`, verified env values clean; deep link `/reset-password?token=` verified rendering via SPA fallback in browser. Docs hardened (DEPLOYMENT.md warning + env file must include SITE_URL). Bradley needs to re-request forgot-password — old emails keep their broken hrefs.
 - 2026-12-13: **Global search shipped** — `GET /search?q=` (routes/search.js): members (privacy+accountType filtered), organic threads, events, active listings, shops; real deep-link shapes; dual-mode. `/search` page + header icon. Fixed escapeRegExp import (direct export). Verified prod: `?q=mustang` → thread + event.
 - 2026-12-13: **Data export shipped** — `GET /users/me/export` (JSON attachment: profile, threads, posts, messages, listings, notifications; password hash excluded) + Settings "Download My Data" + test. Suite 27/27.
+
+---
+
+## 2026-12-13 · Third-party release review triage — batches 1-3 (commits 2dc43b9→b9c1f0b, rev 00055-00057)
+
+Source: `C:\Users\bradm\Downloads\Review` (25 discipline reports + 17 page reviews, commit 1d66c50 snapshot).
+
+### Batch 1 — Data preservation (rev 00055)
+- **BE-01 (Critical) VERIFIED+FIXED**: server.js boot deleted every event/business without `discovered` tag + related threads/posts/reviews — member-submitted records had `tags:[]`, so every Cloud Run restart/scale-out wiped member content. Also deleted unlinked cat3 threads (could kill organic threads) and seeded 2 demo threads on empty DB. All removed. Boot log now shows zero deletions.
+- **DB-01 FIXED**: refresh/index.js hard-deleted stale discovered businesses (30d) + events (7d/past-date) with reviews/threads. Now archives (`archived`/`archivedAt`, re-visible if rediscovered upstream). Public list/search queries exclude archived; detail routes still resolve.
+- **BE-02 partial**: event-thread ensure now claims threadId atomically (concurrent-instance dup fix).
+- Prod verification: rev 00055 boot log = `Connected to MongoDB` + `Email outbox sweeper started`, zero delete lines.
+
+### Batch 2 — Identity/recovery/mail (rev 00057)
+- **T14-01**: PATCH email now stages `pendingEmail` (normalized compare; same-address save is a no-op, no verify invalidation). Current verified email stays active for recovery until pending is verified + atomically promoted. Old verified mailbox gets security notice; `cancelEmailChange` supported; verify route promotes pendingEmail with uniqueness re-check.
+- **T14-01 reset gate**: forgot-password mails verified addresses only; unverified/pending gets assisted verification link (identical response).
+- **T14-02**: reset token claim via `findOneAndUpdate` (atomic single-use); EmailOutbox gains `claimedAt/claimedBy` 2-min lease, `purgeAt` 30d TTL, bodies erased at terminal, suppressed rows store no body, no direct-send fallback when DB down (it bypassed suppression), dispatch-time suppression recheck.
+- **T14-03**: `SEED_DEMO_DATA=true` in production → refuse to boot.
+- **BE-03**: notifications PATCH under `requireWritableStore`.
+- **T15-01**: generic subjects ("New activity on CarMatch", "CarMatch security alert") — details behind sign-in.
+- **T15-02**: search member results project city/state only.
+- **T15-04**: `/notifications` returns authoritative `unreadCount`; bell uses it + rollback on failure.
+- **T24-03**: all 4 email families re-rendered via responsive light-theme template (single red CTA, gold lane markings, fallback URL, plaintext parity, preferences link on optional mail only).
+- **T24-04**: `/admin/reports` → 503 on storage outage.
+- **T16-02/BE-04**: POST /vehicle/decode-vin (VIN out of request logs), NHTSA 8s deadline, upstream URL never logged, request logger redacts `/decode-vin/<vin>`; decode marks empty/partial.
+- **I01**: removed listings → 404 on detail + excluded from saved-listings.
+- **I02**: report postId ObjectId + existence validation.
+- **I03**: export adds owned events, RSVPs, businesses, reviews.
+- **I10**: follow replays no longer re-notify.
+- **I11**: `/forgot-password` route exists (Login renders request form; security emails' link now resolves).
+- **CL-02**: Dockerfile multi-stage — compilers out of runtime, `USER node`.
+
+### Batch 3 — UX/public correctness
+- **P02**: shared `utils/dates.js` civil-date parser; all event date displays (Events/Home/Search/Profile) fixed — Dec19 no longer renders as Dec18 in US TZ.
+- **M03-01**: VIN→form handoff fixed (`decoded.year` → `modelYear`).
+- **M03-02**: recall panel = "Campaigns for <vehicle>" + honest zero-copy with NHTSA link; "full specifications" → "available factory details".
+- **FE-02**: Search aborts stale queries (AbortController).
+- **UX07a**: event search covers title+location; week/month exclude earlier dates.
+- **UX07b**: Home listings/shops fetch failures surface as "unavailable" entries, not zeros.
+- **MO08**: Home stat count-up removed (static final values).
+- **A18**: slick `infinite:false` — no aria-hidden focusable clones.
+- **M17**: hero tach clipped + quick actions single-column ≤640px.
+
+### Still open (next cycles)
+- T15-03 typed report/block for messages+marketplace (large).
+- T24-01 durable scheduler (needs Bradley's Resend webhook + Cloud Scheduler decision).
+- SRE-02 refresh run lease in Mongo; SRE-01 staged deploy workflow.
+- CL-01/FE-01 prerender for non-JS clients (needs Pages Functions or prerender host decision).
+- T14-04 media validation; T16-01 variant selection UX; M03-03 build journal (P2 feature).
+- Bradley-pending: reset password via NEW emailed link; rotate Resend key; create webhook→`RESEND_WEBHOOK_SECRET` (deploy failed when referenced before it exists — add secret then re-add binding).
