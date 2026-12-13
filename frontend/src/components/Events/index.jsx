@@ -531,8 +531,12 @@ const Events = () => {
 
         {selectedEvent && (
           <div className="event-details">
-            {/* Hero */}
-            <div className="event-hero" style={{backgroundImage:`url(${selectedEvent.image || selectedEvent.thumbnail})`}}>
+            {/* Hero — full-bleed for real images; framed flyer on carbon for low-res discovery thumbnails */}
+            <div className={`event-hero${!selectedEvent.image && selectedEvent.thumbnail ? ' event-hero-flyer' : ''}`}
+                 style={(!selectedEvent.image && selectedEvent.thumbnail) ? {} : { backgroundImage:`url(${selectedEvent.image || selectedEvent.thumbnail})` }}>
+              {!selectedEvent.image && selectedEvent.thumbnail && (
+                <img className="event-hero-flyer-img" src={selectedEvent.thumbnail} alt="" aria-hidden="true" />
+              )}
               <div className="event-hero-overlay">
                 <div className="event-badges">
                   {isOwner && <span className="event-owner-chip">Your event</span>}
@@ -550,9 +554,11 @@ const Events = () => {
             <div className="event-grid">
               {/* Main column */}
               <div className="event-main">
-                <div className="event-gallery">
-                  <img src={selectedEvent.image || selectedEvent.thumbnail} alt={selectedEvent.title} />
-                </div>
+                {selectedEvent.image && (
+                  <div className="event-gallery">
+                    <img src={selectedEvent.image} alt={selectedEvent.title} />
+                  </div>
+                )}
                 <h3>About this Event</h3>
                 <p>{selectedEvent.description || 'Details coming soon.'}</p>
                 {/* Comments */}

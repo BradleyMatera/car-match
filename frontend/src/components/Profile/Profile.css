@@ -29,7 +29,7 @@
   overflow: hidden;
 }
 
-/* Gradient banner strip at top */
+/* Banner strip — carbon weave + a single red accent rule, like a spec plate */
 .profile-header::before {
   content: '';
   position: absolute;
@@ -37,29 +37,21 @@
   left: 0;
   right: 0;
   height: 140px;
-  background: var(--gradient-red);
-  opacity: 0.2;
+  background: var(--texture-carbon), linear-gradient(180deg, var(--bg-elevated) 0%, transparent 100%);
+  border-bottom: 1px solid var(--border-light);
   pointer-events: none;
 }
 
-/* Pattern overlay on banner */
+/* Red accent rule along the banner's bottom edge */
 .profile-header::after {
   content: '';
   position: absolute;
-  top: 0;
+  top: 139px;
   left: 0;
   right: 0;
-  height: 140px;
-  background-image:
-    radial-gradient(circle at 20% 50%, rgba(0, 212, 255, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 80% 30%, rgba(225, 6, 0, 0.12) 0%, transparent 50%),
-    repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 20px,
-      rgba(255, 255, 255, 0.015) 20px,
-      rgba(255, 255, 255, 0.015) 40px
-    );
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary) 0%, transparent 60%);
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -284,7 +276,7 @@
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: 0 4px 16px var(--accent-glow);
-  background: rgba(0, 212, 255, 0.08);
+  background: rgba(240, 165, 0, 0.08);
 }
 
 .social-link.social-link-ig:hover {
@@ -621,11 +613,11 @@
 .vehicle-meta-tag {
   font-size: 0.75rem;
   color: var(--accent);
-  background: rgba(0, 212, 255, 0.08);
+  background: rgba(240, 165, 0, 0.08);
   padding: 2px var(--space-sm);
   border-radius: var(--radius-sm);
   font-weight: 600;
-  border: 1px solid rgba(0, 212, 255, 0.15);
+  border: 1px solid rgba(240, 165, 0, 0.15);
 }
 
 .vehicle-actions {
@@ -1304,7 +1296,7 @@ button:active,
 
 /* ── System Messages ─────────────────────────── */
 .system-message-item {
-  background: rgba(0, 212, 255, 0.06);
+  background: rgba(240, 165, 0, 0.06);
   border-left: 4px solid var(--info);
 }
 
