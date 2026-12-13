@@ -184,7 +184,7 @@ module.exports = function createEventRoutes({
   router.get('/events', async (req, res) => {
     try {
       if (mongoose.connection.readyState === 1 && getEventModel()) {
-        const docs = await getEventModel().find({}).lean();
+        const docs = await getEventModel().find({ archived: { $ne: true } }).lean();
         const items = docs.map(domain.normalizeEventRecord);
         return res.json(items);
       }

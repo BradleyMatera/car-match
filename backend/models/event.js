@@ -31,6 +31,8 @@ const EventSchema = new mongoose.Schema({
   threadId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumThread' },
   sourceKey: { type: String, index: true, sparse: true }, // dedupe key for discovered events
   refreshedAt: Date, // last time an ingestion run saw this event
+  archived: { type: Boolean, default: false, index: true }, // stale/withdrawn — hidden from lists, never hard-deleted
+  archivedAt: Date,
 }, { timestamps: true });
 
 module.exports = mongoose.models.Event || mongoose.model('Event', EventSchema);

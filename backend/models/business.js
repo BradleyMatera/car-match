@@ -34,6 +34,8 @@ const BusinessSchema = new mongoose.Schema({
   tags: { type: [String], default: [] },
   sourceKey: { type: String, index: true, sparse: true },
   refreshedAt: { type: Date },
+  archived: { type: Boolean, default: false, index: true },
+  archivedAt: { type: Date },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });

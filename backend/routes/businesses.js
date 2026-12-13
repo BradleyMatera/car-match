@@ -171,7 +171,7 @@ module.exports = function createBusinessRoutes({
       const limitNum = Math.min(100, Math.max(1, parseInt(limit, 10) || 20));
 
       if (dbReady() && getBusinessModel()) {
-        const filter = {};
+        const filter = { archived: { $ne: true } };
         if (category) filter.category = category;
         if (city) filter.city = new RegExp(escapeRegExp(city), 'i');
         if (state) filter.state = new RegExp(escapeRegExp(state), 'i');
