@@ -432,7 +432,7 @@ const Events = () => {
         )}
         {!loadingEvents && events.length === 0 && (
           <div className="events-empty-state">
-            <div className="empty-state-icon"><Icon name="calendar" size={36} /></div>
+            <div className="empty-state-icon"><Icon name="clubFlag" size={36} /></div>
             <h3>No events yet. Be the first to create one!</h3>
             {currentUser ? (
               <button className="btn btn-primary" onClick={() => setShowCreate(true)}>Create Event</button>

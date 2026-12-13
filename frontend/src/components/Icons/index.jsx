@@ -255,6 +255,22 @@ const PATHS = {
       <path d="M9 9.5h.01M15 9.5h.01" strokeWidth="2.4" />
     </>
   ),
+  // ── Club annual set (original artwork, review A02–A07) ──
+  // Sloped CM mark — brand lockup, replaces the checkered flag as logo
+  clubMark: (
+    <>
+      <path d="M18 4.5H9.5C3.5 4.5 1 19 7 19h4l1.8-4.3H8c-2.4 0-1.2-7.8 2.4-7.8H16Z" fill="currentColor" stroke="none" />
+      <path d="M9.6 15.6 12.4 11h4.2l1.8 3.6 4.8-4.8v-.2L18 15.6h-4.2l2.4-6-4.8 4.8-1.8-4.2-2.4 5.4Z" fill="var(--primary, #ff593d)" stroke="none" />
+    </>
+  ),
+  // Pennant — events only
+  clubFlag: (<path d="M4 22V4C10 0 14 8 21 4L19 9 21 14C14 18 10 10 4 14M2 22H7" />),
+  // Thread bubble — discussions
+  clubMessage: (<path d="M3 4H21V16H11L5 21V16H3ZM7 8H17M7 12H13" />),
+  // Punched tag — parts/pricing
+  clubTag: (<path d="M3 3H12L22 13 13 22 3 12ZM9 8A1 1 0 1 1 7 8 1 1 0 1 1 9 8M12 16L16 12" />),
+  // Open-jaw wrench — service/shops
+  clubWrench: (<path d="M14 4A6 6 0 0 0 10 11L3 18A2.2 2.2 0 0 0 6 21L13 14A6 6 0 0 0 21 7L17 10 14 7 17 3Z" />),
 };
 
 const Icon = ({ name, size = 20, strokeWidth = 1.75, className = '', 'aria-label': ariaLabel }) => {

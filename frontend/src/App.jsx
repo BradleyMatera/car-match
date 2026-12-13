@@ -80,7 +80,7 @@ function AppContent() {
   return (
     <div className={`App ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
       <header className="top-nav">
-        <Link to="/" className="logo"><Icon name="flagCheckered" size={22} strokeWidth={1.9} /><span className="logo-text">CAR<em>MATCH</em></span></Link>
+        <Link to="/" className="logo"><Icon name="clubMark" size={26} strokeWidth={1.8} /><span className="logo-text">CAR<em>MATCH</em></span></Link>
         <nav className="nav-desktop">
           <ul>
             {navLinks}

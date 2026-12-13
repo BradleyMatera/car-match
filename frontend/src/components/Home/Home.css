@@ -130,22 +130,21 @@
 /* ── Hero overrides (base .hero lives in App.css) ── */
 .hero-compact { min-height: 420px; }
 
-/* Faint tachometer redlining on the right — instrumentation, not decoration */
-.hero-tach {
+/* Enamel coupe side elevation — club artwork (review A01) */
+.hero-coupe {
   position: absolute;
-  right: 4%;
+  right: 3%;
   top: 50%;
   transform: translateY(-50%);
-  width: min(34vw, 340px);
+  width: min(44vw, 460px);
   height: auto;
-  color: var(--text-muted);
-  opacity: 0.55;
+  opacity: 0.9;
   pointer-events: none;
 }
 @media (max-width: 860px) {
-  .hero-tach { opacity: 0.25; right: -40px; }
+  .hero-coupe { opacity: 0.35; right: -60px; }
 }
-/* Clip the decorative tach inside the hero so its negative right offset
+/* Clip the coupe inside the hero so its negative right offset
    never widens the document at 320px (M17). */
 .hero-compact { overflow: hidden; }
 

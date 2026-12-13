@@ -5,6 +5,8 @@ import api from '../../api/client';
 import Icon from '../Icons';
 import { applySEO } from '../../utils/seo';
 import { parseEventDate } from '../../utils/dates';
+import coupe from '../../assets/club/coupe.svg';
+
 
 // Static stat card — intermediate count-up frames looked like real totals
 // and shifted layout (MO08). Render the final localized value directly.
@@ -49,10 +51,10 @@ const timeAgo = (dateStr) => {
 };
 
 const QUICK_ACTIONS = [
-  { to: '/events', label: 'Browse Events', desc: 'Find meets & shows near you', icon: 'flag' },
-  { to: '/forums', label: 'Join Discussion', desc: 'Talk cars with the community', icon: 'message' },
-  { to: '/businesses', label: 'Find Shops', desc: 'Trusted builders & services', icon: 'wrench' },
-  { to: '/marketplace', label: 'List Parts', desc: 'Buy & sell parts locally', icon: 'tag' },
+  { to: '/events', label: 'Browse Events', desc: 'Find meets & shows near you', icon: 'clubFlag' },
+  { to: '/forums', label: 'Join Discussion', desc: 'Talk cars with the community', icon: 'clubMessage' },
+  { to: '/businesses', label: 'Find Shops', desc: 'Trusted builders & services', icon: 'clubWrench' },
+  { to: '/marketplace', label: 'List Parts', desc: 'Buy & sell parts locally', icon: 'clubTag' },
 ];
 
 const Home = () => {
@@ -217,7 +219,7 @@ const Home = () => {
         meta: d ? `${d.full} • ${e.location || 'TBA'}` : (e.location || 'New event'),
         time: e.date,
         to: `/events`,
-        icon: 'flag',
+        icon: 'clubFlag',
       });
     });
     (listings || []).slice(0, 3).forEach((l) => {
@@ -240,8 +242,8 @@ const Home = () => {
         icon: 'wrench',
       });
     });
-    if (listingsError) items.push({ type: 'error', title: listingsError, meta: 'Marketplace is unavailable', time: null, to: '/marketplace', icon: 'tag' });
-    if (businessesError) items.push({ type: 'error', title: businessesError, meta: 'Directory is unavailable', time: null, to: '/businesses', icon: 'wrench' });
+    if (listingsError) items.push({ type: 'error', title: listingsError, meta: 'Marketplace is unavailable', time: null, to: '/marketplace', icon: 'clubTag' });
+    if (businessesError) items.push({ type: 'error', title: businessesError, meta: 'Directory is unavailable', time: null, to: '/businesses', icon: 'clubWrench' });
     items.sort((a, b) => new Date(b.time || 0) - new Date(a.time || 0));
     return items.slice(0, 8);
   }, [latestThreads, upcomingEvents, listings, businesses, listingsError, businessesError]);
@@ -257,18 +259,7 @@ const Home = () => {
 
       {/* Compact Hero */}
       <section className="hero hero-compact">
-        <svg className="hero-tach" viewBox="0 0 200 200" aria-hidden="true">
-          <path d="M30 160a80 80 0 1 1 140 0" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />
-          {Array.from({ length: 13 }).map((_, i) => {
-            const a = Math.PI + (i / 12) * Math.PI;
-            const isRedline = i >= 10;
-            const [x1, y1] = [100 + Math.cos(a) * 80, 160 + Math.sin(a) * 80];
-            const [x2, y2] = [100 + Math.cos(a) * 68, 160 + Math.sin(a) * 68];
-            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={isRedline ? 'var(--primary)' : 'currentColor'} strokeWidth={isRedline ? 3 : 1.5} />;
-          })}
-          <line x1="100" y1="160" x2="152" y2="72" stroke="var(--primary)" strokeWidth="2.5" />
-          <circle cx="100" cy="160" r="5" fill="var(--primary)" />
-        </svg>
+        <img className="hero-coupe" src={coupe} width="1200" height="420" alt="" aria-hidden="true" />
         <div className="hero-content">
           <span className="hero-eyebrow">Automotive community — est. 2024</span>
           <h1>The home of automotive culture.</h1>
