@@ -1,5 +1,5 @@
 import React, { useState, useContext, useEffect, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import './SignUp.css';
@@ -53,6 +53,7 @@ const SignUp = () => {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
   const auth = useContext(AuthContext);
 
   useEffect(() => {
@@ -150,7 +151,8 @@ const SignUp = () => {
       // Auto-login after registration
       try {
         await auth.login(formData.username, formData.password);
-        navigate('/');
+        const from = location.state?.from;
+        navigate(from && from.startsWith('/') && !from.startsWith('//') ? from : '/');
       } catch {
         navigate('/login');
       }

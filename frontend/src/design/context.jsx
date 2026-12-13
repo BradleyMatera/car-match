@@ -1,8 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 
-// Reversible presentation switch (mandate delivery step A).
-// ?design=v2 pins the new system to localStorage; ?design=v1 restores the
-// legacy rendering. Default stays v1 until review approval flips the default.
+// Reversible presentation switch. v2 is the default; ?design=v1 pins the
+// legacy system to localStorage and ?design=v2 restores.
 const KEY = 'cm_design';
 
 const readMode = () => {
@@ -10,9 +9,9 @@ const readMode = () => {
     const p = new URLSearchParams(window.location.search).get('design');
     if (p === 'v2') { localStorage.setItem(KEY, 'v2'); return 'v2'; }
     if (p === 'v1') { localStorage.setItem(KEY, 'v1'); return 'v1'; }
-    return localStorage.getItem(KEY) === 'v2' ? 'v2' : 'v1';
+    return localStorage.getItem(KEY) === 'v1' ? 'v1' : 'v2';
   } catch {
-    return 'v1';
+    return 'v2';
   }
 };
 

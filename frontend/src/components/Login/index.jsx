@@ -57,7 +57,8 @@ const Login = () => {
     try {
       await auth.login(trimmedUsername, trimmedPassword, { remember: rememberMe });
       toast.success('Welcome back!');
-      navigate('/');
+      const from = location.state?.from;
+      navigate(from && from.startsWith('/') && !from.startsWith('//') ? from : '/');
     } catch (err) {
       setError(err.message || 'Failed to login. Please check your credentials.');
     } finally {

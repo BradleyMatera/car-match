@@ -49,7 +49,12 @@ vi.mock('./context/AuthContext', async () => {
 import App from './App';
 
 describe('App routing', () => {
+  beforeEach(() => {
+    localStorage.setItem('cm_design', 'v1');
+  });
+
   afterEach(() => {
+    localStorage.removeItem('cm_design');
     mockAuthValue = {
       currentUser: null,
       token: null,

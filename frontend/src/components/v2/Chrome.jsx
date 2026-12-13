@@ -13,7 +13,7 @@ export const Mark = ({ width = 43, height = 30 }) => (
 
 const NAV_LINKS = [
   ['Events', '/events'],
-  ['Garages', '/profile?tab=garage'],
+  ['My garage', '/profile?tab=garage'],
   ['Clubs', '/clubs'],
   ['Forums', '/forums'],
   ['Marketplace', '/marketplace'],

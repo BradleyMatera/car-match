@@ -520,7 +520,7 @@ const Profile = () => {
 
   const renderProfilePhoto = () => {
     const fallback = currentUser?.name ? currentUser.name.charAt(0).toUpperCase() : 'CM';
-    if (photoFailed) {
+    if (photoFailed || !currentUser.profileImage) {
       return (
         <div className="profile-photo profile-photo-fallback" role="img" aria-label="Profile avatar">
           <span>{fallback}</span>
@@ -529,7 +529,7 @@ const Profile = () => {
     }
     return (
       <img
-        src={currentUser.profileImage || "https://st3.depositphotos.com/6672868/13701/v/450/depositphotos_137014128-stock-illustration-user-profile-icon.jpg"}
+        src={currentUser.profileImage}
         alt="Profile"
         className="profile-photo"
         onError={() => setPhotoFailed(true)}
@@ -755,7 +755,7 @@ const Profile = () => {
             <Grid cols={1} mdCols={2} lgCols={3} gap="lg">
               {(currentUser.cars || []).map((car, index) => (
                 <div key={car.id || index} className="card vehicle-card">
-                  <img src={car.photos?.[0] || 'https://via.placeholder.com/300x200.png?text=No+Image'} alt={car.name} />
+                  {car.photos?.[0] && <img src={car.photos[0]} alt={car.name} />}
                   <h3>{car.name}</h3>
                   {(car.make || car.model || car.year) && (
                     <div className="vehicle-meta">

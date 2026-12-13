@@ -46,6 +46,14 @@ const ProfileV2 = lazy(() => import('./components/v2/Profile'));
 const AdminV2 = lazy(() => import('./components/v2/Admin'));
 const ClubsV2 = lazy(() => import('./components/v2/Clubs'));
 
+const RequireAuth = ({ isLoggedIn, children }) => {
+  const location = useLocation();
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
+  }
+  return children;
+};
+
 const V2Routes = ({ isLoggedIn }) => (
   <Routes>
     <Route path="/" element={<HomeV2 />} />
@@ -63,10 +71,10 @@ const V2Routes = ({ isLoggedIn }) => (
     <Route path="/forgot-password" element={<LoginV2 />} />
     <Route path="/reset-password" element={<ResetPasswordV2 />} />
     <Route path="/verify-email" element={<VerifyEmailV2 />} />
-    <Route path="/feed" element={isLoggedIn ? <FeedV2 /> : <Navigate to="/login" />} />
-    <Route path="/messages" element={isLoggedIn ? <MessagesV2 /> : <Navigate to="/login" />} />
-    <Route path="/admin" element={isLoggedIn ? <AdminV2 /> : <Navigate to="/login" />} />
-    <Route path="/profile" element={isLoggedIn ? <ProfileV2 /> : <Navigate to="/login" />} />
+    <Route path="/feed" element={<RequireAuth isLoggedIn={isLoggedIn}><FeedV2 /></RequireAuth>} />
+    <Route path="/messages" element={<RequireAuth isLoggedIn={isLoggedIn}><MessagesV2 /></RequireAuth>} />
+    <Route path="/admin" element={<RequireAuth isLoggedIn={isLoggedIn}><AdminV2 /></RequireAuth>} />
+    <Route path="/profile" element={<RequireAuth isLoggedIn={isLoggedIn}><ProfileV2 /></RequireAuth>} />
     <Route path="*" element={<Navigate to="/" />} />
   </Routes>
 );
@@ -189,10 +197,10 @@ function AppContent() {
           <Route path="/forgot-password" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
-          <Route path="/feed" element={isLoggedIn ? <Layout><Feed /></Layout> : <Navigate to="/login" />} />
-          <Route path="/messages" element={isLoggedIn ? <Layout><MessagesPage /></Layout> : <Navigate to="/login" />} />
-          <Route path="/admin" element={isLoggedIn ? <Layout><Admin /></Layout> : <Navigate to="/login" />} />
-          <Route path="/profile" element={isLoggedIn ? <Layout><Profile /></Layout> : <Navigate to="/login" />} />
+          <Route path="/feed" element={<RequireAuth isLoggedIn={isLoggedIn}><Layout><Feed /></Layout></RequireAuth>} />
+          <Route path="/messages" element={<RequireAuth isLoggedIn={isLoggedIn}><Layout><MessagesPage /></Layout></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth isLoggedIn={isLoggedIn}><Layout><Admin /></Layout></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth isLoggedIn={isLoggedIn}><Layout><Profile /></Layout></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
         </Suspense>
