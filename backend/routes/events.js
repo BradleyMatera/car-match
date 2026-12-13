@@ -14,7 +14,7 @@ module.exports = function createEventRoutes({
 
   router.post('/events', eventWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
     try {
-      const { name, description, date, location, image, thumbnail, schedule = [], tags = [] } = req.body;
+      const { name, description, date, location, image, thumbnail, schedule = [], tags = [], sourceUrl, ticketUrl, venue, dateText } = req.body;
       const creatorRawId = req.user.id || req.user.userId;
       const ownerObjectId = domain.toObjectId(creatorRawId);
       if (mongoose.connection.readyState === 1 && getEventModel() && !ownerObjectId) {
@@ -39,6 +39,16 @@ module.exports = function createEventRoutes({
         thumbnail,
         schedule,
         tags,
+        source: 'member',
+        sourceUrl: typeof sourceUrl === 'string' && /^https?:\/\//i.test(sourceUrl) ? sourceUrl : undefined,
+        ticketUrl: typeof ticketUrl === 'string' && /^https?:\/\//i.test(ticketUrl) ? ticketUrl : undefined,
+        dateText: typeof dateText === 'string' ? dateText.slice(0, 200) : undefined,
+        venue: venue && typeof venue === 'object' ? {
+          name: typeof venue.name === 'string' ? venue.name.slice(0, 200) : undefined,
+          address: Array.isArray(venue.address) ? venue.address.filter(a => typeof a === 'string').slice(0, 6) : [],
+          city: typeof venue.city === 'string' ? venue.city.slice(0, 100) : undefined,
+          state: typeof venue.state === 'string' ? venue.state.slice(0, 50) : undefined,
+        } : undefined,
         createdByUserId,
         createdByUsername,
         rsvps: [],
@@ -60,6 +70,11 @@ module.exports = function createEventRoutes({
           thumbnail,
           schedule,
           tags,
+          source: 'member',
+          sourceUrl: newEvent.sourceUrl,
+          ticketUrl: newEvent.ticketUrl,
+          dateText: newEvent.dateText,
+          venue: newEvent.venue,
           createdByUserId: ownerObjectId,
           createdByUsername,
           rsvps: [],
@@ -71,7 +86,7 @@ module.exports = function createEventRoutes({
           await getEventModel().updateOne({ _id: saved._id }, { $set: { threadId: thread._id } });
           saved.threadId = thread._id;
           // Introductory forum post
-          const intro = `Event: ${name}\nDate: ${date}\nLocation: ${newEvent.location}\n\n${newEvent.description || ''}`;
+          const intro = `When: ${newEvent.dateText || date}\nWhere: ${newEvent.location}\n\n${newEvent.description || ''}${newEvent.sourceUrl ? `\n\nSource: ${newEvent.sourceUrl}` : ''}${newEvent.ticketUrl ? `\nTickets: ${newEvent.ticketUrl}` : ''}`;
           await ForumPost.create({ threadId: thread._id, authorId: createdByUserId, authorUsername: createdByUsername, body: intro });
         } catch (e) {
           logger.warn('Auto thread create failed', { error: e, requestId: req.requestId, eventId: saved?._id || newEvent.id });
@@ -418,7 +433,9 @@ module.exports = function createEventRoutes({
         const doc = await getEventModel().findById(ev._id);
         const can = String(doc.createdByUserId) === userId || req.user.developerOverride;
         if (!can) return res.status(403).json({ message: 'Forbidden' });
-        const allowed = ((f) => ({ name: f.name, description: f.description, date: f.date, location: f.location, image: f.image, thumbnail: f.thumbnail, schedule: f.schedule, tags: f.tags }))(req.body || {});
+        const allowed = ((f) => ({ name: f.name, description: f.description, date: f.date, location: f.location, image: f.image, thumbnail: f.thumbnail, schedule: f.schedule, tags: f.tags, sourceUrl: f.sourceUrl, ticketUrl: f.ticketUrl, dateText: f.dateText, venue: f.venue }))(req.body || {});
+        if (allowed.sourceUrl !== undefined && !(typeof allowed.sourceUrl === 'string' && /^https?:\/\//i.test(allowed.sourceUrl))) allowed.sourceUrl = undefined;
+        if (allowed.ticketUrl !== undefined && !(typeof allowed.ticketUrl === 'string' && /^https?:\/\//i.test(allowed.ticketUrl))) allowed.ticketUrl = undefined;
         const oldName = doc.name || doc.title;
         Object.assign(doc, allowed);
         await doc.save();

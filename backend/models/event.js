@@ -31,6 +31,16 @@ const EventSchema = new mongoose.Schema({
   remindedUserIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }], // RSVP'd users already sent an event_reminder
   threadId: { type: mongoose.Schema.Types.ObjectId, ref: 'ForumThread' },
   sourceKey: { type: String, index: true, sparse: true }, // dedupe key for discovered events
+  source: String, // 'google_events' | 'member' — where this listing came from
+  sourceUrl: String, // original listing link (google events / ticket page / organizer site)
+  ticketUrl: String, // paid-ticket or registration link when the source exposes one
+  dateText: String, // human date/time string from the source ("Sat, Dec 20, 9 AM – 2 PM CST")
+  venue: { // structured location — name + address parts + parsed city/state
+    name: String,
+    address: [String],
+    city: String,
+    state: String,
+  },
   refreshedAt: Date, // last time an ingestion run saw this event
   archived: { type: Boolean, default: false, index: true }, // stale/withdrawn — hidden from lists, never hard-deleted
   archivedAt: Date,

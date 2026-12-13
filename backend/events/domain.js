@@ -105,6 +105,12 @@ module.exports = function createEventsDomain({ events, getEventModel, ephemeralA
       createdByUsername: doc.createdByUsername,
       tags: doc.tags || [],
       threadId: doc.threadId,
+      source: doc.source,
+      sourceUrl: doc.sourceUrl,
+      ticketUrl: doc.ticketUrl,
+      dateText: doc.dateText,
+      venue: doc.venue,
+      organizerUsername: doc.organizerUsername,
     };
   }
 
