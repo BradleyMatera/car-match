@@ -1,0 +1,2 @@
+import{n as e,t}from"./Chrome-D71rvvYu.js";import{s as n}from"./index-JwI8CoQi.js";var r=n(),i=({pic:n,children:i,footnote:a})=>(0,r.jsxs)(`div`,{className:`v2`,children:[(0,r.jsx)(e,{}),(0,r.jsx)(`main`,{className:`v2-main`,children:(0,r.jsxs)(`div`,{className:`v2-authgrid`,children:[(0,r.jsx)(`div`,{className:`v2-pic v2-p${n}`,role:`img`,"aria-label":`Workshop photography`}),(0,r.jsxs)(`div`,{children:[(0,r.jsx)(`span`,{className:`v2-eyebrow`,children:`Member access`}),i,a]})]})}),(0,r.jsx)(t,{})]});export{i as t};
+//# sourceMappingURL=AuthShell-DstXgY-U.js.map
