@@ -72,6 +72,8 @@ const UserSchema = new mongoose.Schema({
   emailVerified: { type: Boolean, default: false },
   passwordChangedAt: { type: Date, default: null },
   accountType: { type: String, enum: ['member', 'seed', 'demo', 'system', 'admin'], default: 'member' },
+  following: { type: [String], default: [] },
+  suspended: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
   lastLoginTimestamp: { type: String, default: null },
   preferences: { type: PreferencesSchema, default: () => ({}) },

@@ -14,6 +14,7 @@ const VehicleLookup = () => {
   const [recalls, setRecalls] = useState(null);
   const [ratings, setRatings] = useState(null);
   const [complaints, setComplaints] = useState(null);
+  const [econ, setEcon] = useState(null);
 
   const handleVinDecode = async () => {
     if (!vin || vin.length !== 17) {
@@ -96,6 +97,36 @@ const VehicleLookup = () => {
     }
   };
 
+  const handleEcon = async () => {
+    if (!make || !model || !year) {
+      toast.info('Enter make, model, and year.');
+      return;
+    }
+    setLoading(true);
+    setEcon(null);
+    try {
+      const result = await api.getFuelEconomy(make, model, year);
+      setEcon(result);
+      if (!result.vehicle) toast.info('No EPA record for that vehicle.');
+    } catch (err) {
+      toast.error(err.message || 'Failed to fetch fuel economy.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEconTrim = async (trimId) => {
+    setLoading(true);
+    try {
+      const result = await api.getFuelEconomyById(trimId);
+      setEcon(prev => ({ ...(prev || {}), vehicle: result.vehicle }));
+    } catch (err) {
+      toast.error(err.message || 'Failed to fetch trim details.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const StarRating = ({ rating }) => {
     const n = parseInt(rating, 10);
     if (isNaN(n)) return <span className="rating-na">N/A</span>;
@@ -109,6 +140,7 @@ const VehicleLookup = () => {
         <button className={`vl-tab ${activeTab === 'recalls' ? 'active' : ''}`} onClick={() => setActiveTab('recalls')}>Recalls</button>
         <button className={`vl-tab ${activeTab === 'safety' ? 'active' : ''}`} onClick={() => setActiveTab('safety')}>Safety Ratings</button>
         <button className={`vl-tab ${activeTab === 'complaints' ? 'active' : ''}`} onClick={() => setActiveTab('complaints')}>Complaints</button>
+        <button className={`vl-tab ${activeTab === 'econ' ? 'active' : ''}`} onClick={() => setActiveTab('econ')}>Fuel Economy</button>
       </div>
 
       {activeTab === 'vin' && (
@@ -241,6 +273,40 @@ const VehicleLookup = () => {
                       ))}
                     </>
                   )}
+                </div>
+              )}
+            </div>
+          )}
+          {activeTab === 'econ' && (
+            <div className="vl-action-area">
+              <button className="btn btn-primary" onClick={handleEcon} disabled={loading}>
+                {loading ? 'Searching...' : 'Get EPA Ratings'}
+              </button>
+              {econ && econ.trims && econ.trims.length > 1 && (
+                <div className="vl-trim-picker">
+                  <label className="vl-label">Trim / transmission:</label>
+                  <select
+                    value={econ.vehicle ? econ.vehicle.id : ''}
+                    onChange={(e) => handleEconTrim(e.target.value)}
+                  >
+                    {econ.trims.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
+                  </select>
+                </div>
+              )}
+              {econ && econ.vehicle && (
+                <div className="vl-results">
+                  <h4>{econ.vehicle.year} {econ.vehicle.make} {econ.vehicle.model}{econ.vehicle.trim ? ` — ${econ.vehicle.trim}` : ''}</h4>
+                  <div className="econ-grid">
+                    <div className="econ-item"><span className="econ-num">{econ.vehicle.combinedMpg || '—'}</span><span className="econ-label">Combined MPG</span></div>
+                    <div className="econ-item"><span className="econ-num">{econ.vehicle.cityMpg || '—'}</span><span className="econ-label">City</span></div>
+                    <div className="econ-item"><span className="econ-num">{econ.vehicle.highwayMpg || '—'}</span><span className="econ-label">Highway</span></div>
+                  </div>
+                  <div className="ratings-meta">
+                    {econ.vehicle.fuelType && <span>Fuel: {econ.vehicle.fuelType}</span>}
+                    {econ.vehicle.fuelCostYear && <span>Est. annual fuel cost: ${econ.vehicle.fuelCostYear}</span>}
+                    {econ.vehicle.co2GramsPerMile && <span>CO₂: {econ.vehicle.co2GramsPerMile} g/mi</span>}
+                  </div>
+                  <p className="vl-source">Source: US EPA / fueleconomy.gov</p>
                 </div>
               )}
             </div>

@@ -1,14 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import api from '../../api/client';
 import { applySEO } from '../../utils/seo';
+import AuthContext from '../../context/AuthContext';
+import { toast } from '../../utils/toast';
 import Icon from '../Icons';
 import './PublicProfile.css';
 
 const PublicProfile = () => {
   const { username } = useParams();
+  const { currentUser, token } = useContext(AuthContext);
   const [profile, setProfile] = useState(null);
   const [status, setStatus] = useState('loading');
+  const [social, setSocial] = useState(null);
+  const [followBusy, setFollowBusy] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -18,6 +23,28 @@ const PublicProfile = () => {
       .catch(() => { if (alive) setStatus('missing'); });
     return () => { alive = false; };
   }, [username]);
+
+  useEffect(() => {
+    if (!profile?.id) return;
+    api.getSocialStats(profile.id, token).then(setSocial).catch(() => {});
+  }, [profile?.id, token]);
+
+  const toggleFollow = async () => {
+    if (!token || !profile?.id || followBusy) return;
+    setFollowBusy(true);
+    try {
+      if (social?.viewerFollowing) {
+        await api.unfollowUser(token, profile.id);
+      } else {
+        await api.followUser(token, profile.id);
+      }
+      setSocial(await api.getSocialStats(profile.id, token));
+    } catch (err) {
+      toast.error(err.message || 'Could not update follow');
+    } finally {
+      setFollowBusy(false);
+    }
+  };
 
   useEffect(() => {
     return applySEO({
@@ -61,6 +88,9 @@ const PublicProfile = () => {
             <div className="pp-tagline">
               <span className="pp-tag">@{profile.displayTag || profile.username}</span>
               {profile.premiumStatus && <span className="pp-premium">Premium</span>}
+              {profile.accountType && profile.accountType !== 'member' && (
+                <span className="pp-account-type">{profile.accountType === 'admin' ? 'Staff' : profile.accountType === 'demo' ? 'Demo' : profile.accountType === 'system' ? 'System' : 'Seed'}</span>
+              )}
             </div>
             <div className="pp-meta">
               {(profile.location?.city || profile.location?.state) && (
@@ -71,12 +101,25 @@ const PublicProfile = () => {
           </div>
         </div>
         <div className="pp-stats">
+          <div className="pp-stat"><strong>{social?.followers ?? 0}</strong><span>Followers</span></div>
+          <div className="pp-stat"><strong>{social?.following ?? 0}</strong><span>Following</span></div>
           <div className="pp-stat"><strong>{stats.events ?? 0}</strong><span>Events</span></div>
           <div className="pp-stat"><strong>{stats.threads ?? 0}</strong><span>Threads</span></div>
           <div className="pp-stat"><strong>{stats.posts ?? 0}</strong><span>Posts</span></div>
           <div className="pp-stat"><strong>{(profile.cars || []).length}</strong><span>Garage</span></div>
           <div className="pp-stat"><strong>{stats.listings ?? 0}</strong><span>Listings</span></div>
         </div>
+        {currentUser && profile.id && String(currentUser.id) !== String(profile.id) && (
+          <div className="pp-actions">
+            <button
+              className={`btn ${social?.viewerFollowing ? 'btn-secondary' : 'btn-primary'}`}
+              onClick={toggleFollow}
+              disabled={followBusy}
+            >
+              {social?.viewerFollowing ? 'Following' : 'Follow'}
+            </button>
+          </div>
+        )}
       </header>
 
       {profile.biography && (

@@ -190,5 +190,80 @@ module.exports = function createVehicleRoutes({ createSensitiveLimiter, useLimit
     res.json({ count: simplified.length, results: simplified });
   });
 
+  // Route 5: GET /vehicle/fuel-economy?year=&make=&model=&id=
+  // fueleconomy.gov (US DOE/EPA) — free, no key, XML-only responses.
+  // Resolves trims for a year/make/model then returns real EPA mpg data.
+  const feFetch = async (path) => {
+    const url = `https://www.fueleconomy.gov/ws/rest/${path}`;
+    const cached = nhtsaCacheGet(url);
+    if (cached !== undefined) return { ok: true, data: cached };
+    try {
+      const resp = await fetch(url, {
+        headers: { 'User-Agent': 'CarMatch/1.0 (car-match-community)', Accept: 'application/json' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!resp.ok) return { ok: false, status: resp.status };
+      const text = await resp.text();
+      nhtsaCacheSet(url, text);
+      return { ok: true, data: text };
+    } catch (e) {
+      logger.warn('fueleconomy.gov fetch failed', { error: e.message, path });
+      return { ok: false, status: 502 };
+    }
+  };
+  const feField = (doc, tag) => {
+    // Handles both JSON ({tag: value}) and the XML fallback (<tag>value</tag>).
+    if (doc && typeof doc === 'object') return doc[tag] != null ? String(doc[tag]) : '';
+    const m = String(doc || '').match(new RegExp(`<${tag}>([^<]*)</${tag}>`));
+    return m ? m[1].trim() : '';
+  };
+  const feVehicleDetail = async (id) => {
+    const r = await feFetch(`vehicle/${encodeURIComponent(id)}`);
+    if (!r.ok) return null;
+    let v = r.data;
+    try { v = JSON.parse(r.data); } catch { /* XML fallback handled by feField */ }
+    return {
+      id,
+      year: feField(v, 'year'),
+      make: feField(v, 'make'),
+      model: feField(v, 'model'),
+      trim: feField(v, 'trany') || feField(v, 'atvType'),
+      cityMpg: feField(v, 'city08'),
+      highwayMpg: feField(v, 'highway08'),
+      combinedMpg: feField(v, 'comb08'),
+      fuelType: feField(v, 'fuelType1'),
+      fuelCostYear: feField(v, 'fuelCost08'),
+      co2GramsPerMile: feField(v, 'co2TailpipeGpm'),
+    };
+  };
+
+  router.get('/vehicle/fuel-economy', vehicleLimiter, async (req, res) => {
+    const { year, make, model, id } = req.query;
+    if (id) {
+      const detail = await feVehicleDetail(String(id).replace(/\D/g, ''));
+      if (!detail) return res.status(502).json({ message: 'EPA fuel economy service is unavailable.' });
+      return res.json({ vehicle: detail });
+    }
+    if (!year || !make || !model) {
+      return res.status(400).json({ message: 'year, make, and model (or id) are required.' });
+    }
+    const opts = await feFetch(`vehicle/menu/options?year=${encodeURIComponent(year)}&make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}`);
+    if (!opts.ok) return res.status(502).json({ message: 'EPA fuel economy service is unavailable.' });
+    const trims = [];
+    let parsed = null;
+    try { parsed = JSON.parse(opts.data); } catch { /* XML below */ }
+    const menuItems = parsed && Array.isArray(parsed.menuItem)
+      ? parsed.menuItem
+      : parsed && parsed.menuItem ? [parsed.menuItem]
+      : [...String(opts.data).matchAll(/<menuItem>\s*<text>([^<]*)<\/text>\s*<value>([^<]*)<\/value>\s*<\/menuItem>/g)]
+          .map(m => ({ text: m[1], value: m[2] }));
+    for (const mi of menuItems) {
+      if (mi && mi.text != null && mi.value != null) trims.push({ label: String(mi.text).trim(), id: String(mi.value).trim() });
+    }
+    if (!trims.length) return res.json({ trims: [], vehicle: null });
+    const vehicle = await feVehicleDetail(trims[0].id);
+    res.json({ trims, vehicle });
+  });
+
   return router;
 };

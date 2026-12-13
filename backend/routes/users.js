@@ -206,6 +206,10 @@ module.exports = function createUserRoutes({
         const query = loginId.includes('@') ? { email: loginId } : { username: loginId };
         const dbUser = await getUserModel().findOne(query).lean();
         if (dbUser) {
+          if (dbUser.suspended) {
+            securityEvent('Login blocked (suspended account)', { username: loginId, requestId: req.requestId, ip: req.ip });
+            return res.status(403).json({ message: 'Account suspended.' });
+          }
           const ok = await bcrypt.compare(password, dbUser.password);
           if (!ok) {
             securityEvent('Login failed (password mismatch)', { username: loginId, requestId: req.requestId, ip: req.ip });
@@ -752,6 +756,7 @@ module.exports = function createUserRoutes({
       const loc = user.location || {};
       res.json({
         user: {
+          id: uid,
           username: user.username,
           displayTag: user.displayTag,
           name: user.name,

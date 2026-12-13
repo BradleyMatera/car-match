@@ -910,6 +910,10 @@ async function authenticateToken(req, res, next) {
         orClauses.push({ username: decodedPayload.username });
       }
       const dbUser = orClauses.length ? await UserModel.findOne({ $or: orClauses }).lean() : null;
+      if (dbUser && dbUser.suspended) {
+        securityEvent('Suspended account token rejected', { requestId: req.requestId, userId: payloadUserId });
+        return res.status(403).json({ message: 'Account suspended.' });
+      }
       if (dbUser && dbUser.passwordChangedAt && decodedPayload.iat && new Date(dbUser.passwordChangedAt).getTime() > decodedPayload.iat * 1000) {
         securityEvent('Token rejected (password changed after issue)', { requestId: req.requestId, userId: payloadUserId });
         return res.status(401).json({ message: 'Session expired. Please sign in again.' });
@@ -973,6 +977,18 @@ async function authenticateToken(req, res, next) {
 // Endpoint to simulate upgrading a user to premium
 // Message sending endpoint
 // Private message routes — extracted to ./routes/messages.js.
+app.use('/', require('./routes/admin')({
+  authenticateToken, adminLimiterMiddleware,
+  getUserModel: () => UserModel, getEventModel: () => EventModel, getMessageModel: () => MessageModel,
+  getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getForumReportModel: () => ForumReport,
+  getMarketplaceModel: () => MarketplaceModel, getBusinessModel: () => BusinessModel,
+}));
+app.use('/', require('./routes/social')({
+  authenticateToken, requireWritableStore,
+  getUserModel: () => UserModel, users, notify,
+  getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost,
+  getEventModel: () => EventModel, getMarketplaceModel: () => MarketplaceModel,
+}));
 app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users, notify }));
 // Events domain + routes — helpers shared with refresh pipeline; extracted modules.
 const eventsDomain = require('./events/domain')({ events, getEventModel: () => EventModel, ephemeralAllowed });

@@ -155,6 +155,43 @@ const api = {
       method: 'POST', headers: { ...jsonHeader, ...authHeader(token) },
     })).then(json),
 
+  // --- Social ---
+  followUser: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/follow`, {
+      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) },
+    })).then(json),
+
+  unfollowUser: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/follow`, {
+      method: 'DELETE', headers: { ...jsonHeader, ...authHeader(token) },
+    })).then(json),
+
+  getSocialStats: async (id, token) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(id)}/social`, {
+      headers: token ? authHeader(token) : {},
+    })).then(json),
+
+  getFeed: async (token, limit = 20) =>
+    ok(await fetch(`${API_BASE_URL}/feed?limit=${limit}`, {
+      headers: authHeader(token),
+    })).then(json),
+
+  // --- Admin ---
+  getAdminOverview: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/admin/overview`, { headers: authHeader(token) })).then(json),
+  getAdminUsers: async (token, q = '') =>
+    ok(await fetch(`${API_BASE_URL}/admin/users?q=${encodeURIComponent(q)}`, { headers: authHeader(token) })).then(json),
+  suspendUser: async (token, id, suspend) =>
+    ok(await fetch(`${API_BASE_URL}/admin/users/${encodeURIComponent(id)}/suspend`, {
+      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify({ suspend }),
+    })).then(json),
+  getAdminReports: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/admin/reports`, { headers: authHeader(token) })).then(json),
+  resolveAdminReport: async (token, id, status, removePost = false) =>
+    ok(await fetch(`${API_BASE_URL}/admin/reports/${encodeURIComponent(id)}`, {
+      method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify({ status, removePost }),
+    })).then(json),
+
   getCurrentUser: async () => {
     const token = getStoredToken();
     if (!token) throw new Error('Not authenticated');
@@ -333,6 +370,10 @@ const api = {
     ok(await fetch(`${API_BASE_URL}/vehicle/safety-ratings?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&year=${encodeURIComponent(year)}`)).then(json),
   getComplaints: async (make, model, year) =>
     ok(await fetch(`${API_BASE_URL}/vehicle/complaints?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&year=${encodeURIComponent(year)}`)).then(json),
+  getFuelEconomy: async (make, model, year) =>
+    ok(await fetch(`${API_BASE_URL}/vehicle/fuel-economy?make=${encodeURIComponent(make)}&model=${encodeURIComponent(model)}&year=${encodeURIComponent(year)}`)).then(json),
+  getFuelEconomyById: async (id) =>
+    ok(await fetch(`${API_BASE_URL}/vehicle/fuel-economy?id=${encodeURIComponent(id)}`)).then(json),
 
   // --- Business Directory ---
   createBusiness: async (token, data) =>
