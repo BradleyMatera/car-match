@@ -16,7 +16,10 @@ module.exports = function createEventRoutes({
   // (provider listings, tickets, maps) so the discussion post is a real
   // jumping-off point, not a bare date string.
   const buildEventIntro = (ev) => {
-    const where = [ev.venue?.name, ev.location].filter(Boolean).join(' — ');
+    const locStr = ev.location || '';
+    const where = ev.venue?.name && locStr.startsWith(ev.venue.name)
+      ? locStr
+      : [ev.venue?.name, locStr].filter(Boolean).join(' — ');
     let body = `When: ${ev.dateText || ev.date || 'Date TBD'}\nWhere: ${where || 'TBA'}`;
     if (ev.description) body += `\n\n${ev.description}`;
     const providers = (Array.isArray(ev.providers) ? ev.providers : []).filter((p) => p?.link);
