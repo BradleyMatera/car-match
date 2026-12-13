@@ -218,3 +218,10 @@ Source: `C:\Users\bradm\Downloads\Review` (25 discipline reports + 17 page revie
 - **Fix** (`7aa7adf`): `CarSchema.id: Number` cast-rejected the frontend's `car-<ts>` ids → **every garage save 500'd on prod**. Now Mixed. Verified 200 on rev 00063.
 - **Fix**: stale v1 Events test placeholder (`/search events by title/i` → `/search by title or location/i`) — pre-existing failure, now 82/82 frontend tests.
 - Bradley-pending still: rotate Resend key; Resend webhook → `RESEND_WEBHOOK_SECRET` secret + binding.
+
+## Cycle 4 continuation 2 — clubs + maintenance records (rev 00064)
+
+- **Clubs vertical** (`ba7d494`): `models/club.js` (owner + member roster w/ usernames), `routes/clubs.js` dual-mode — `GET /clubs?q=`, `POST /clubs` (name ≥3, case-insensitive unique, owner auto-member), `GET/PATCH/DELETE /clubs/:id` (owner|admin only), `POST /:id/join` (409 dupe, notifies owner via `system`), `DELETE /:id/leave` (owner 400). `/clubs` v2 page: browse/search/detail (`?club=`), create/edit forms, join/leave. Nav + footer + sitemap + prerender wired. `tests/clubs.test.js` 5 tests (51/51 suite). Prod E2E rev 00064: create→join→notify→leave→owner-400→delete, accounts cleaned.
+- **Maintenance records** (`ba7d494`): `JournalEntrySchema.type` ∈ maintenance|upgrade|event|note + `odometer`; garage work-log captures both and badges entries; public profile shows the type label.
+- **api client hardening** (`ba7d494`): `STATUS_FALLBACKS` — friendly messages for non-JSON error bodies (429/503/GFE etc.) instead of `HTTP <status>`. Beta #6 residual.
+- Beta #8 (forums new-thread submit) verified already fixed — `Create Thread` button exists in legacy Forums modal.
