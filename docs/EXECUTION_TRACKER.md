@@ -197,3 +197,13 @@ Source: `C:\Users\bradm\Downloads\Review` (25 discipline reports + 17 page revie
 - Club icons wired: flag→events/feed, message→discussions, tag→parts, wrench→shops
 - `motion.css` imported once in `index.jsx`; SVG favicon + ico fallback
 - Verified: prod build green, local preview screenshotted (hero/logo/quick actions render)
+
+## Batch 5 — T15-03 member safety (blocks + typed abuse reports) — rev 00058
+
+- `models/safety.js`: `UserBlock` (unique pair) + `AbuseReport` (typed targets: message/listing/user/business, reason enum, evidence snapshot, `caseId` receipt, 90d TTL retention)
+- `routes/safety.js`: POST/DELETE `/users/:id/block`, `GET /users/me/blocks`, `POST /reports` (dedupe → same caseId), `GET /reports/mine`. Blocks dual-mode; reports 503 without DB (forum-report contract)
+- Enforcement: `isBlockedBetween` guards `POST /messages` + `POST /users/:id/follow` (symmetric, indistinguishable 403); `notify` gained `actorId` + `didBlock` suppression (no in-app notif, no email)
+- Admin queue unions forum + abuse reports; pending count includes both; PATCH resolves either collection
+- Frontend: `Safety/` component (ReportDialog reason picker + case receipt, BlockButton) wired into Marketplace listing detail, MessagesPage received items, PublicProfile; Profile settings Safety card (blocks list + unblock + case status); client.js safety methods
+- Tests: `tests/safety.test.js` 4 new (31/31 green)
+- Prod E2E (rev 00058): block→403 both directions + follow 403, report→CM-D4DB5C66 + dedupe + /reports/mine status, unblock→201. 4 throwaway accounts + artifacts cleaned
