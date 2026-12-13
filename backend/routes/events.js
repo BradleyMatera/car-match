@@ -122,7 +122,7 @@ module.exports = function createEventRoutes({
             userId: ownerId,
             type: 'event_rsvp',
             text: `${req.user.username} is attending "${String(ev.title || ev.name || 'your event').slice(0, 60)}"`,
-            link: '/events',
+            link: `/events?event=${ev._id || ev.id}`,
           });
         }
         return res.status(201).json({ message: 'RSVP successful', data: domain.normalizeEventRecord(updated) });

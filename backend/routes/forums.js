@@ -166,7 +166,7 @@ module.exports = function createForumRoutes({ authenticateToken, requireWritable
             userId: thread.authorId,
             type: 'forum_reply',
             text: `${req.user.username} replied to your thread "${String(thread.title).slice(0, 60)}"`,
-            link: '/forums',
+            link: `/forums?open=${thread._id}`,
           });
         }
         return res.status(201).json(post.toObject());

@@ -5,7 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
 import Icon from '../Icons';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 const CATEGORIES = [
   { value: '', label: 'All' },
@@ -77,6 +77,15 @@ const Marketplace = () => {
   }, [token]);
 
   useEffect(() => { fetchSaved(); }, [fetchSaved]);
+
+  const routerLocation = useLocation();
+  useEffect(() => {
+    const lid = new URLSearchParams(routerLocation.search).get('listing');
+    if (!lid) return;
+    api.getListing(lid)
+      .then((data) => { const l = data?.data || data?.listing || data; if (l && (l.id || l._id)) setSelectedListing(l); })
+      .catch(() => {});
+  }, [routerLocation.search]);
 
   const toggleSave = async (item, e) => {
     if (e) e.stopPropagation();

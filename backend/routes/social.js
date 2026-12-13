@@ -148,10 +148,10 @@ module.exports = function createSocialRoutes({
           getEventModel ? getEventModel().find({ createdByUsername: { $in: names } }).sort({ createdAt: -1 }).limit(limit).lean() : [],
           getMarketplaceModel ? getMarketplaceModel().find({ sellerUsername: { $in: names }, status: 'active' }).sort({ createdAt: -1 }).limit(limit).lean() : [],
         ]);
-        for (const t of threads) items.push({ kind: 'thread', id: String(t._id), title: t.title, by: t.authorUsername, link: `/forums?thread=${t._id}`, at: t.createdAt });
-        for (const p of posts) items.push({ kind: 'post', id: String(p._id), title: (p.body || '').slice(0, 90), by: p.authorUsername, link: `/forums?thread=${p.threadId}`, at: p.createdAt });
-        for (const e of events) items.push({ kind: 'event', id: String(e._id), title: e.name || e.title, by: e.createdByUsername, link: `/events/${e._id}`, at: e.createdAt });
-        for (const l of listings) items.push({ kind: 'listing', id: String(l._id), title: l.title, by: l.sellerUsername, link: `/marketplace/${l._id}`, at: l.createdAt });
+        for (const t of threads) items.push({ kind: 'thread', id: String(t._id), title: t.title, by: t.authorUsername, link: `/forums?open=${t._id}`, at: t.createdAt });
+        for (const p of posts) items.push({ kind: 'post', id: String(p._id), title: (p.body || '').slice(0, 90), by: p.authorUsername, link: `/forums?open=${p.threadId}`, at: p.createdAt });
+        for (const e of events) items.push({ kind: 'event', id: String(e._id), title: e.name || e.title, by: e.createdByUsername, link: `/events?event=${e._id}`, at: e.createdAt });
+        for (const l of listings) items.push({ kind: 'listing', id: String(l._id), title: l.title, by: l.sellerUsername, link: `/marketplace?listing=${l._id}`, at: l.createdAt });
       }
       items.sort((a, b) => new Date(b.at) - new Date(a.at));
       res.json({ data: items.slice(0, limit) });
