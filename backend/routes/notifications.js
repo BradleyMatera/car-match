@@ -88,7 +88,8 @@ module.exports.makeNotifier = ({ getNotificationModel, notifications, getUserMod
       const prefKey = EMAIL_PREF_BY_TYPE[type];
       if (!prefKey || !getUserModel || mongoose.connection.readyState !== 1 || !getUserModel()) return;
       const recipient = await getUserModel().findById(userId).select('email preferences.notifications').lean();
-      if (!recipient || !recipient.email) return;
+      // Registration stores username@example.com placeholders — never send to them.
+      if (!recipient || !recipient.email || /@example\.com$/i.test(recipient.email)) return;
       const prefs = (recipient.preferences && recipient.preferences.notifications) || {};
       if (prefs[prefKey] === false) return;
       const { sendEmail, notificationEmail } = require('../utils/mailer');
