@@ -12,7 +12,7 @@ const { randomUUID, createHash } = require('crypto');
 const { logger, securityEvent } = require('./logger');
 const { createRateLimits } = require('./middleware/rateLimits');
 const { ForumThread, ForumPost, ForumCategory, ForumReport } = require('./models/forum');
-let UserModel, EventModel, MessageModel, NotificationModel; // loaded only when Mongo is configured
+let UserModel, EventModel, MessageModel, NotificationModel, PasswordResetTokenModel; // loaded only when Mongo is configured
 let BusinessModel, ReviewModel, MarketplaceModel; // Business Directory + Marketplace models
 let DiscoveredEventModel; // SerpAPI-discovered real-world car events (cached)
 
@@ -641,6 +641,7 @@ if (MONGODB_URI) {
       ({ BusinessModel, ReviewModel, MarketplaceModel } = require('./models/business'));
       ({ DiscoveredEventModel } = require('./models/discoveredEvent'));
       NotificationModel = require('./models/notification');
+      PasswordResetTokenModel = require('./models/passwordResetToken');
       // Seed demo forum threads if none
       const count = await ForumThread.countDocuments();
       if (count === 0) {
@@ -826,7 +827,7 @@ app.use('/', notifModule({ authenticateToken, getNotificationModel: () => Notifi
 // Forums API + /stats/site — extracted to ./routes/forums.js.
 app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel, notify }));
 // Auth + user routes — extracted to ./routes/users.js.
-app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel }));
+app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel }));
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
@@ -860,6 +861,10 @@ async function authenticateToken(req, res, next) {
         orClauses.push({ username: decodedPayload.username });
       }
       const dbUser = orClauses.length ? await UserModel.findOne({ $or: orClauses }).lean() : null;
+      if (dbUser && dbUser.passwordChangedAt && decodedPayload.iat && new Date(dbUser.passwordChangedAt).getTime() > decodedPayload.iat * 1000) {
+        securityEvent('Token rejected (password changed after issue)', { requestId: req.requestId, userId: payloadUserId });
+        return res.status(401).json({ message: 'Session expired. Please sign in again.' });
+      }
       if (dbUser) {
         fullUser = {
           id: dbUser._id.toString(),

@@ -4,6 +4,7 @@ import './Login.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { applySEO } from '../../utils/seo';
 import { toast } from '../../utils/toast';
+import api from '../../api/client';
 import Icon from '../Icons';
 
 const Login = () => {
@@ -66,17 +67,15 @@ const Login = () => {
   const handleForgotPassword = async (e) => {
     e.preventDefault();
     if (!forgotEmail.trim()) {
-      setError("Please enter your email address.");
+      setError("Please enter your username or email address.");
       return;
     }
     setLoading(true);
     setError(null);
-    // Best-effort — backend may not have this endpoint yet
     try {
-      // Simulate request — show success message regardless to avoid email enumeration
-      await new Promise(r => setTimeout(r, 800));
+      await api.forgotPassword(forgotEmail.trim());
       setForgotSent(true);
-      toast.info("If an account exists for that email, reset instructions have been sent.");
+      toast.info("If that account has a deliverable email, a reset link is on its way.");
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
     } finally {
@@ -91,7 +90,7 @@ const Login = () => {
         <div className="auth-card">
           <div className="auth-logo"><Icon name="flagCheckered" size={22} strokeWidth={1.9} /><span>CAR<em>MATCH</em></span></div>
           <h2>Reset Password</h2>
-          <p className="auth-subtitle">Enter your email and we'll send you reset instructions.</p>
+          <p className="auth-subtitle">Enter your username or email and we'll send you a reset link.</p>
 
           {forgotSent ? (
             <div className="auth-success-banner">
@@ -105,12 +104,12 @@ const Login = () => {
             <form onSubmit={handleForgotPassword} className="auth-form">
               {error && <div className="auth-error">{error}</div>}
               <div className="auth-field">
-                <label>Email Address</label>
+                <label>Username or Email</label>
                 <input
-                  type="email"
+                  type="text"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  placeholder="you@email.com"
+                  placeholder="username or you@email.com"
                   disabled={loading}
                   autoFocus
                 />

@@ -3,10 +3,12 @@
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { logger, securityEvent } = require('../logger');
 const { geocodeLocation } = require('../utils');
 const escapeRegExp = require('../utils/escapeRegExp');
+const { sendEmail, passwordResetEmail } = require('../utils/mailer');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_VERSION = process.env.TOKEN_VERSION || '1';
@@ -24,6 +26,7 @@ const sanitizeUser = (user) => {
 module.exports = function createUserRoutes({
   authenticateToken, requireWritableStore, authLimiterMiddleware,
   getUserModel, users, getEventModel, getForumThreadModel, getForumPostModel, getMarketplaceModel,
+  getPasswordResetTokenModel,
 }) {
   const router = express.Router();
 
@@ -328,7 +331,68 @@ module.exports = function createUserRoutes({
     }
   });
 
-  // Middleware to verify JWT
+  // Password recovery — deliberately identical responses (no account enumeration).
+  const FORGOT_OK = { message: 'If that account has a deliverable email, a reset link is on its way.' };
+
+  router.post('/auth/forgot-password', authLimiterMiddleware, async (req, res) => {
+    try {
+      const identifier = String(req.body?.identifier || '').trim();
+      if (!identifier || mongoose.connection.readyState !== 1 || !getUserModel() || !getPasswordResetTokenModel?.()) {
+        return res.json(FORGOT_OK);
+      }
+      const query = identifier.includes('@') ? { email: identifier } : { username: identifier };
+      const dbUser = await getUserModel().findOne(query).lean();
+      if (!dbUser || !dbUser.email || dbUser.email.endsWith('@example.com')) return res.json(FORGOT_OK);
+
+      const token = crypto.randomBytes(32).toString('hex');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      await getPasswordResetTokenModel().deleteMany({ userId: dbUser._id });
+      await getPasswordResetTokenModel().create({
+        userId: dbUser._id, tokenHash, expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      });
+      const { subject, text, html } = passwordResetEmail({ link: `/reset-password?token=${token}` });
+      await sendEmail({ to: dbUser.email, subject, text, html });
+      securityEvent('Password reset requested', { requestId: req.requestId, userId: dbUser._id.toString(), ip: req.ip });
+      res.json(FORGOT_OK);
+    } catch (error) {
+      logger.error('Forgot-password error', { error: error.message, requestId: req.requestId });
+      res.json(FORGOT_OK);
+    }
+  });
+
+  router.post('/auth/reset-password', authLimiterMiddleware, async (req, res) => {
+    try {
+      const { token, newPassword } = req.body || {};
+      const pw = String(newPassword || '');
+      if (!token || pw.length < REGISTRATION_RULES.password.min || pw.length > REGISTRATION_RULES.password.max) {
+        return res.status(400).json({ message: 'A valid reset token and a password of 8-128 characters are required' });
+      }
+      if (mongoose.connection.readyState !== 1 || !getUserModel() || !getPasswordResetTokenModel?.()) {
+        return res.status(503).json({ message: 'Password reset is unavailable right now' });
+      }
+      const tokenHash = crypto.createHash('sha256').update(String(token)).digest('hex');
+      const doc = await getPasswordResetTokenModel().findOne({ tokenHash, usedAt: null, expiresAt: { $gt: new Date() } });
+      if (!doc) return res.status(400).json({ message: 'Reset link is invalid or has expired' });
+
+      const hashed = await bcrypt.hash(pw, saltRounds);
+      await getUserModel().updateOne(
+        { _id: doc.userId },
+        { $set: { password: hashed, passwordChangedAt: new Date() } }
+      );
+      await getPasswordResetTokenModel().updateOne({ _id: doc._id }, { $set: { usedAt: new Date() } });
+      await getPasswordResetTokenModel().deleteMany({ userId: doc.userId, _id: { $ne: doc._id } });
+
+      // Evict any stale in-memory copy so an old password hash can't linger.
+      const idx = users.findIndex(u => String(u.id) === String(doc.userId));
+      if (idx > -1) users.splice(idx, 1);
+
+      securityEvent('Password reset completed', { requestId: req.requestId, userId: doc.userId.toString(), ip: req.ip });
+      res.json({ message: 'Password updated. You can now sign in.' });
+    } catch (error) {
+      logger.error('Reset-password error', { error: error.message, requestId: req.requestId });
+      res.status(500).json({ message: 'Error resetting password' });
+    }
+  });
 
   router.put('/users/:userId/upgrade-to-premium', authenticateToken, requireWritableStore, async (req, res) => {
     // In a real app, only an admin or a payment success callback would hit this.

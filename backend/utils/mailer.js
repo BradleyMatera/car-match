@@ -44,4 +44,22 @@ const notificationEmail = ({ text, link }) => ({
 </div>`,
 });
 
-module.exports = { sendEmail, notificationEmail };
+const shell = (bodyHtml) => `<div style="font-family:system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px;background:#0b0b0f;color:#e8e8ec;border-radius:8px">
+  <div style="font-size:12px;letter-spacing:2px;color:#f0a500;text-transform:uppercase;margin-bottom:12px">CarMatch</div>
+  ${bodyHtml}
+</div>`;
+
+const ctaButton = (href, label) => `<a href="${href}" style="display:inline-block;background:#e10600;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:600">${esc(label)}</a>`;
+
+const passwordResetEmail = ({ link }) => {
+  const url = `${SITE_URL}${link}`;
+  return {
+    subject: 'Reset your CarMatch password',
+    text: `Someone requested a password reset for your CarMatch account.\n\nReset your password: ${url}\n\nThis link expires in 1 hour. If you didn't request this, you can ignore this email — your password won't change.\n\n— CarMatch`,
+    html: shell(`<p style="font-size:15px;line-height:1.5;margin:0 0 16px">Someone requested a password reset for your CarMatch account.</p>
+  <p style="margin:0 0 16px">${ctaButton(url, 'Reset password')}</p>
+  <p style="font-size:11px;color:#828a95">This link expires in 1 hour. If you didn't request this, ignore this email — your password won't change.</p>`),
+  };
+};
+
+module.exports = { sendEmail, notificationEmail, passwordResetEmail, shell, ctaButton };

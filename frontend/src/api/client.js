@@ -135,6 +135,16 @@ const api = {
     };
   },
 
+  forgotPassword: async (identifier) =>
+    ok(await fetch(`${API_BASE_URL}/auth/forgot-password`, {
+      method: 'POST', headers: jsonHeader, body: JSON.stringify({ identifier }),
+    })).then(json),
+
+  resetPassword: async (token, newPassword) =>
+    ok(await fetch(`${API_BASE_URL}/auth/reset-password`, {
+      method: 'POST', headers: jsonHeader, body: JSON.stringify({ token, newPassword }),
+    })).then(json),
+
   getCurrentUser: async () => {
     const token = getStoredToken();
     if (!token) throw new Error('Not authenticated');
