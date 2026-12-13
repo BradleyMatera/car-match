@@ -14,7 +14,7 @@ npm run preview                # serve the production build locally
 
 ## Layout
 
-- `index.html` (root) — Vite entry HTML with all SEO/meta/JSON-LD. `src/index.jsx` — React entry. `src/App.jsx` — root component, `HashRouter`, route table.
+- `index.html` (root) — Vite entry HTML with all SEO/meta/JSON-LD. `src/index.jsx` — React entry. `src/App.jsx` — root component, `BrowserRouter` w/ `basename` = Vite `BASE_URL`, route table.
 - `src/api/client.js` — **the only module that talks to the backend**. All fetch calls live here. Add new endpoints here; do not `fetch` from components.
 - `src/context/AuthContext.jsx` — session state (`currentUser`, `token`, `login`, `logout`, `updateCurrentUser`). Token + user persisted in `localStorage` (`authToken`, `currentUser`). Hydrates on mount via `api.getCurrentUser()`; clears stale session on failure.
 - `src/components/<Feature>/` — one folder per feature: `Home`, `Events`, `Forums`, `Profile`, `MessagesPage`, `Login`, `SignUp`, `Layout`, plus design-system primitives (`Container`, `Flex`, `Grid`, `Section`, `Spacing`). Each has `index.jsx`, `<Feature>.css`, and usually a `README.md`. Tests live as `*.test.jsx` beside components.
@@ -23,9 +23,10 @@ npm run preview                # serve the production build locally
 
 ## Routing
 
-`HashRouter` (so GitHub Pages works without server rewrites). Routes in `App.js`:
-- Guests (logged out) can browse `/` (Discover), `/events`, `/forums`, `/marketplace`, `/businesses`, `/login`, `/signup`. Components gate authed actions individually; protected-only pages (`/profile`, `/messages`, `/settings`, `/layout-example`) redirect to `/login`.
-- Logged in: all of the above plus `/profile`, `/messages`, `/settings`, `/layout-example`.
+`BrowserRouter` with `basename={import.meta.env.BASE_URL}` (a `404.html` SPA-fallback redirect makes deep links work on GitHub Pages). Routes in `App.jsx`:
+- Guests (logged out) can browse `/` (Discover), `/events`, `/forums`, `/marketplace`, `/businesses` (Shops), `/members`, `/u/:username`, `/vehicle-lookup` (Garage Tools), `/login`, `/signup`, `/reset-password`, `/verify-email`. Components gate authed actions individually; protected-only pages redirect to `/login`.
+- Logged in: all of the above plus `/feed`, `/messages`, `/profile`, `/settings`, `/admin` (admin role only).
+- Deep-link params: `/forums?open=<threadId>`, `/events?event=<id>`, `/marketplace?listing=<id>` — feed items and notifications emit these shapes.
 
 ## API base URL resolution (`src/api/client.js`)
 

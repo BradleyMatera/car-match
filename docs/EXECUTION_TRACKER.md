@@ -126,3 +126,11 @@ Status codes: **proposed / in-progress / implemented / tested / deployed / verif
 - 2026-12-13: **EPA fuel economy** — `/vehicle/fuel-economy` proxy (fueleconomy.gov, free/no-key, Accept:JSON w/ XML fallback, cached) + Fuel Economy tab in Garage Tools w/ trim picker. LIMITATION: fueleconomy.gov refuses connections from both this machine AND Cloud Run egress (ECONNRESET — DOE blocks datacenter ASNs); route returns honest 502, UI shows unavailable. Code verified correct against live XML shape via r.jina.ai mirror.
 
 - OPEN for next cycle: §8 full design pass (bradley-design-standard), §13 expanded automated tests, more §6 verticals (clubs, maintenance records, build journals, global search), data export endpoint, Resend key rotation + webhook secret, event-reminder scheduled emails.
+
+## Cycle 3 continuation (rev 00050)
+
+- 2026-12-13: **§8 design pass** — audited new surfaces on prod via Playwright (login/forgot form, feed, public profile w/ Seed badge + Following state, members roster, admin denied state): all on-system (carbon surfaces, amber accent, display font, hand-drawn icons, CSS tokens). No generic-AI patterns found in new work.
+- 2026-12-13: **Found+fixed dead deep links** — feed emitted `/forums?thread=` (Forums only honors `?open=`), `/events/:id` + `/marketplace/:id` (no such routes). Feed + forum_reply/event_rsvp notifications now emit `?open=`/`?event=`/`?listing=`; Forums accepts `?thread=` alias; new `?listing=` deep-link on Marketplace. Verified on prod.
+- 2026-12-13: **Suspension enforcement gap** — suspended flag was only checked on DB-mode login + token verify; memory-mode (dev/demo) login and token path skipped it. Now enforced in both modes.
+- 2026-12-13: **§13 test expansion** — backend `tests/social.test.js`: 10 tests (follow/unfollow/counts/viewerFollowing, follow→notification delivery, self-follow 400, feed auth+empty, forgot-password anti-enumeration, reset validation, admin 403 member + 503 honest-fail without db). Suite now 26/26.
+- 2026-12-13: **Docs** — frontend/AGENTS.md corrected (BrowserRouter+basename, current route list, deep-link param contract); backend/AGENTS.md updated (routes/models/auth endpoints inventory). Audit throwaway `design_audit` deleted + notifs cleaned.
