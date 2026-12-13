@@ -135,6 +135,19 @@ const routes = [
     },
   },
   {
+    path: 'clubs',
+    title: 'Clubs — CarMatch',
+    description: 'Member-run car clubs — find your crew or start your own.',
+    h1: 'Clubs',
+    lead: 'Member-run car clubs — find your crew or start your own.',
+    body: async () => {
+      const res = await fetchJson('/clubs');
+      const items = ((res && res.data) || [])
+        .map((c) => li(`${SITE}/clubs?club=${c.id}`, c.name, `${c.memberCount} members · led by ${c.ownerUsername}`));
+      return list(items, 'No clubs yet — the first one is yours to start.');
+    },
+  },
+  {
     path: 'vehicle-lookup',
     title: 'Vehicle Lookup — CarMatch',
     description: 'Decode a VIN or check factory recalls and specs.',

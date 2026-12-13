@@ -17,6 +17,7 @@ let BusinessModel, ReviewModel, MarketplaceModel; // Business Directory + Market
 let UserBlockModel, AbuseReportModel; // member safety (blocks + typed abuse reports)
 let DiscoveredEventModel; // SerpAPI-discovered real-world car events (cached)
 let SessionModel; // per-login session records (revocation + login history)
+let ClubModel; // member-run car clubs
 
 // Geocode a city+state into lat/lon using OpenStreetMap Nominatim (free, no API key).
 // Returns { lat, lon } or null on failure. Rate-limited to 1 req/sec by Nominatim fair-use policy.
@@ -242,6 +243,7 @@ const marketplaceListings = [];
 const rsvps = [];
 const notifications = [];
 const userBlocks = []; // in-memory fallback for blocks when Mongo is off
+const clubs = []; // in-memory fallback for car clubs
 const sessions = []; // in-memory fallback for session records when Mongo is off
 const sessionStore = require('./utils/sessions')({ getSessionModel: () => SessionModel, sessions });
 
@@ -692,6 +694,7 @@ if (MONGODB_URI) {
       EmailVerificationTokenModel = require('./models/emailVerificationToken');
       ({ UserBlock: UserBlockModel, AbuseReport: AbuseReportModel } = require('./models/safety'));
       SessionModel = require('./models/session');
+      ClubModel = require('./models/club');
       require('./models/emailOutbox');
       require('./models/emailSuppression');
       // Seed dynamic forum categories if none exist
@@ -1003,6 +1006,7 @@ app.use('/', require('./routes/search')({
   getMarketplaceModel: () => MarketplaceModel, getBusinessModel: () => BusinessModel,
 }));
 app.use('/', require('./routes/messages')({ authenticateToken, requireWritableStore, messageWriteLimiter, getMessageModel: () => MessageModel, getUserModel: () => UserModel, messages, users, notify, isBlockedBetween }));
+app.use('/', require('./routes/clubs')({ authenticateToken, requireWritableStore, getClubModel: () => ClubModel, clubs, notify }));
 // Events domain + routes — helpers shared with refresh pipeline; extracted modules.
 const eventsDomain = require('./events/domain')({ events, getEventModel: () => EventModel, ephemeralAllowed });
 const { computeNextEventId, normalizeEventRecord, findEventByParam, syncEventCache } = eventsDomain;

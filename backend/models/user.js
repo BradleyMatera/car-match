@@ -13,6 +13,7 @@ const ActivitySchema = new mongoose.Schema({
 
 const JournalEntrySchema = new mongoose.Schema({
   id: String,
+  type: { type: String, enum: ['maintenance', 'upgrade', 'event', 'note'], default: 'note' },
   date: String, // YYYY-MM-DD
   title: String,
   note: String,

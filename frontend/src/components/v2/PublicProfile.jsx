@@ -7,6 +7,8 @@ import { toast } from '../../utils/toast';
 import { V2Header, V2Footer } from './Chrome';
 import { ReportDialog, BlockButton } from '../Safety';
 
+const JOURNAL_TYPE_LABELS = { maintenance: 'Maintenance', upgrade: 'Upgrade', event: 'Event' };
+
 // Race layout for system accounts; human members get the same structure with
 // bio, builds and connections. Machine provenance is always labeled.
 const PublicProfileV2 = () => {
@@ -124,7 +126,7 @@ const PublicProfileV2 = () => {
                       .slice(0, 3)
                       .map(e => (
                         <div key={e.id} className="v2-line" style={{ cursor: 'default' }}>
-                          <span className="v2-eyebrow">{e.date || '—'}</span>
+                          <span className="v2-eyebrow">{JOURNAL_TYPE_LABELS[e.type] ? `${JOURNAL_TYPE_LABELS[e.type]}　 /　 ` : ''}{e.date || '—'}</span>
                           <span><strong>{e.title}</strong>{e.note && <p>{e.note.slice(0, 90)}</p>}</span>
                           <span aria-hidden="true">↗</span>
                         </div>

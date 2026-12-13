@@ -12,14 +12,26 @@ const API_BASE_URL = (
 );
 
 const json = (resp) => resp.json();
+const STATUS_FALLBACKS = {
+  400: 'The request was rejected — check the submitted values.',
+  401: 'Your session has expired — please sign in again.',
+  403: 'You do not have permission to do that.',
+  404: 'Not found — it may have been removed.',
+  408: 'The request timed out — please try again.',
+  413: 'That upload is too large.',
+  429: 'Too many requests — slow down and try again shortly.',
+  500: 'Server error — please try again.',
+  502: 'The service is unreachable right now — try again shortly.',
+  503: 'The service is temporarily unavailable — try again shortly.',
+};
 const ok = async (resp) => {
   if (!resp.ok) {
-    let msg = `HTTP ${resp.status}`;
+    let msg;
     try {
       const e = await resp.json();
       if (e && e.message) msg = e.message;
     } catch {}
-    const err = new Error(msg);
+    const err = new Error(msg || STATUS_FALLBACKS[resp.status] || `HTTP ${resp.status}`);
     err.status = resp.status;
     throw err;
   }
@@ -467,6 +479,21 @@ const api = {
 
   getSavedListings: async (token) =>
     ok(await fetch(`${API_BASE_URL}/users/me/saved-listings`, { headers: { ...authHeader(token) } })).then(json),
+
+  getClubs: async (q = '') =>
+    ok(await fetch(`${API_BASE_URL}/clubs${q ? `?q=${encodeURIComponent(q)}` : ''}`)).then(json),
+  getClub: async (id) =>
+    ok(await fetch(`${API_BASE_URL}/clubs/${encodeURIComponent(id)}`)).then(json),
+  createClub: async (token, payload) =>
+    ok(await fetch(`${API_BASE_URL}/clubs`, { method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify(payload) })).then(json),
+  updateClub: async (token, id, payload) =>
+    ok(await fetch(`${API_BASE_URL}/clubs/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify(payload) })).then(json),
+  deleteClub: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/clubs/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
+  joinClub: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/clubs/${encodeURIComponent(id)}/join`, { method: 'POST', headers: { ...jsonHeader, ...authHeader(token) }, body: '{}' })).then(json),
+  leaveClub: async (token, id) =>
+    ok(await fetch(`${API_BASE_URL}/clubs/${encodeURIComponent(id)}/leave`, { method: 'DELETE', headers: { ...authHeader(token) } })).then(json),
 };
 
 export default api;

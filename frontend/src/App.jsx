@@ -44,6 +44,7 @@ const MessagesV2 = lazy(() => import('./components/v2/Messages'));
 const VehicleLookupV2 = lazy(() => import('./components/v2/VehicleLookup'));
 const ProfileV2 = lazy(() => import('./components/v2/Profile'));
 const AdminV2 = lazy(() => import('./components/v2/Admin'));
+const ClubsV2 = lazy(() => import('./components/v2/Clubs'));
 
 const V2Routes = ({ isLoggedIn }) => (
   <Routes>
@@ -55,6 +56,7 @@ const V2Routes = ({ isLoggedIn }) => (
     <Route path="/marketplace" element={<MarketplaceV2 />} />
     <Route path="/u/:username" element={<PublicProfileV2 />} />
     <Route path="/members" element={<MembersV2 />} />
+    <Route path="/clubs" element={<ClubsV2 />} />
     <Route path="/search" element={<SearchV2 />} />
     <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <LoginV2 />} />
     <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUpV2 />} />

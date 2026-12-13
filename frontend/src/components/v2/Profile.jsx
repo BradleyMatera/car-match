@@ -20,7 +20,8 @@ const NOTIF_ROWS = [
 ];
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const EMPTY_VEHICLE = { name: '', make: '', model: '', year: '', description: '' };
-const EMPTY_JOURNAL = () => ({ title: '', date: new Date().toISOString().slice(0, 10), note: '', cost: '' });
+const EMPTY_JOURNAL = () => ({ type: 'maintenance', title: '', date: new Date().toISOString().slice(0, 10), note: '', cost: '', odometer: '' });
+const JOURNAL_TYPES = [['maintenance', 'Maintenance'], ['upgrade', 'Upgrade'], ['event', 'Event'], ['note', 'Note']];
 
 const ProfileV2 = () => {
   const { currentUser, token, updateCurrentUser, logout } = useContext(AuthContext);
@@ -146,11 +147,13 @@ const ProfileV2 = () => {
     if (!data.title.trim()) { toast.info('Give the entry a title.'); return; }
     const entry = {
       id: `j-${Date.now()}`,
+      type: JOURNAL_TYPES.some(([k]) => k === data.type) ? data.type : 'note',
       title: data.title.trim(),
       date: data.date || new Date().toISOString().slice(0, 10),
       note: data.note.trim(),
     };
     if (data.cost !== '' && !Number.isNaN(Number(data.cost))) entry.cost = Number(data.cost);
+    if (data.odometer !== '' && !Number.isNaN(Number(data.odometer))) entry.odometer = Number(data.odometer);
     const updatedCars = cars.map(c =>
       c.id === carId ? { ...c, journal: [...(c.journal || []), entry] } : c);
     if (await persist({ cars: updatedCars })) setJournalForm(null);
@@ -367,17 +370,29 @@ const ProfileV2 = () => {
                     {journal.length === 0 && journalForm?.carId !== car.id && <p>No entries yet — log the first bit of work.</p>}
                     {journal.map(e => (
                       <div key={e.id} className="v2-line" style={{ cursor: 'default', alignItems: 'flex-start' }}>
-                        <span className="v2-eyebrow">{e.date || '—'}</span>
+                        <span className="v2-eyebrow">{JOURNAL_TYPES.find(([k]) => k === e.type)?.[1] || 'Note'}　 /　 {e.date || '—'}</span>
                         <span>
                           <strong>{e.title}</strong>
                           {e.note && <p>{e.note}</p>}
-                          {e.cost != null && <p>Cost: ${Number(e.cost).toLocaleString()}</p>}
+                          {(e.cost != null || e.odometer != null) && (
+                            <p>
+                              {e.cost != null && `Cost: $${Number(e.cost).toLocaleString()}`}
+                              {e.cost != null && e.odometer != null && ' · '}
+                              {e.odometer != null && `${Number(e.odometer).toLocaleString()} mi`}
+                            </p>
+                          )}
                         </span>
                         <button className="v2-ghost v2-btn" style={{ padding: '4px 10px' }} onClick={() => deleteJournalEntry(car.id, e.id)} aria-label={`Delete entry ${e.title}`}>×</button>
                       </div>
                     ))}
                     {journalForm?.carId === car.id ? (
                       <div style={{ marginTop: 10 }}>
+                        <label className="v2-label">Type
+                          <select className="v2-field" value={journalForm.data.type}
+                            onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, type: e.target.value } }))}>
+                            {JOURNAL_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                          </select>
+                        </label>
                         <label className="v2-label">Title
                           <input className="v2-field" value={journalForm.data.title} placeholder="New coilovers fitted"
                             onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, title: e.target.value } }))} />
@@ -389,6 +404,10 @@ const ProfileV2 = () => {
                         <label className="v2-label">Cost (optional)
                           <input className="v2-field" type="number" min="0" step="0.01" value={journalForm.data.cost} placeholder="250"
                             onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, cost: e.target.value } }))} />
+                        </label>
+                        <label className="v2-label">Odometer (optional)
+                          <input className="v2-field" type="number" min="0" value={journalForm.data.odometer} placeholder="45200"
+                            onChange={e => setJournalForm(f => ({ ...f, data: { ...f.data, odometer: e.target.value } }))} />
                         </label>
                         <label className="v2-label">Notes
                           <textarea className="v2-field" rows={3} value={journalForm.data.note} placeholder="What was done, parts used, who did the work…"

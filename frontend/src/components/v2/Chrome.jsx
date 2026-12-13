@@ -14,6 +14,7 @@ export const Mark = ({ width = 43, height = 30 }) => (
 const NAV_LINKS = [
   ['Events', '/events'],
   ['Garages', '/profile?tab=garage'],
+  ['Clubs', '/clubs'],
   ['Forums', '/forums'],
   ['Marketplace', '/marketplace'],
   ['Shops', '/businesses'],
@@ -23,6 +24,7 @@ const FOOTER_LINKS = [
   ['Events', '/events'],
   ['Journal', '/feed'],
   ['Members', '/members'],
+  ['Clubs', '/clubs'],
   ['Forums', '/forums'],
   ['Garage tools', '/vehicle-lookup'],
 ];
@@ -61,6 +63,7 @@ export const V2Header = ({ home = false }) => {
           <>
             <Link className="v2-nav-extra" to="/messages">Inbox</Link>
             <Link className="v2-nav-extra" to="/members">Members</Link>
+            <Link className="v2-nav-extra" to="/clubs">Clubs</Link>
             <Link className="v2-nav-extra" to="/feed">Journal</Link>
             {currentUser.role === 'admin' && <Link className="v2-nav-extra" to="/admin">Staff</Link>}
             <button className="v2-nav-signout" onClick={() => { logout(); navigate('/'); }}>Sign out</button>
