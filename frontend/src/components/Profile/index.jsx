@@ -259,6 +259,15 @@ const Profile = () => {
     });
   };
 
+  const handleResendVerification = async () => {
+    try {
+      await api.resendVerification(token);
+      toast.success('Verification email sent — check your inbox.');
+    } catch (err) {
+      toast.error(err.message || 'Could not send verification email.');
+    }
+  };
+
   const handleSave = async () => {
     if (!currentUser || !token) return;
     setSaving(true);
@@ -839,7 +848,13 @@ const Profile = () => {
         ) : (
           <div className="settings-view">
             <p><strong>Name:</strong> {currentUser.name}</p>
-            <p><strong>Email:</strong> {currentUser.email}</p>
+            <p><strong>Email:</strong> {currentUser.email || '—'}{' '}
+              {currentUser.email && (
+                currentUser.emailVerified
+                  ? <span className="email-verified-badge">✓ verified</span>
+                  : <button className="email-verify-link" onClick={handleResendVerification}>unverified — resend link</button>
+              )}
+            </p>
             <p><strong>Display Tag:</strong> {currentUser.displayTag}</p>
             <p><strong>Gender:</strong> {currentUser.gender}</p>
             <p><strong>Location:</strong> {currentUser.location?.city}, {currentUser.location?.state}</p>

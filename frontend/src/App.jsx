@@ -20,6 +20,7 @@ const PublicProfile = lazy(() => import('./components/PublicProfile'));
 const NotificationBell = lazy(() => import('./components/NotificationBell'));
 const Members = lazy(() => import('./components/Members'));
 const ResetPassword = lazy(() => import('./components/ResetPassword'));
+const VerifyEmail = lazy(() => import('./components/VerifyEmail'));
 
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);
@@ -116,6 +117,7 @@ function AppContent() {
           <Route path="/login" element={isLoggedIn ? <Navigate to="/" /> : <Login />} />
           <Route path="/signup" element={isLoggedIn ? <Navigate to="/" /> : <SignUp />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/messages" element={isLoggedIn ? <Layout><MessagesPage /></Layout> : <Navigate to="/login" />} />
           <Route path="/profile" element={isLoggedIn ? <Layout><Profile /></Layout> : <Navigate to="/login" />} />
           <Route path="*" element={<Navigate to="/" />} />

@@ -8,7 +8,7 @@ const mongoose = require('mongoose');
 const { logger, securityEvent } = require('../logger');
 const { geocodeLocation } = require('../utils');
 const escapeRegExp = require('../utils/escapeRegExp');
-const { sendEmail, passwordResetEmail } = require('../utils/mailer');
+const { sendEmail, passwordResetEmail, verifyEmailEmail, securityEmail } = require('../utils/mailer');
 
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_VERSION = process.env.TOKEN_VERSION || '1';
@@ -26,7 +26,7 @@ const sanitizeUser = (user) => {
 module.exports = function createUserRoutes({
   authenticateToken, requireWritableStore, authLimiterMiddleware,
   getUserModel, users, getEventModel, getForumThreadModel, getForumPostModel, getMarketplaceModel,
-  getPasswordResetTokenModel,
+  getPasswordResetTokenModel, getEmailVerificationTokenModel,
 }) {
   const router = express.Router();
 
@@ -153,6 +153,24 @@ module.exports = function createUserRoutes({
           },
         });
         persistentId = created._id.toString();
+
+        // Welcome + email verification (durable outbox — survives request end)
+        const realEmail = created.email && !created.email.endsWith('@example.com') ? created.email : null;
+        if (realEmail && getEmailVerificationTokenModel?.()) {
+          try {
+            const token = crypto.randomBytes(32).toString('hex');
+            await getEmailVerificationTokenModel().create({
+              userId: created._id,
+              email: realEmail,
+              tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+              expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+            });
+            const { subject, text, html } = verifyEmailEmail({ link: `/verify-email?token=${token}`, name: baseUser.name });
+            await sendEmail({ to: realEmail, subject, text, html, kind: 'lifecycle' });
+          } catch (e) {
+            logger.warn('verification email enqueue failed', { error: e.message, requestId: req.requestId });
+          }
+        }
       }
 
       const newUser = {
@@ -387,10 +405,64 @@ module.exports = function createUserRoutes({
       if (idx > -1) users.splice(idx, 1);
 
       securityEvent('Password reset completed', { requestId: req.requestId, userId: doc.userId.toString(), ip: req.ip });
+      try {
+        const target = await getUserModel().findById(doc.userId).lean();
+        if (target?.email && !target.email.endsWith('@example.com')) {
+          const tpl = securityEmail({ text: 'Your CarMatch password was just reset.', link: '/forgot-password' });
+          await sendEmail({ to: target.email, ...tpl, kind: 'security' });
+        }
+      } catch (_) { /* security email is best-effort */ }
       res.json({ message: 'Password updated. You can now sign in.' });
     } catch (error) {
       logger.error('Reset-password error', { error: error.message, requestId: req.requestId });
       res.status(500).json({ message: 'Error resetting password' });
+    }
+  });
+
+  // Email verification — token from the welcome email
+  router.post('/auth/verify-email', authLimiterMiddleware, async (req, res) => {
+    try {
+      const token = String(req.body?.token || '');
+      if (!token || mongoose.connection.readyState !== 1 || !getUserModel() || !getEmailVerificationTokenModel?.()) {
+        return res.status(400).json({ message: 'Verification link is invalid or has expired' });
+      }
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const doc = await getEmailVerificationTokenModel().findOne({ tokenHash, expiresAt: { $gt: new Date() } });
+      if (!doc) return res.status(400).json({ message: 'Verification link is invalid or has expired' });
+      await getUserModel().updateOne({ _id: doc.userId, email: doc.email }, { $set: { emailVerified: true } });
+      await getEmailVerificationTokenModel().deleteMany({ userId: doc.userId });
+      securityEvent('Email verified', { requestId: req.requestId, userId: doc.userId.toString() });
+      res.json({ message: 'Email verified' });
+    } catch (error) {
+      logger.error('Verify-email error', { error: error.message, requestId: req.requestId });
+      res.status(500).json({ message: 'Error verifying email' });
+    }
+  });
+
+  // Resend verification for the signed-in user (their current email on file)
+  router.post('/users/me/resend-verification', authenticateToken, authLimiterMiddleware, async (req, res) => {
+    try {
+      if (mongoose.connection.readyState !== 1 || !getUserModel() || !getEmailVerificationTokenModel?.()) {
+        return res.status(503).json({ message: 'Email verification is unavailable right now' });
+      }
+      const dbUser = await getUserModel().findById(req.user.id).lean();
+      if (!dbUser) return res.status(404).json({ message: 'User not found' });
+      if (!dbUser.email) return res.status(400).json({ message: 'Add an email address first' });
+      if (dbUser.emailVerified) return res.json({ message: 'Email already verified' });
+
+      const token = crypto.randomBytes(32).toString('hex');
+      await getEmailVerificationTokenModel().deleteMany({ userId: dbUser._id });
+      await getEmailVerificationTokenModel().create({
+        userId: dbUser._id, email: dbUser.email,
+        tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      });
+      const { subject, text, html } = verifyEmailEmail({ link: `/verify-email?token=${token}`, name: dbUser.name });
+      await sendEmail({ to: dbUser.email, subject, text, html, kind: 'lifecycle' });
+      res.json({ message: 'Verification email sent' });
+    } catch (error) {
+      logger.error('Resend-verification error', { error: error.message, requestId: req.requestId });
+      res.status(500).json({ message: 'Error sending verification email' });
     }
   });
 
@@ -723,6 +795,8 @@ module.exports = function createUserRoutes({
           if (clash) return res.status(409).json({ message: 'Email address is already in use' });
         }
         set.email = em;
+        // A new address is unverified until its owner proves control.
+        set.emailVerified = false;
       }
       if (b.carInterests) set.carInterests = Array.isArray(b.carInterests) ? b.carInterests : [];
       if (b.cars) set.cars = Array.isArray(b.cars) ? b.cars : [];
@@ -754,6 +828,22 @@ module.exports = function createUserRoutes({
       if (mongoose.connection.readyState === 1 && getUserModel()) {
         await getUserModel().updateOne({ _id: userId }, { $set: set });
         updated = await getUserModel().findById(userId).lean();
+        // Re-verify a newly set address
+        if (set.email && getEmailVerificationTokenModel?.()) {
+          try {
+            const token = crypto.randomBytes(32).toString('hex');
+            await getEmailVerificationTokenModel().deleteMany({ userId: updated._id });
+            await getEmailVerificationTokenModel().create({
+              userId: updated._id, email: set.email,
+              tokenHash: crypto.createHash('sha256').update(token).digest('hex'),
+              expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+            });
+            const tpl = verifyEmailEmail({ link: `/verify-email?token=${token}`, name: updated.name });
+            await sendEmail({ to: set.email, ...tpl, kind: 'lifecycle' });
+          } catch (e) {
+            logger.warn('email-change verification enqueue failed', { error: e.message, requestId: req.requestId });
+          }
+        }
       }
       const responseUser = updated ? { ...updated, id: updated._id.toString() } : users[memIdx] || { id: userId, ...set };
       securityEvent('User profile updated', { requestId: req.requestId, userId, actingUserId: acting });
@@ -823,12 +913,20 @@ module.exports = function createUserRoutes({
       const hash = await bcrypt.hash(pw, saltRounds);
       if (dbDoc) {
         dbDoc.password = hash;
+        dbDoc.passwordChangedAt = new Date();
         await dbDoc.save();
       }
       const mem = users.find(u => String(u.id) === userId);
       if (mem) mem.password = hash;
 
       securityEvent('Password changed', { requestId: req.requestId, userId, ip: req.ip });
+      try {
+        const em = dbDoc?.email || mem?.email;
+        if (em && !em.endsWith('@example.com')) {
+          const tpl = securityEmail({ text: 'Your CarMatch password was just changed.', link: '/forgot-password' });
+          await sendEmail({ to: em, ...tpl, kind: 'security' });
+        }
+      } catch (_) { /* security email is best-effort */ }
       res.json({ ok: true, message: 'Password updated' });
     } catch (e) {
       logger.error('Change password error', { error: e, requestId: req.requestId, params: { userId: req.params.userId } });

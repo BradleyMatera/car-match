@@ -145,6 +145,16 @@ const api = {
       method: 'POST', headers: jsonHeader, body: JSON.stringify({ token, newPassword }),
     })).then(json),
 
+  verifyEmail: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/auth/verify-email`, {
+      method: 'POST', headers: jsonHeader, body: JSON.stringify({ token }),
+    })).then(json),
+
+  resendVerification: async (token) =>
+    ok(await fetch(`${API_BASE_URL}/users/me/resend-verification`, {
+      method: 'POST', headers: { ...jsonHeader, ...authHeader(token) },
+    })).then(json),
+
   getCurrentUser: async () => {
     const token = getStoredToken();
     if (!token) throw new Error('Not authenticated');

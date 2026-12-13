@@ -12,7 +12,7 @@ const { randomUUID, createHash } = require('crypto');
 const { logger, securityEvent } = require('./logger');
 const { createRateLimits } = require('./middleware/rateLimits');
 const { ForumThread, ForumPost, ForumCategory, ForumReport } = require('./models/forum');
-let UserModel, EventModel, MessageModel, NotificationModel, PasswordResetTokenModel; // loaded only when Mongo is configured
+let UserModel, EventModel, MessageModel, NotificationModel, PasswordResetTokenModel, EmailVerificationTokenModel; // loaded only when Mongo is configured
 let BusinessModel, ReviewModel, MarketplaceModel; // Business Directory + Marketplace models
 let DiscoveredEventModel; // SerpAPI-discovered real-world car events (cached)
 
@@ -181,6 +181,41 @@ app.use(
     },
   })
 );
+// Resend webhooks need the raw body for svix signature verification — mount
+// before the JSON parser so bytes arrive unmodified.
+app.use('/webhooks/resend', express.raw({ type: 'application/json', limit: '256kb' }));
+app.post('/webhooks/resend', async (req, res) => {
+  const { verifyResendSignature } = require('./utils/mailer');
+  const raw = req.body instanceof Buffer ? req.body.toString('utf8') : '';
+  if (!verifyResendSignature(raw, req.headers)) return res.sendStatus(401);
+  let event;
+  try { event = JSON.parse(raw); } catch { return res.sendStatus(400); }
+  try {
+    const email = (event.data && event.data.to && event.data.to[0] || '').toLowerCase();
+    const resendId = event.data && event.data.email_id;
+    if (email && (event.type === 'email.bounced' || event.type === 'email.complained')) {
+      const Suppression = mongoose.models.EmailSuppression;
+      if (Suppression) {
+        await Suppression.updateOne(
+          { email },
+          { $set: { reason: event.type === 'email.bounced' ? 'bounce' : 'complaint', detail: resendId || '' } },
+          { upsert: true }
+        );
+      }
+      logger.warn('email suppressed via webhook', { email, type: event.type });
+    }
+    if (resendId && mongoose.models.EmailOutbox) {
+      const statusMap = { 'email.delivered': 'sent', 'email.bounced': 'failed', 'email.complained': 'failed' };
+      const status = statusMap[event.type];
+      if (status) await mongoose.models.EmailOutbox.updateOne({ resendId }, { $set: { status, lastError: status === 'failed' ? event.type : null } });
+    }
+    res.sendStatus(200);
+  } catch (e) {
+    logger.warn('resend webhook error', { error: e.message });
+    res.sendStatus(500);
+  }
+});
+
 app.use(express.json({ limit: '4mb' }));
 app.use(generalLimiterMiddleware);
 
@@ -642,6 +677,9 @@ if (MONGODB_URI) {
       ({ DiscoveredEventModel } = require('./models/discoveredEvent'));
       NotificationModel = require('./models/notification');
       PasswordResetTokenModel = require('./models/passwordResetToken');
+      EmailVerificationTokenModel = require('./models/emailVerificationToken');
+      require('./models/emailOutbox');
+      require('./models/emailSuppression');
       // Seed demo forum threads if none
       const count = await ForumThread.countDocuments();
       if (count === 0) {
@@ -666,6 +704,17 @@ if (MONGODB_URI) {
       await MessageModel.init().catch(()=>{});
       await UserModel.init().catch(()=>{});
       await syncInMemoryUsersWithDatabase().catch(e => logger.warn('syncInMemoryUsersWithDatabase failed', { error: e?.message || e }));
+
+      // Durable email outbox: retry sweep every 60s (no-cpu-throttling keeps
+      // the timer alive between requests on Cloud Run).
+      try {
+        const { startOutboxWorker } = require('./utils/mailer');
+        const sweep = startOutboxWorker();
+        sweep.unref && sweep.unref();
+        logger.info('Email outbox sweeper started');
+      } catch (e) {
+        logger.warn('Email outbox worker failed to start', { error: e?.message || e });
+      }
 
       // Delete all fake/seeded events — only keep real discovered events
       try {
@@ -827,7 +876,7 @@ app.use('/', notifModule({ authenticateToken, getNotificationModel: () => Notifi
 // Forums API + /stats/site — extracted to ./routes/forums.js.
 app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel, notify }));
 // Auth + user routes — extracted to ./routes/users.js.
-app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel }));
+app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel, getPasswordResetTokenModel: () => PasswordResetTokenModel, getEmailVerificationTokenModel: () => EmailVerificationTokenModel }));
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
