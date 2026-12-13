@@ -83,12 +83,14 @@ module.exports = function createUserRoutes({
         return res.status(400).json({ message: validationError });
       }
 
-      // Check if user already exists (in-memory)
-      let existingUser = users.find(user => user.username === username || (rawEmail && user.email === rawEmail));
-      // Also check Mongo if available
-      if (!existingUser && mongoose.connection.readyState === 1 && getUserModel()) {
+      // Mongo is authoritative when connected — the in-memory array is a
+      // read-through cache and can hold stale copies of deleted users.
+      let existingUser = null;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
         const email = rawEmail || (username.includes('@') ? username : undefined);
         existingUser = await getUserModel().findOne({ $or: [ { username }, ...(email?[{ email }]:[]) ] }).lean();
+      } else {
+        existingUser = users.find(user => user.username === username || (rawEmail && user.email === rawEmail));
       }
       if (existingUser) {
         return res.status(409).json({ message: 'Username already exists' });
@@ -247,6 +249,12 @@ module.exports = function createUserRoutes({
         }
       }
 
+      if (!authenticatedUser && mongoose.connection.readyState === 1 && getUserModel()) {
+        // DB connected but no such user — do NOT fall back to the memory cache;
+        // it can hold stale copies of deleted accounts and would resurrect them.
+        securityEvent('Login failed (user not found)', { username: loginId, requestId: req.requestId, ip: req.ip });
+        return res.status(401).json({ message: 'Invalid username or password' });
+      }
       if (!authenticatedUser) {
         const cachedUser = users.find(u => u.username === loginId || u.email === loginId);
         if (!cachedUser) {
@@ -337,12 +345,20 @@ module.exports = function createUserRoutes({
         return res.status(403).json({ message: "Forbidden: You can only upgrade yourself." });
     }
 
-    const userToUpgrade = users.find(u => String(u.id) === targetUserId);
+    let userToUpgrade = null;
+    if (mongoose.connection.readyState === 1 && getUserModel()) {
+      const dbTarget = await getUserModel().findById(targetUserId).lean().catch(() => null);
+      if (dbTarget) userToUpgrade = { id: dbTarget._id.toString(), username: dbTarget.username, premiumStatus: !!dbTarget.premiumStatus, developerOverride: !!dbTarget.developerOverride };
+    } else {
+      userToUpgrade = users.find(u => String(u.id) === targetUserId);
+    }
     if (!userToUpgrade) {
       return res.status(404).json({ message: 'User to upgrade not found' });
     }
 
     userToUpgrade.premiumStatus = true;
+    const memUser = users.find(u => String(u.id) === targetUserId);
+    if (memUser) memUser.premiumStatus = true;
     // Persist premium upgrade to MongoDB when available
     try {
       if (mongoose.connection.readyState === 1 && getUserModel()) {
@@ -377,13 +393,21 @@ module.exports = function createUserRoutes({
         return res.status(400).json({ message: "Cannot modify your own developer override." });
     }
 
-    const userToToggle = users.find(u => String(u.id) === targetUserId);
+    let userToToggle = null;
+    if (mongoose.connection.readyState === 1 && getUserModel()) {
+      const dbTarget = await getUserModel().findById(targetUserId).lean().catch(() => null);
+      if (dbTarget) userToToggle = { id: dbTarget._id.toString(), username: dbTarget.username, premiumStatus: !!dbTarget.premiumStatus, developerOverride: !!dbTarget.developerOverride };
+    } else {
+      userToToggle = users.find(u => String(u.id) === targetUserId);
+    }
     if (!userToToggle) {
       return res.status(404).json({ message: 'User to toggle not found' });
     }
 
     userToToggle.developerOverride = !userToToggle.developerOverride;
     const newValue = userToToggle.developerOverride;
+    const memToggle = users.find(u => String(u.id) === targetUserId);
+    if (memToggle) memToggle.developerOverride = newValue;
     // Persist dev override toggle to MongoDB when available
     try {
       if (mongoose.connection.readyState === 1 && getUserModel()) {
@@ -489,9 +513,11 @@ module.exports = function createUserRoutes({
         } catch (_) { /* invalid token = anonymous viewer */ }
       }
 
-      let user = users.find(u => u.username === username);
-      if (!user && mongoose.connection.readyState === 1 && getUserModel()) {
+      let user = null;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
         user = await getUserModel().findOne({ username }).lean();
+      } else {
+        user = users.find(u => u.username === username);
       }
       const privacy = (user && user.preferences && user.preferences.privacy) || {};
       const uid = (user && (user._id || user.id) || '').toString();

@@ -21,12 +21,14 @@ module.exports = function createMessageRoutes({
         return res.status(400).json({ message: 'Recipient username and text are required' });
       }
 
-      let recipientUser = users.find(user => user.username === recipientUsername);
-      if (!recipientUser && mongoose.connection.readyState === 1 && getUserModel()) {
+      let recipientUser = null;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
         const dbUser = await getUserModel().findOne({ username: recipientUsername }).lean();
         if (dbUser) {
           recipientUser = { id: dbUser._id.toString(), username: dbUser.username, premiumStatus: !!dbUser.premiumStatus, developerOverride: !!dbUser.developerOverride };
         }
+      } else {
+        recipientUser = users.find(user => user.username === recipientUsername);
       }
       if (!recipientUser) return res.status(404).json({ message: 'Recipient not found' });
 
@@ -253,10 +255,8 @@ module.exports = function createMessageRoutes({
         const getSenderDetails = async (senderId) => {
           const key = String(senderId);
           if (senderDetailCache.has(key)) return senderDetailCache.get(key);
-          // Try in-memory first
-          let sender = users.find(u => String(u.id) === key);
-          if (!sender && mongoose.connection.readyState === 1 && getUserModel()) {
-            // Fall back to DB when sender isn't in the in-memory array
+          let sender = null;
+          if (mongoose.connection.readyState === 1 && getUserModel()) {
             try {
               const dbSender = await getUserModel().findById(key).lean();
               if (dbSender) {
@@ -270,6 +270,7 @@ module.exports = function createMessageRoutes({
               logger.warn('Sender DB lookup failed', { error: dbErr, requestId: req.requestId, senderId: key });
             }
           }
+          if (!sender) sender = users.find(u => String(u.id) === key);
           senderDetailCache.set(key, sender || null);
           return sender || null;
         };
@@ -320,8 +321,8 @@ module.exports = function createMessageRoutes({
           const getSortSender = async (senderId) => {
             const key = String(senderId);
             if (sortSenderCache.has(key)) return sortSenderCache.get(key);
-            let sender = users.find(u => String(u.id) === key);
-            if (!sender && mongoose.connection.readyState === 1 && getUserModel()) {
+            let sender = null;
+            if (mongoose.connection.readyState === 1 && getUserModel()) {
               try {
                 const dbSender = await getUserModel().findById(key).lean();
                 if (dbSender) {
@@ -334,6 +335,7 @@ module.exports = function createMessageRoutes({
                 logger.warn('Sender DB lookup (sort) failed', { error: dbErr, requestId: req.requestId, senderId: key });
               }
             }
+            if (!sender) sender = users.find(u => String(u.id) === key);
             sortSenderCache.set(key, sender || null);
             return sender || null;
           };
