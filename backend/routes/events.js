@@ -27,6 +27,10 @@ module.exports = function createEventRoutes({
     if (providers.length) body += `\n\nFind it online:\n${providers.map((p) => `- ${p.name || 'Listing'}: ${p.link}`).join('\n')}`;
     if (ev.ticketUrl && !providers.some((p) => p.link === ev.ticketUrl)) body += `\nTickets: ${ev.ticketUrl}`;
     if (ev.mapLink) body += `\nVenue on Google Maps: ${ev.mapLink}`;
+    if (!providers.length && !ev.ticketUrl && !ev.mapLink) {
+      const q = [ev.title || ev.name, ev.venue?.name, ev.venue?.city, ev.venue?.state].filter(Boolean).join(' ');
+      if (q) body += `\n\nFind it online: https://www.google.com/search?q=${encodeURIComponent(q)}`;
+    }
     return body;
   };
 

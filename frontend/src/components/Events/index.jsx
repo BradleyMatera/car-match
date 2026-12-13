@@ -646,6 +646,35 @@ const Events = () => {
                     <li><Icon name="user" size={13} /> Organizer: {isOwner ? 'You' : selectedEvent.createdByUsername ? <Link to={`/u/${selectedEvent.createdByUsername}`}>{selectedEvent.createdByUsername}</Link> : 'Unknown'}</li>
                   </ul>
                 </div>
+                {(() => {
+                  const providers = (Array.isArray(selectedEvent.providers) ? selectedEvent.providers : []).filter(p => p?.link && /^https?:\/\//i.test(p.link));
+                  const seen = new Set(providers.map(p => p.link));
+                  if (selectedEvent.sourceUrl && !seen.has(selectedEvent.sourceUrl)) providers.unshift({ name: 'Original listing', link: selectedEvent.sourceUrl });
+                  if (selectedEvent.ticketUrl && !seen.has(selectedEvent.ticketUrl)) providers.push({ name: 'Tickets', link: selectedEvent.ticketUrl });
+                  if (selectedEvent.mapLink && !seen.has(selectedEvent.mapLink)) providers.push({ name: 'Venue on Google Maps', link: selectedEvent.mapLink });
+                  const isDiscovered = (selectedEvent.tags || []).includes('discovered') || selectedEvent.source === 'google_events';
+                  if (!providers.length && !isDiscovered) return null;
+                  const fbQ = [selectedEvent.title || selectedEvent.name, selectedEvent.venue?.city, selectedEvent.venue?.state].filter(Boolean).join(' ');
+                  const gQ = [selectedEvent.title || selectedEvent.name, selectedEvent.venue?.name, selectedEvent.venue?.city, selectedEvent.venue?.state].filter(Boolean).join(' ');
+                  return (
+                    <div className="side-card">
+                      <h4>Where it's posted</h4>
+                      {providers.length ? (
+                        <ul className="glance-list">
+                          {providers.map(p => (
+                            <li key={p.link}><Icon name="link" size={13} /> <a href={p.link} target="_blank" rel="noreferrer">{p.name || 'Listing'}</a></li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <ul className="glance-list">
+                          <li><Icon name="link" size={13} /> <a href={`https://www.facebook.com/events/search/?q=${encodeURIComponent(fbQ)}`} target="_blank" rel="noreferrer">Search Facebook events</a></li>
+                          <li><Icon name="link" size={13} /> <a href={`https://www.google.com/search?q=${encodeURIComponent(gQ)}`} target="_blank" rel="noreferrer">Search Google</a></li>
+                        </ul>
+                      )}
+                      {isDiscovered && <p style={{fontSize:12,opacity:.7,marginTop:6}}>Pulled in by CarMatch discovery — verify details at the source before you go.</p>}
+                    </div>
+                  );
+                })()}
                 <div className="side-card">
                   <h4>Social Share</h4>
                   <div className="share-list">

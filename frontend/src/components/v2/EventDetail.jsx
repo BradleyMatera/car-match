@@ -102,6 +102,11 @@ const EventDetail = ({ eventId }) => {
     const q = [ev.title || ev.name, ev.venue?.name, ev.venue?.city, ev.venue?.state].filter(Boolean).join(' ');
     return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
   }, [ev]);
+  const fbSearchUrl = useMemo(() => {
+    if (!ev) return '';
+    const q = [ev.title || ev.name, ev.venue?.city, ev.venue?.state].filter(Boolean).join(' ');
+    return `https://www.facebook.com/events/search/?q=${encodeURIComponent(q)}`;
+  }, [ev]);
 
   const toggleRsvp = async () => {
     if (!currentUser) { navigate('/login', { state: { from: `${location.pathname}${location.search}` } }); return; }
@@ -246,9 +251,12 @@ const EventDetail = ({ eventId }) => {
                   if (ev.ticketUrl && !seen.has(ev.ticketUrl)) links.push({ name: 'Tickets', link: ev.ticketUrl });
                   if (ev.mapLink && !seen.has(ev.mapLink)) links.push({ name: 'Venue on Google Maps', link: ev.mapLink });
                   if (links.length === 0) {
-                    return discovered
-                      ? <a className="v2-extlink" href={searchUrl} target="_blank" rel="noreferrer">Find this listing on Google　↗</a>
-                      : <p>Posted by a member</p>;
+                    return discovered ? (
+                      <ul className="v2-sourcelist">
+                        <li><a className="v2-extlink" href={fbSearchUrl} target="_blank" rel="noreferrer">Search Facebook events　↗</a></li>
+                        <li><a className="v2-extlink" href={searchUrl} target="_blank" rel="noreferrer">Search Google　↗</a></li>
+                      </ul>
+                    ) : <p>Posted by a member</p>;
                   }
                   return (
                     <ul className="v2-sourcelist">

@@ -179,11 +179,30 @@ const ForumThread = ({ threadId }) => {
           {thread.pinned && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>· <Icon name="pushpin" size={13} aria-label="pinned" /> pinned</span>}
           {thread.locked && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>· <Icon name="lock" size={13} aria-label="locked" /> locked</span>}
         </p>
-        {event && (
-          <p style={{ fontSize: 14 }}>
-            Discussion for event: <Link to={`/events?event=${event.id || event._id}`}>{event.title || 'View event'}</Link>
-          </p>
-        )}
+        {event && (() => {
+          const providers = (Array.isArray(event.providers) ? event.providers : []).filter((p) => p?.link && /^https?:\/\//i.test(p.link));
+          const seen = new Set(providers.map((p) => p.link));
+          if (event.sourceUrl && !seen.has(event.sourceUrl)) providers.unshift({ name: 'Original listing', link: event.sourceUrl });
+          if (event.ticketUrl && !seen.has(event.ticketUrl)) providers.push({ name: 'Tickets', link: event.ticketUrl });
+          if (event.mapLink && !seen.has(event.mapLink)) providers.push({ name: 'Venue on Google Maps', link: event.mapLink });
+          const where = event.venue?.name || event.location;
+          return (
+            <div className="v2-thread-event">
+              <Link className="v2-thread-event-title" to={`/events?event=${event.id || event._id}`}>{event.title || event.name || 'View event'}</Link>
+              <p>
+                {event.dateText || event.date || 'Date TBD'}
+                {where ? ` · ${where}` : ''}
+              </p>
+              {providers.length > 0 && (
+                <p className="v2-thread-event-links">
+                  {providers.map((p, i) => (
+                    <span key={p.link}>{i > 0 && ' · '}<a className="v2-extlink" href={p.link} target="_blank" rel="noreferrer">{p.name || 'Listing'}　↗</a></span>
+                  ))}
+                </p>
+              )}
+            </div>
+          );
+        })()}
         {canModerate && (
           <div className="v2-modbar">
             <button className="v2-ghost v2-btn" onClick={doPin}>

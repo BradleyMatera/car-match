@@ -616,6 +616,10 @@ module.exports = function createRefresh(deps) {
             if (introProviders.length) introBody += `\n\nFind it online:\n${introProviders.map((p) => `- ${p.name}: ${p.link}`).join('\n')}`;
             if (doc.ticketLink && !introProviders.some((p) => p.link === doc.ticketLink)) introBody += `\nTickets: ${doc.ticketLink}`;
             if (doc.mapLink) introBody += `\nVenue on Google Maps: ${doc.mapLink}`;
+            if (!introProviders.length && !doc.ticketLink && !doc.mapLink) {
+              const q = [doc.title, doc.location.name, doc.location.city, doc.location.state].filter(Boolean).join(' ');
+              if (q) introBody += `\n\nFind it online: https://www.google.com/search?q=${encodeURIComponent(q)}`;
+            }
             await ForumPost.create({
               threadId: thread._id,
               authorId: systemUserId,
