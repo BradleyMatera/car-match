@@ -1,8 +1,10 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import AuthContext from '../../context/AuthContext';
 import Icon from '../Icons';
 import NotificationBell from '../NotificationBell';
+import CommandPalette from './CommandPalette';
 
 // Three-slash mark — reuse the reference SVG (inline, currentColor).
 export const Mark = ({ width = 43, height = 30 }) => (
@@ -12,12 +14,11 @@ export const Mark = ({ width = 43, height = 30 }) => (
 );
 
 const NAV_LINKS = [
-  ['Events', '/events'],
-  ['My garage', '/profile?tab=garage'],
-  ['Clubs', '/clubs'],
-  ['Forums', '/forums'],
-  ['Marketplace', '/marketplace'],
-  ['Shops', '/businesses'],
+  ['Events', '/events', 'flag'],
+  ['Clubs', '/clubs', 'users'],
+  ['Forums', '/forums', 'message'],
+  ['Marketplace', '/marketplace', 'tag'],
+  ['Shops', '/businesses', 'wrench'],
 ];
 
 const FOOTER_LINKS = [
@@ -29,67 +30,129 @@ const FOOTER_LINKS = [
   ['Garage tools', '/vehicle-lookup'],
 ];
 
-// Shared header for the v2 system: brand lockup, primary nav, real account
-// controls (search, bell, feed, members, profile, admin when authorized,
-// sign-out), keyboard-accessible mobile collapse with Escape + focus return.
+// Shared header for the v2 system — a masthead, not a link pile: brand
+// lockup, primary sections with an animated active marker, ⌘K search,
+// notification bell, avatar menu; scroll-compacts over content. Mobile
+// gets a full-height editorial drawer. Esc + focus return throughout.
 export const V2Header = ({ home = false }) => {
   const { currentUser, logout } = useContext(AuthContext);
   const [open, setOpen] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const burgerRef = useRef(null);
-  const headerRef = useRef(null);
+  const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape') { setOpen(false); burgerRef.current?.focus(); }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+    const on = () => setScrolled(window.scrollY > 10);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
 
-  const close = () => setOpen(false);
+  useEffect(() => {
+    const on = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); }
+      else if (e.key === 'Escape') { setOpen(false); setMenu(false); }
+    };
+    document.addEventListener('keydown', on);
+    return () => document.removeEventListener('keydown', on);
+  }, []);
+
+  useEffect(() => { setOpen(false); setMenu(false); }, [location.pathname, location.search]);
+
   const initials = (currentUser?.name || currentUser?.username || '?')
     .split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  const isActive = (to) => location.pathname === to;
+  const links = [...NAV_LINKS, ...(currentUser ? [['Journal', '/feed', 'road']] : [])];
 
   return (
-    <header className={`v2-header${open ? ' open' : ''}`} ref={headerRef}>
-      <Link to="/" className="v2-brand" aria-label="CarMatch home">
-        <Mark />CarMatch
-      </Link>
-      <nav className="v2-nav" aria-label="Primary" onClick={close}>
-        {NAV_LINKS.map(([label, to]) => <Link key={label} to={to}>{label}</Link>)}
-        {currentUser && (
-          <>
-            <Link className="v2-nav-extra" to="/messages">Inbox</Link>
-            <Link className="v2-nav-extra" to="/members">Members</Link>
-            <Link className="v2-nav-extra" to="/feed">Journal</Link>
-            {currentUser.role === 'admin' && <Link className="v2-nav-extra" to="/admin">Staff</Link>}
-            <button className="v2-nav-signout" onClick={() => { logout(); navigate('/'); }}>Sign out</button>
-          </>
+    <>
+      <header className={`v2-header${open ? ' open' : ''}${scrolled ? ' is-scrolled' : ''}`}>
+        <Link to="/" className="v2-brand" aria-label="CarMatch home">
+          <Mark />CarMatch
+        </Link>
+        <nav className="v2-nav" aria-label="Primary">
+          {links.map(([label, to]) => (
+            <Link key={label} to={to} className={isActive(to) ? 'active' : ''}>
+              {label}
+              {isActive(to) && <motion.span className="v2-navline" layoutId="v2navline" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+            </Link>
+          ))}
+        </nav>
+        <div className="v2-links">
+          <button className="v2-searchpill" onClick={() => setPalette(true)} aria-label="Search (Ctrl+K)">
+            <Icon name="search" size={15} /><span>Search</span><kbd>⌘K</kbd>
+          </button>
+          {currentUser ? (
+            <>
+              <NotificationBell />
+              <div className="v2-acct">
+                <button className="v2-avatar" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-label="Account menu">
+                  {initials}
+                </button>
+                <AnimatePresence>
+                  {menu && (
+                    <motion.div className="v2-menu" role="menu"
+                      initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.14 }}>
+                      <span className="v2-menu-user"><strong>{currentUser.name || currentUser.username}</strong><span className="v2-eyebrow">@{currentUser.username}</span></span>
+                      <Link role="menuitem" to="/profile"><Icon name="user" size={14} />Profile</Link>
+                      <Link role="menuitem" to="/profile?tab=garage"><Icon name="car" size={14} />My garage</Link>
+                      <Link role="menuitem" to="/messages"><Icon name="mail" size={14} />Inbox</Link>
+                      <Link role="menuitem" to="/profile?tab=settings&section=appearance"><Icon name="gear" size={14} />Settings</Link>
+                      {currentUser.role === 'admin' && <Link role="menuitem" to="/admin"><Icon name="shield" size={14} />Staff</Link>}
+                      <button role="menuitem" onClick={() => { logout(); navigate('/'); }}><Icon name="logout" size={14} />Sign out</button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </>
+          ) : (
+            <>
+              <Link to="/login">Sign in</Link>
+              <Link to="/signup" className="v2-join">Join free</Link>
+            </>
+          )}
+          <button className="v2-burger" ref={burgerRef} aria-expanded={open} aria-label="Toggle navigation"
+            onClick={() => setOpen(o => !o)}>{open ? '✕' : '☰'}</button>
+        </div>
+      </header>
+
+      <CommandPalette open={palette} onClose={() => setPalette(false)} />
+
+      <AnimatePresence>
+        {open && (
+          <motion.div className="v2-drawer" role="dialog" aria-modal="true" aria-label="Menu"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }}>
+            <motion.nav
+              initial="closed" animate="open" exit="closed"
+              variants={{ open: { transition: { staggerChildren: 0.045, delayChildren: 0.08 } }, closed: {} }}
+              aria-label="Mobile">
+              {[...links, ['Members', '/members', 'users'], ['Search', '/search', 'search'], ['Garage tools', '/vehicle-lookup', 'gauge']]
+                .map(([label, to, icon]) => (
+                  <motion.div key={label} variants={{ open: { opacity: 1, x: 0 }, closed: { opacity: 0, x: -18 } }} transition={{ type: 'spring', stiffness: 380, damping: 34 }}>
+                    <Link className={`v2-drawer-link${isActive(to) ? ' active' : ''}`} to={to}>
+                      <Icon name={icon} size={19} /><span>{label}</span><span aria-hidden="true">↗</span>
+                    </Link>
+                  </motion.div>
+                ))}
+            </motion.nav>
+            <motion.div className="v2-drawer-foot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+              {currentUser ? (
+                <>
+                  <Link to="/profile">@{currentUser.username}</Link>
+                  <button onClick={() => { logout(); navigate('/'); }}>Sign out</button>
+                </>
+              ) : (
+                <><Link to="/login">Sign in</Link><Link to="/signup" className="v2-join">Join free　↗</Link></>
+              )}
+            </motion.div>
+          </motion.div>
         )}
-      </nav>
-      <div className="v2-links">
-        <Link to="/search" aria-label="Search" style={{ display: 'inline-flex' }}><Icon name="search" size={18} /></Link>
-        {currentUser ? (
-          <>
-            <Link to="/messages">Inbox</Link>
-            <NotificationBell />
-            {currentUser.role === 'admin' && <Link to="/admin">Staff</Link>}
-            <Link to="/profile" aria-label="My profile">{initials}</Link>
-            <button className="v2-ghost v2-btn v2-signout" style={{ margin: 0 }}
-              onClick={() => { logout(); navigate('/'); }}>Sign out</button>
-          </>
-        ) : (
-          <>
-            <Link to="/login">Sign in</Link>
-            <Link to="/signup" className="v2-join">Join free</Link>
-          </>
-        )}
-        <button className="v2-burger" ref={burgerRef} aria-expanded={open} aria-label="Toggle navigation"
-          onClick={() => setOpen(o => !o)}>☰</button>
-      </div>
-    </header>
+      </AnimatePresence>
+    </>
   );
 };
 

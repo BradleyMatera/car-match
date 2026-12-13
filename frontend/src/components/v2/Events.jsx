@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { parseEventDate } from '../../utils/dates';
 import { applySEO } from '../../utils/seo';
 import { V2Header, V2Footer } from './Chrome';
+import { Reveal } from '../../motion/primitives';
 import EventDetail from './EventDetail';
 import Events from '../Events';
 
@@ -119,16 +120,18 @@ const EventsV2 = () => {
         <div className="v2-two">
           <div>
             <h2>On the calendar</h2>
-            {agenda.map(e => {
+            {agenda.map((e, i) => {
               const isDiscovered = (e.tags || []).includes('discovered') || e.source === 'google_events';
               const venue = e.venue?.name || (e.location || 'TBA').split(',')[0];
               return (
-                <Link key={e.id || e._id} className="v2-line v2-ev-row" to={`/events?event=${e.id || e._id}`}>
-                  {(e.thumbnail || e.image) && <img className="v2-ev-thumb" src={e.thumbnail || e.image} alt="" aria-hidden="true" loading="lazy" referrerPolicy="no-referrer" onError={x => { x.currentTarget.style.display = 'none'; }} />}
-                  <span className="v2-eyebrow">{String(e.dateObj.getDate()).padStart(2, '0')} {MONTHS[e.dateObj.getMonth()]}</span>
-                  <span><strong>{e.title || e.name}</strong><p>{venue}{e.dateText ? ` · ${e.dateText.split(',')[1]?.trim() || e.dateText}` : ''} · {(e.rsvpCount || 0)} going{isDiscovered ? ' · discovered' : ''}</p></span>
-                  <span aria-hidden="true">↗</span>
-                </Link>
+                <Reveal key={e.id || e._id} delay={i * 0.04} y={12}>
+                  <Link className="v2-line v2-ev-row" to={`/events?event=${e.id || e._id}`}>
+                    {(e.thumbnail || e.image) && <img className="v2-ev-thumb" src={e.thumbnail || e.image} alt="" aria-hidden="true" loading="lazy" referrerPolicy="no-referrer" onError={x => { x.currentTarget.style.display = 'none'; }} />}
+                    <span className="v2-eyebrow">{String(e.dateObj.getDate()).padStart(2, '0')} {MONTHS[e.dateObj.getMonth()]}</span>
+                    <span><strong>{e.title || e.name}</strong><p>{venue}{e.dateText ? ` · ${e.dateText.split(',')[1]?.trim() || e.dateText}` : ''} · {(e.rsvpCount || 0)} going{isDiscovered ? ' · discovered' : ''}</p></span>
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </Reveal>
               );
             })}
             {agenda.length === 0 && !loading && (

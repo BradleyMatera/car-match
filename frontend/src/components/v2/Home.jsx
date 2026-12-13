@@ -4,6 +4,9 @@ import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
 import { parseEventDate } from '../../utils/dates';
 import { V2Header, V2Footer, Mark } from './Chrome';
+import { motion, useReducedMotion } from 'motion/react';
+import { Reveal } from '../../motion/primitives';
+import GarageDiorama from './GarageDiorama';
 import fastback from '../../assets/design/fastback.svg';
 import journalImg from '../../assets/design/journal.jpg';
 import { applySEO } from '../../utils/seo';
@@ -83,16 +86,22 @@ const HomeV2 = () => {
 
   const fmtDay = (d) => `${String(d.getDate()).padStart(2, '0')}`;
   const cityLabel = city || (currentUser?.location?.city ? `${currentUser.location.city}` : 'All regions');
+  const reduceMotion = useReducedMotion();
+  const leadIn = (i) => reduceMotion ? {} : {
+    initial: { opacity: 0, y: 30 },
+    animate: { opacity: 1, y: 0 },
+    transition: { type: 'spring', stiffness: 240, damping: 28, delay: 0.12 + i * 0.09 },
+  };
 
   return (
     <div className="v2 v2-home">
       <div className="v2-hero">
         <V2Header home />
         <div className="v2-lead">
-          <span className="v2-eyebrow">The drivers’ network</span>
-          <h1>Find your<br />next drive.</h1>
-          <p>Discover local meets, follow builds and connect with the people behind the wheel.</p>
-          <Link className="v2-btn" to="/events">Explore events</Link>
+          <motion.span className="v2-eyebrow" {...leadIn(0)}>The drivers’ network</motion.span>
+          <motion.h1 {...leadIn(1)}>Find your<br />next drive.</motion.h1>
+          <motion.p {...leadIn(2)}>Discover local meets, follow builds and connect with the people behind the wheel.</motion.p>
+          <motion.div {...leadIn(3)}><Link className="v2-btn" to="/events">Explore events</Link></motion.div>
         </div>
         <div className="v2-meta">
           <a href="#journal" onClick={e => { e.preventDefault(); document.getElementById('journal')?.scrollIntoView({ behavior: 'smooth' }); }}>The journal　↓</a>
@@ -101,6 +110,7 @@ const HomeV2 = () => {
       </div>
 
       <section id="events" className="v2-wrap v2-event">
+        <Reveal>
         <div className="v2-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2>Upcoming meets</h2>
           <label className="v2-eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 10, color: '#c8cfd6' }}>
@@ -137,15 +147,18 @@ const HomeV2 = () => {
                 <span style={{ display: 'block', color: '#bec5cd', fontSize: 14, marginTop: 7 }}>{error ? 'Try again in a moment' : 'New meets appear here as they’re posted'}</span>
               </div>
             )}
-            {agenda.map(e => (
-              <Link key={e.id || e._id} className="v2-item" to={`/events?event=${e.id || e._id}`}>
-                <time>{fmtDay(e.dateObj)}<span>{MONTHS[e.dateObj.getMonth()]}</span></time>
-                <div><strong>{e.title || e.name}</strong><span>{(e.location || 'TBA').split(',').slice(0, 2).join(', ')}</span></div>
-                <span aria-hidden="true">↗</span>
-              </Link>
+            {agenda.map((e, i) => (
+              <Reveal as="div" key={e.id || e._id} delay={i * 0.05} y={14}>
+                <Link className="v2-item" to={`/events?event=${e.id || e._id}`}>
+                  <time>{fmtDay(e.dateObj)}<span>{MONTHS[e.dateObj.getMonth()]}</span></time>
+                  <div><strong>{e.title || e.name}</strong><span>{(e.location || 'TBA').split(',').slice(0, 2).join(', ')}</span></div>
+                  <span aria-hidden="true">↗</span>
+                </Link>
+              </Reveal>
             ))}
           </div>
         </div>
+        </Reveal>
       </section>
 
       {story && (
@@ -187,25 +200,25 @@ const HomeV2 = () => {
       )}
 
       <section className="v2-wrap v2-split v2-garage" id="garage">
-        <div>
+        <Reveal>
           <span className="v2-eyebrow" style={{ color: '#d9dde1' }}>Your garage</span>
           <h2>Keep a record<br />of every build.</h2>
           <p>Collect photos, log modifications and share the chapters you choose with other owners.</p>
           <Link className="v2-btn" to={currentUser ? '/profile?tab=garage' : '/signup'}>Start a garage</Link>
-        </div>
-        <img alt="Illustrated cream fastback in profile" src={fastback} loading="lazy" />
+        </Reveal>
+        <GarageDiorama fallback={<img alt="Illustrated cream fastback in profile" src={fastback} loading="lazy" />} />
       </section>
 
       <div className="v2-util" id="tools">
-        <button onClick={() => navigate('/marketplace')}>
-          <h3>Marketplace　↗</h3><span>Browse parts and cars nearby</span>
-        </button>
-        <button onClick={() => navigate('/businesses')}>
-          <h3>Local shops　↗</h3><span>Find a specialist for your car</span>
-        </button>
-        <button onClick={() => navigate('/vehicle-lookup')}>
-          <h3>Garage tools　↗</h3><span>Decode a VIN or check recalls</span>
-        </button>
+        {[['Marketplace', 'Browse parts and cars nearby', '/marketplace'],
+          ['Local shops', 'Find a specialist for your car', '/businesses'],
+          ['Garage tools', 'Decode a VIN or check recalls', '/vehicle-lookup']].map(([h, s, to], i) => (
+          <Reveal key={h} delay={i * 0.07} y={18}>
+            <button onClick={() => navigate(to)}>
+              <h3>{h}　↗</h3><span>{s}</span>
+            </button>
+          </Reveal>
+        ))}
       </div>
 
       <V2Footer home />

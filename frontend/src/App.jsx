@@ -8,6 +8,7 @@ import AuthContext, { AuthProvider } from './context/AuthContext';
 import Icon from './components/Icons';
 import { trackPageView } from './utils/analytics';
 import { DesignProvider, useDesign, useDesignV2 } from './design/context';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 
 const Events = lazy(() => import('./components/Events'));
 const Profile = lazy(() => import('./components/Profile'));
@@ -54,8 +55,17 @@ const RequireAuth = ({ isLoggedIn, children }) => {
   return children;
 };
 
-const V2Routes = ({ isLoggedIn }) => (
-  <Routes>
+const V2Routes = ({ isLoggedIn }) => {
+  const location = useLocation();
+  const reduce = useReducedMotion();
+  return (
+    <AnimatePresence mode="wait">
+      <motion.div key={location.pathname}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 34 }}>
+        <Routes location={location}>
     <Route path="/" element={<HomeV2 />} />
     <Route path="/events" element={<EventsV2 />} />
     <Route path="/forums" element={<ForumsV2 />} />
@@ -76,8 +86,11 @@ const V2Routes = ({ isLoggedIn }) => (
     <Route path="/admin" element={<RequireAuth isLoggedIn={isLoggedIn}><AdminV2 /></RequireAuth>} />
     <Route path="/profile" element={<RequireAuth isLoggedIn={isLoggedIn}><ProfileV2 /></RequireAuth>} />
     <Route path="*" element={<Navigate to="/" />} />
-  </Routes>
-);
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
 
 function AppContent() {
   const { currentUser, logout, loadingAuth } = useContext(AuthContext);

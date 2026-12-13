@@ -5,12 +5,17 @@
   "type": "module",
   "homepage": "https://bradleymatera.github.io/car-match",
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "gsap": "^3.15.1",
+    "motion": "^14.14.0",
     "react": "19.1.0",
     "react-calendar": "^5.1.0",
     "react-dom": "19.1.0",
     "react-router-dom": "^7.18.7",
     "react-slick": "^0.30.3",
     "slick-carousel": "^1.8.1",
+    "three": "^0.187.0",
     "web-vitals": "^2.1.4"
   },
   "scripts": {
