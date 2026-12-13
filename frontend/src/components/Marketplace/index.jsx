@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
 import Icon from '../Icons';
+import { Link } from 'react-router-dom';
 
 const CATEGORIES = [
   { value: '', label: 'All' },
@@ -105,7 +106,7 @@ const Marketplace = () => {
             <span className="mp-badge mp-cat-badge">{selectedListing.category}</span>
             {selectedListing.condition && <span className="mp-badge mp-cond-badge">{selectedListing.condition}</span>}
             {selectedListing.status === 'sold' && <span className="mp-badge mp-sold-badge">SOLD</span>}
-            <span className="mp-seller">by {selectedListing.sellerUsername} ({selectedListing.sellerType})</span>
+            <span className="mp-seller">by <Link to={`/u/${selectedListing.sellerUsername}`}>{selectedListing.sellerUsername}</Link> ({selectedListing.sellerType})</span>
             <span className="mp-location">{selectedListing.location?.city}{selectedListing.location?.state ? ', ' + selectedListing.location.state : ''}</span>
           </div>
           <p className="mp-detail-desc">{selectedListing.description}</p>

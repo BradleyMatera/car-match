@@ -274,6 +274,8 @@ const api = {
 
   // --- Account / Settings ---
   getMe: async (token) => ok(await fetch(`${API_BASE_URL}/users/me`, { headers: { ...authHeader(token) } })).then(json),
+  getPublicProfile: async (username) =>
+    ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(username)}/public`)).then(json),
   updateUser: async (token, userId, data) =>
     ok(await fetch(`${API_BASE_URL}/users/${encodeURIComponent(userId)}`, { method: 'PATCH', headers: { ...jsonHeader, ...authHeader(token) }, body: JSON.stringify(data) })).then(json),
   deleteUser: async (token, userId) =>

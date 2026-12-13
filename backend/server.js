@@ -820,7 +820,7 @@ app.post('/admin/backfill-events-users', adminLimiterMiddleware, authenticateTok
 // Forums API + /stats/site — extracted to ./routes/forums.js.
 app.use('/', require('./routes/forums')({ authenticateToken, requireWritableStore, forumWriteLimiter, forumModerationLimiter, events, forumCategories, getEventModel: () => EventModel }));
 // Auth + user routes — extracted to ./routes/users.js.
-app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users }));
+app.use('/', require('./routes/users')({ authenticateToken, requireWritableStore, authLimiterMiddleware, getUserModel: () => UserModel, users, getEventModel: () => EventModel, getForumThreadModel: () => ForumThread, getForumPostModel: () => ForumPost, getMarketplaceModel: () => MarketplaceModel }));
 async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN

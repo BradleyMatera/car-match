@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useContext, useMemo, useRef, useCallback } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import './Forums.css';
 import api from '../../api/client';
 import AuthContext from '../../context/AuthContext';
@@ -546,7 +546,7 @@ const Forums = () => {
                                   </div>
                                   {preview && <div className="thread-snippet" dangerouslySetInnerHTML={{ __html: highlightSearch(preview, search) }} />}
                                   <div className="thread-author-line">
-                                    <span className="thread-author-name">{author}</span>
+                                    <Link className="thread-author-name" to={`/u/${author}`} onClick={(e)=>e.stopPropagation()}>{author}</Link>
                                     <span className="thread-badge">in {selectedCategory.name}</span>
                                   </div>
                                   <div className="thread-meta">
@@ -665,7 +665,7 @@ const Forums = () => {
                   <li key={p.id} id={`post-${p._id || p.id}`} className="post-item post-row">
                     <aside className="post-author">
                       <div className="avatar" aria-hidden>{initials(author)}</div>
-                      <div className="author-name">{author}</div>
+                      <Link className="author-name" to={`/u/${author}`}>{author}</Link>
                       <div className="author-role-badge member">Member</div>
                       <div className="rank">{'★'.repeat(stats.stars)}</div>
                       <div className="meta">{stats.postsInThread} in thread</div>

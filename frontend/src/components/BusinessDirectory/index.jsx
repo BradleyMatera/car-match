@@ -5,6 +5,7 @@ import AuthContext from '../../context/AuthContext';
 import { toast } from '../../utils/toast';
 import { applySEO } from '../../utils/seo';
 import Icon from '../Icons';
+import { Link } from 'react-router-dom';
 
 const CATEGORIES = [
   { value: '', label: 'All Categories' },
@@ -162,7 +163,7 @@ const BusinessDirectory = () => {
             {reviews.map((r, i) => (
               <div key={i} className="bd-review-card">
                 <div className="bd-review-header">
-                  <span className="bd-reviewer">{r.reviewerUsername}</span>
+                  <Link className="bd-reviewer" to={`/u/${r.reviewerUsername}`}>{r.reviewerUsername}</Link>
                   <StarDisplay rating={r.rating} />
                 </div>
                 <p className="bd-review-text">{r.text}</p>

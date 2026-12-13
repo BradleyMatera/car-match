@@ -1,0 +1,194 @@
+/* Public member profile — spec-plate instrument treatment */
+.public-profile {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--space-md);
+}
+
+.pp-loading,
+.pp-missing {
+  padding: var(--space-xl) var(--space-md);
+  text-align: center;
+  color: var(--text-secondary);
+}
+.pp-missing h2 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.pp-missing .btn {
+  display: inline-block;
+  margin-top: var(--space-md);
+  text-decoration: none;
+}
+
+.pp-plate {
+  background: var(--texture-carbon), linear-gradient(180deg, var(--bg-elevated) 0%, var(--bg-surface) 100%);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  margin-bottom: var(--space-xl);
+}
+
+.pp-identity {
+  display: flex;
+  gap: var(--space-lg);
+  align-items: center;
+}
+
+.pp-avatar {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--bg-base);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 4px rgba(240, 165, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+.pp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pp-avatar-initials {
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  color: var(--accent);
+}
+
+.pp-id-text h1 {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+.pp-tagline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 4px 0 8px;
+}
+.pp-tag {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.pp-premium {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  padding: 2px 7px;
+  border-radius: 3px;
+}
+.pp-meta {
+  display: flex;
+  gap: var(--space-md);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.pp-meta span { display: inline-flex; align-items: center; gap: 4px; }
+
+.pp-stats {
+  display: flex;
+  gap: var(--space-lg);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.pp-stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 64px;
+}
+.pp-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+}
+.pp-stat span {
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pp-section { margin-bottom: var(--space-xl); }
+.pp-heading {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent);
+  margin: 0 0 var(--space-sm);
+}
+.pp-bio {
+  color: var(--text-secondary);
+  line-height: 1.65;
+  max-width: 70ch;
+}
+
+.pp-chips { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
+.pp-chip {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+}
+
+.pp-garage {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-md);
+}
+.pp-car {
+  display: flex;
+  gap: var(--space-sm);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm) var(--space-md);
+}
+.pp-car-year {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--primary);
+  border-right: 1px solid var(--border);
+  padding-right: var(--space-sm);
+  display: flex;
+  align-items: center;
+}
+.pp-car-body h3 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  margin: 0 0 2px;
+}
+.pp-car-mm, .pp-car-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.pp-car-desc { margin-top: 4px; color: var(--text-secondary); }
+
+.pp-links { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+.pp-links a {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.9rem;
+  border-bottom: 1px solid transparent;
+}
+.pp-links a:hover { border-bottom-color: var(--accent); }
+
+@media (max-width: 640px) {
+  .pp-identity { flex-direction: column; align-items: flex-start; gap: var(--space-md); }
+  .pp-avatar { width: 72px; height: 72px; }
+  .pp-id-text h1 { font-size: 1.3rem; }
+  .pp-stats { gap: var(--space-md); }
+}

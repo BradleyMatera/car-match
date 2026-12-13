@@ -585,7 +585,7 @@ const Events = () => {
                     {forumPreview.map(fp => (
                       <div key={fp._id || fp.id} className="comment-card">
                         <div className="comment-header">
-                          <span className="comment-user">{fp.authorUsername || 'user'}</span>
+                          <Link className="comment-user" to={`/u/${fp.authorUsername}`}>{fp.authorUsername || 'user'}</Link>
                           <span className="comment-date">{new Date(fp.createdAt).toLocaleDateString()}</span>
                         </div>
                         <p className="comment-text">{fp.body}</p>
@@ -628,7 +628,7 @@ const Events = () => {
                   <ul className="glance-list">
                     <li><Icon name="calendar" size={13} /> {selectedEvent.date ? new Date(selectedEvent.date).toLocaleDateString() : 'Date TBA'}</li>
                     <li><Icon name="pin" size={13} /> {selectedEvent.location || 'TBD'}</li>
-                    <li><Icon name="user" size={13} /> Organizer: {isOwner ? 'You' : selectedEvent.createdByUsername || 'Unknown'}</li>
+                    <li><Icon name="user" size={13} /> Organizer: {isOwner ? 'You' : selectedEvent.createdByUsername ? <Link to={`/u/${selectedEvent.createdByUsername}`}>{selectedEvent.createdByUsername}</Link> : 'Unknown'}</li>
                   </ul>
                 </div>
                 <div className="side-card">

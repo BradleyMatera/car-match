@@ -22,7 +22,7 @@ const sanitizeUser = (user) => {
 
 module.exports = function createUserRoutes({
   authenticateToken, requireWritableStore, authLimiterMiddleware,
-  getUserModel, users,
+  getUserModel, users, getEventModel, getForumThreadModel, getForumPostModel, getMarketplaceModel,
 }) {
   const router = express.Router();
 
@@ -466,6 +466,81 @@ module.exports = function createUserRoutes({
       res.json({ user: sanitizeUser(user) });
     } catch (e) {
       res.status(500).json({ message: 'Error fetching user' });
+    }
+  });
+
+  // Public member profile — honors preferences.privacy:
+  // showProfile=false → hidden from everyone except the owner (404, no
+  // existence leak). searchable=false → hidden from signed-out visitors,
+  // still visible to logged-in members. showEmail gates the email field.
+  router.get('/users/:username/public', async (req, res) => {
+    try {
+      const { username } = req.params;
+
+      // Optional auth — a valid JWT means the viewer is a member
+      let viewerId = null;
+      const auth = req.headers.authorization;
+      if (auth && auth.startsWith('Bearer ')) {
+        try {
+          const decoded = jwt.verify(auth.slice(7), JWT_SECRET);
+          if (decoded && String(decoded.tokenVersion || '1') === TOKEN_VERSION) {
+            viewerId = String(decoded.id || decoded.userId || '');
+          }
+        } catch (_) { /* invalid token = anonymous viewer */ }
+      }
+
+      let user = users.find(u => u.username === username);
+      if (!user && mongoose.connection.readyState === 1 && getUserModel()) {
+        user = await getUserModel().findOne({ username }).lean();
+      }
+      const privacy = (user && user.preferences && user.preferences.privacy) || {};
+      const uid = (user && (user._id || user.id) || '').toString();
+      const isOwner = viewerId && uid && viewerId === uid;
+      const isMember = !!viewerId;
+
+      if (!user) return res.status(404).json({ message: 'Profile not found' });
+      if (privacy.showProfile === false && !isOwner) {
+        return res.status(404).json({ message: 'Profile not found' });
+      }
+      if (privacy.searchable === false && !isMember) {
+        return res.status(404).json({ message: 'Profile not found' });
+      }
+
+      const stats = { threads: 0, posts: 0, events: 0, listings: 0 };
+      if (mongoose.connection.readyState === 1) {
+        const EventModel = getEventModel && getEventModel();
+        const ForumThreadModel = getForumThreadModel && getForumThreadModel();
+        const ForumPostModel = getForumPostModel && getForumPostModel();
+        const MarketplaceModel = getMarketplaceModel && getMarketplaceModel();
+        const [threads, posts, eventsCount, listings] = await Promise.all([
+          ForumThreadModel ? ForumThreadModel.countDocuments({ authorUsername: username }) : 0,
+          ForumPostModel ? ForumPostModel.countDocuments({ authorUsername: username }) : 0,
+          EventModel ? EventModel.countDocuments({ createdByUserId: uid }) : 0,
+          MarketplaceModel ? MarketplaceModel.countDocuments({ sellerId: uid }) : 0,
+        ]);
+        stats.threads = threads; stats.posts = posts; stats.events = eventsCount; stats.listings = listings;
+      }
+
+      const loc = user.location || {};
+      res.json({
+        user: {
+          username: user.username,
+          displayTag: user.displayTag,
+          name: user.name,
+          profileImage: user.profileImage,
+          biography: user.biography,
+          carInterests: user.carInterests || [],
+          cars: user.cars || [],
+          location: { city: loc.city, state: loc.state },
+          premiumStatus: !!user.premiumStatus,
+          createdAt: user.createdAt,
+          connections: (user.preferences && user.preferences.connections) || {},
+          email: privacy.showEmail ? user.email : undefined,
+          stats,
+        },
+      });
+    } catch (e) {
+      res.status(500).json({ message: 'Error fetching profile' });
     }
   });
 

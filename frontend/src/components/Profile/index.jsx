@@ -867,6 +867,23 @@ const Profile = () => {
             </div>
           </div>
           <div className="settings-section-card">
+            <div className="settings-section-title">Privacy</div>
+            <div className="settings-form">
+              <label>
+                <input type="checkbox" checked={prefs.privacy?.showProfile !== false} onChange={e=> persistPrefs({ ...prefs, privacy: { ...(prefs.privacy||{}), showProfile: e.target.checked } })} />
+                Public profile — members and visitors can view your profile page
+              </label>
+              <label>
+                <input type="checkbox" checked={prefs.privacy?.searchable !== false} onChange={e=> persistPrefs({ ...prefs, privacy: { ...(prefs.privacy||{}), searchable: e.target.checked } })} />
+                Visible to signed-out visitors (members can always view you)
+              </label>
+              <label>
+                <input type="checkbox" checked={prefs.privacy?.showEmail === true} onChange={e=> persistPrefs({ ...prefs, privacy: { ...(prefs.privacy||{}), showEmail: e.target.checked } })} />
+                Show email on public profile
+              </label>
+            </div>
+          </div>
+          <div className="settings-section-card">
             <div className="settings-section-title">Connections</div>
             <div className="settings-form">
               <label>Instagram: <input value={prefs.connections?.instagram || ''} onChange={e=> setPrefs(p=> ({...p, connections:{...(p.connections||{}), instagram:e.target.value}}))} onBlur={()=> persistPrefs({ ...prefs, connections: { ...(prefs.connections||{}), instagram: prefs.connections?.instagram || '' } })}/></label>
