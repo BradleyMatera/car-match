@@ -1,0 +1,598 @@
+// Auth + user routes — extracted from server.js. Register/login, profile
+// self-service, premium/dev-override/admin-role, password change. Dual-mode.
+const express = require('express');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcrypt');
+const mongoose = require('mongoose');
+const { logger, securityEvent } = require('../logger');
+const { geocodeLocation } = require('../utils');
+
+const JWT_SECRET = process.env.JWT_SECRET;
+const TOKEN_VERSION = process.env.TOKEN_VERSION || '1';
+const saltRounds = 10;
+
+const SENSITIVE_USER_KEYS = ['password'];
+
+const sanitizeUser = (user) => {
+  if (!user || typeof user !== 'object') return user;
+  const cleaned = { ...user };
+  for (const key of SENSITIVE_USER_KEYS) delete cleaned[key];
+  return cleaned;
+};
+
+module.exports = function createUserRoutes({
+  authenticateToken, requireWritableStore, authLimiterMiddleware,
+  getUserModel, users,
+}) {
+  const router = express.Router();
+
+  const REGISTRATION_RULES = {
+    username: { min: 3, max: 254 },
+    password: { min: 8, max: 128 },
+    name: { max: 100 },
+    displayTag: { pattern: /^[a-zA-Z0-9_]{3,15}$/ },
+    email: { pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+    state: { pattern: /^[A-Z]{2}$/ },
+    gender: { allowed: ['male', 'female', 'other', 'prefer_not_to_say'] },
+  };
+
+  const validateRegistration = ({ username, password, name, displayTag, gender, city, state, email }) => {
+    if (!username || !password || !name || !displayTag || !gender || !city || !state) {
+      return 'Username, password, name, displayTag, gender, city, and state are required';
+    }
+    const u = String(username);
+    if (u.length < REGISTRATION_RULES.username.min || u.length > REGISTRATION_RULES.username.max) {
+      return 'Username must be between 3 and 254 characters';
+    }
+    if (u.includes('@') && !REGISTRATION_RULES.email.pattern.test(u)) {
+      return 'Invalid email address';
+    }
+    const pw = String(password);
+    if (pw.length < REGISTRATION_RULES.password.min || pw.length > REGISTRATION_RULES.password.max) {
+      return 'Password must be between 8 and 128 characters';
+    }
+    if (String(name).length > REGISTRATION_RULES.name.max) return 'Name is too long';
+    if (!REGISTRATION_RULES.displayTag.pattern.test(String(displayTag))) {
+      return 'Display tag must be 3-15 characters: letters, numbers, and underscores only';
+    }
+    if (!REGISTRATION_RULES.gender.allowed.includes(String(gender))) return 'Invalid gender option';
+    if (!REGISTRATION_RULES.state.pattern.test(String(state).toUpperCase())) return 'State must be a 2-letter abbreviation';
+    if (email && !REGISTRATION_RULES.email.pattern.test(String(email))) return 'Invalid email address';
+    return null;
+  };
+
+  // User registration endpoint
+  router.post('/register', authLimiterMiddleware, requireWritableStore, async (req, res) => {
+    try {
+      const { 
+        username, 
+        password, 
+        name, 
+        displayTag, 
+        gender, 
+        city, 
+        state,
+        email: rawEmail,
+        bio,
+        carInterests,
+        profileImage,
+      } = req.body;
+
+      const validationError = validateRegistration({ username, password, name, displayTag, gender, city, state, email: rawEmail });
+      if (validationError) {
+        return res.status(400).json({ message: validationError });
+      }
+
+      // Check if user already exists (in-memory)
+      let existingUser = users.find(user => user.username === username || (rawEmail && user.email === rawEmail));
+      // Also check Mongo if available
+      if (!existingUser && mongoose.connection.readyState === 1 && getUserModel()) {
+        const email = rawEmail || (username.includes('@') ? username : undefined);
+        existingUser = await getUserModel().findOne({ $or: [ { username }, ...(email?[{ email }]:[]) ] }).lean();
+      }
+      if (existingUser) {
+        return res.status(409).json({ message: 'Username already exists' });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, saltRounds);
+      const nextInMemoryId = users.length + 1;
+      const baseUser = {
+        username,
+        password: hashedPassword,
+        name,
+        displayTag,
+        gender,
+        location: {
+          city,
+          state,
+          geoCoordinates: await geocodeLocation(city, state) || { lat: 0, lon: 0 },
+        },
+        interests: Array.isArray(carInterests) ? carInterests : [],
+        biography: bio || "",
+        profileImage: profileImage || "",
+        lastLoginTimestamp: null,
+        premiumStatus: false,
+        developerOverride: false,
+        role: 'user',
+        activityMetadata: { messageCountToday: 0, lastMessageDate: null },
+        tierSpecificHistory: {},
+        createdAt: new Date().toISOString(),
+      };
+
+      let persistentId = String(nextInMemoryId);
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        const created = await getUserModel().create({
+          mockId: String(nextInMemoryId),
+          username: baseUser.username,
+          email: rawEmail || (username.includes('@') ? username : undefined) || `${baseUser.username}@example.com`,
+          password: baseUser.password,
+          name: baseUser.name,
+          displayTag: baseUser.displayTag,
+          gender: baseUser.gender,
+          location: baseUser.location,
+          premiumStatus: baseUser.premiumStatus,
+          developerOverride: baseUser.developerOverride,
+          role: baseUser.role,
+          activityMetadata: baseUser.activityMetadata,
+          biography: baseUser.biography,
+          profileImage: baseUser.profileImage,
+          carInterests: baseUser.interests,
+          cars: [],
+          lastLoginTimestamp: null,
+          preferences: {
+            notifications: { messagesEmail: true, forumRepliesEmail: true, eventRemindersEmail: true },
+            privacy: { showProfile: true, showEmail: false, searchable: true },
+            display: { theme: 'system', textSize: 'normal' },
+            connections: { instagram: '', twitter: '', website: '' },
+          },
+        });
+        persistentId = created._id.toString();
+      }
+
+      const newUser = {
+        id: persistentId,
+        ...baseUser,
+      };
+      if (mongoose.connection.readyState === 1 && getUserModel() && mongoose.Types.ObjectId.isValid(persistentId)) {
+        newUser._id = new mongoose.Types.ObjectId(persistentId);
+      }
+      users.push(newUser);
+
+      logger.info('User registered', { requestId: req.requestId, userId: newUser.id, username: newUser.username });
+      res.status(201).json({ message: 'User registered successfully', userId: newUser.id });
+    } catch (error) {
+      logger.error('Registration error', { error, requestId: req.requestId, body: { username: req.body?.username } });
+      res.status(500).json({ message: 'Error registering user' });
+    }
+  });
+
+  // User login endpoint
+  router.post('/login', authLimiterMiddleware, async (req, res) => {
+    try {
+      const { username, password } = req.body;
+
+      if (!username || !password) {
+        return res.status(400).json({ message: 'Username and password are required' });
+      }
+
+      const loginId = String(username || '').trim();
+      let authenticatedUser = null;
+
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        const query = loginId.includes('@') ? { email: loginId } : { username: loginId };
+        const dbUser = await getUserModel().findOne(query).lean();
+        if (dbUser) {
+          const ok = await bcrypt.compare(password, dbUser.password);
+          if (!ok) {
+            securityEvent('Login failed (password mismatch)', { username: loginId, requestId: req.requestId, ip: req.ip });
+            return res.status(401).json({ message: 'Invalid username or password' });
+          }
+          authenticatedUser = {
+            id: dbUser._id.toString(),
+            username: dbUser.username,
+            name: dbUser.name || dbUser.username,
+            displayTag: dbUser.displayTag || dbUser.username,
+            gender: dbUser.gender,
+            location: dbUser.location || {},
+            interests: dbUser.carInterests || [],
+            biography: dbUser.biography || '',
+            profileImage: dbUser.profileImage || '',
+            cars: dbUser.cars || [],
+            preferences: dbUser.preferences || {},
+            email: dbUser.email || '',
+            lastLoginTimestamp: new Date().toISOString(),
+            premiumStatus: !!dbUser.premiumStatus,
+            developerOverride: !!dbUser.developerOverride,
+            role: dbUser.role || 'user',
+            activityMetadata: dbUser.activityMetadata || { messageCountToday: 0, lastMessageDate: null },
+            tierSpecificHistory: dbUser.tierSpecificHistory || {},
+            createdAt: (dbUser.createdAt instanceof Date ? dbUser.createdAt : new Date()).toISOString(),
+          };
+
+          // Persist lastLoginTimestamp to MongoDB
+          try {
+            await getUserModel().updateOne({ _id: dbUser._id }, { $set: { lastLoginTimestamp: authenticatedUser.lastLoginTimestamp } });
+          } catch (loginMetaErr) {
+            logger.error('Failed to persist lastLoginTimestamp on DB login', { error: loginMetaErr, requestId: req.requestId });
+          }
+
+          const idx = users.findIndex(u => u.username === dbUser.username);
+          const cachePayload = {
+            id: authenticatedUser.id,
+            username: authenticatedUser.username,
+            password: dbUser.password,
+            name: authenticatedUser.name,
+            displayTag: authenticatedUser.displayTag,
+            gender: authenticatedUser.gender,
+            location: authenticatedUser.location,
+            interests: authenticatedUser.interests,
+            biography: authenticatedUser.biography,
+            profileImage: authenticatedUser.profileImage,
+            cars: authenticatedUser.cars,
+            preferences: authenticatedUser.preferences,
+            email: authenticatedUser.email,
+            lastLoginTimestamp: authenticatedUser.lastLoginTimestamp,
+            premiumStatus: authenticatedUser.premiumStatus,
+            developerOverride: authenticatedUser.developerOverride,
+            role: authenticatedUser.role,
+            activityMetadata: authenticatedUser.activityMetadata,
+            tierSpecificHistory: authenticatedUser.tierSpecificHistory,
+            createdAt: authenticatedUser.createdAt,
+          };
+          if (idx > -1) {
+            users[idx] = cachePayload;
+          } else {
+            users.push(cachePayload);
+          }
+        }
+      }
+
+      if (!authenticatedUser) {
+        const cachedUser = users.find(u => u.username === loginId || u.email === loginId);
+        if (!cachedUser) {
+          securityEvent('Login failed (user not found)', { username: loginId, requestId: req.requestId, ip: req.ip });
+          return res.status(401).json({ message: 'Invalid username or password' });
+        }
+        const isMatch = await bcrypt.compare(password, cachedUser.password);
+        if (!isMatch) {
+          securityEvent('Login failed (password mismatch)', { username: cachedUser.username, requestId: req.requestId, ip: req.ip });
+          return res.status(401).json({ message: 'Invalid username or password' });
+        }
+        const canonicalId = mongoose.Types.ObjectId.isValid(cachedUser.id) ? cachedUser.id : String(cachedUser.id);
+        cachedUser.id = canonicalId;
+        cachedUser.lastLoginTimestamp = new Date().toISOString();
+        // Persist lastLoginTimestamp to MongoDB so it survives restarts
+        if (mongoose.connection.readyState === 1 && getUserModel()) {
+          try {
+            await getUserModel().updateOne({ _id: canonicalId }, { $set: { lastLoginTimestamp: cachedUser.lastLoginTimestamp } });
+          } catch (loginMetaErr) {
+            logger.error('Failed to persist lastLoginTimestamp', { error: loginMetaErr, requestId: req.requestId });
+          }
+        }
+        authenticatedUser = {
+          id: canonicalId,
+          username: cachedUser.username,
+          name: cachedUser.name,
+          displayTag: cachedUser.displayTag,
+          gender: cachedUser.gender,
+          location: cachedUser.location,
+          interests: cachedUser.interests,
+          biography: cachedUser.biography,
+          profileImage: cachedUser.profileImage,
+          cars: cachedUser.cars || [],
+          preferences: cachedUser.preferences || {},
+          email: cachedUser.email || '',
+          lastLoginTimestamp: cachedUser.lastLoginTimestamp,
+          premiumStatus: cachedUser.premiumStatus,
+          developerOverride: cachedUser.developerOverride,
+          role: cachedUser.role || 'user',
+          activityMetadata: cachedUser.activityMetadata || { messageCountToday: 0, lastMessageDate: null },
+          tierSpecificHistory: cachedUser.tierSpecificHistory || {},
+          createdAt: cachedUser.createdAt || new Date().toISOString(),
+        };
+      }
+
+      const tokenPayload = { 
+        userId: String(authenticatedUser.id), 
+        username: authenticatedUser.username, 
+        premiumStatus: authenticatedUser.premiumStatus,
+        developerOverride: authenticatedUser.developerOverride,
+        role: authenticatedUser.role || 'user'
+      };
+      tokenPayload.tokenVersion = TOKEN_VERSION;
+      const token = jwt.sign(tokenPayload, JWT_SECRET || 'dev-insecure-secret', { expiresIn: '1h' });
+
+      securityEvent('Login success', { userId: tokenPayload.userId, username: authenticatedUser.username, requestId: req.requestId, ip: req.ip });
+      res.json({ 
+        token, 
+        userId: tokenPayload.userId, 
+        username: authenticatedUser.username,
+        name: authenticatedUser.name,
+        displayTag: authenticatedUser.displayTag,
+        premiumStatus: authenticatedUser.premiumStatus,
+        developerOverride: authenticatedUser.developerOverride,
+        role: authenticatedUser.role || 'user'
+      });
+    } catch (error) {
+      logger.error('Login error', { error, requestId: req.requestId, username: req.body?.username });
+      res.status(500).json({ message: 'Error logging in' });
+    }
+  });
+
+  // Middleware to verify JWT
+
+  router.put('/users/:userId/upgrade-to-premium', authenticateToken, requireWritableStore, async (req, res) => {
+    // In a real app, only an admin or a payment success callback would hit this.
+    // For simulation, any authenticated user can call this on THEMSELVES if they are an admin, or if it's for dev testing.
+    // For simplicity here, we'll allow an admin (or dev override user) to upgrade anyone.
+    // Or a user to upgrade themselves.
+  
+    const targetUserId = String(req.params.userId);
+    const actingUser = req.user; // User performing the action
+
+    // Self-upgrade is allowed (premium is a simulated tier — no payments yet).
+    // Upgrading OTHER users is admin-only; premium status alone grants nothing.
+    const actingIsAdmin = actingUser.role === 'admin' || actingUser.developerOverride;
+    if (String(actingUser.id || actingUser.userId) !== targetUserId && !actingIsAdmin) {
+        return res.status(403).json({ message: "Forbidden: You can only upgrade yourself." });
+    }
+
+    const userToUpgrade = users.find(u => String(u.id) === targetUserId);
+    if (!userToUpgrade) {
+      return res.status(404).json({ message: 'User to upgrade not found' });
+    }
+
+    userToUpgrade.premiumStatus = true;
+    // Persist premium upgrade to MongoDB when available
+    try {
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        await getUserModel().updateOne({ _id: targetUserId }, { $set: { premiumStatus: true } });
+      }
+    } catch (dbErr) {
+      logger.error('Premium upgrade DB persist error', { error: dbErr, requestId: req.requestId, targetUserId });
+    }
+    securityEvent('User upgraded to premium', {
+      requestId: req.requestId,
+      targetUserId,
+      actingUserId: actingUser.id,
+      actingUsername: actingUser.username,
+    });
+    res.json({ message: `User ${userToUpgrade.username} is now premium. Please re-login to update JWT if needed.`, user: sanitizeUser(userToUpgrade) });
+  });
+
+  // Endpoint to toggle developer override for a user
+  router.put('/users/:userId/toggle-dev-override', authenticateToken, requireWritableStore, async (req, res) => {
+    // Similar authorization logic as above, typically admin-only
+    const targetUserId = String(req.params.userId);
+    const actingUser = req.user;
+
+    // developerOverride grants admin-equivalent powers across the API, so it may
+    // only ever be granted by an existing admin — never self-granted.
+    if (!(actingUser.developerOverride || actingUser.role === 'admin')) {
+        return res.status(403).json({ message: "Forbidden: Admin or developer access required." });
+    }
+    // Prevent privilege escalation chains: an admin may not toggle their own
+    // override flag (it is either already set, or removing it is meaningless).
+    if (String(actingUser.id || actingUser.userId) === targetUserId) {
+        return res.status(400).json({ message: "Cannot modify your own developer override." });
+    }
+
+    const userToToggle = users.find(u => String(u.id) === targetUserId);
+    if (!userToToggle) {
+      return res.status(404).json({ message: 'User to toggle not found' });
+    }
+
+    userToToggle.developerOverride = !userToToggle.developerOverride;
+    const newValue = userToToggle.developerOverride;
+    // Persist dev override toggle to MongoDB when available
+    try {
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        await getUserModel().updateOne({ _id: targetUserId }, { $set: { developerOverride: newValue } });
+      }
+    } catch (dbErr) {
+      logger.error('Dev override DB persist error', { error: dbErr, requestId: req.requestId, targetUserId });
+    }
+    securityEvent('Developer override toggled', {
+      requestId: req.requestId,
+      targetUserId,
+      actingUserId: actingUser.id,
+      actingUsername: actingUser.username,
+      newValue,
+    });
+    res.json({ message: `User ${userToToggle.username} developer override is now ${newValue}. Please re-login to update JWT.`, user: sanitizeUser(userToToggle) });
+  });
+
+  // Assign role (admin/moderator) endpoint
+  router.put('/admin/users/:userId/role', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      if (!(req.user.developerOverride || req.user.role === 'admin')) {
+        return res.status(403).json({ message: 'Forbidden: Admin or developer access required.' });
+      }
+
+      const targetUserId = String(req.params.userId);
+      const { role } = req.body || {};
+      const allowedRoles = ['user', 'moderator', 'admin'];
+      if (!allowedRoles.includes(role)) {
+        return res.status(400).json({ message: 'Invalid role specified.' });
+      }
+
+      const memIdx = users.findIndex(u => String(u.id) === targetUserId || String(u._id || u.id) === targetUserId);
+      if (memIdx > -1) {
+        users[memIdx] = { ...users[memIdx], role };
+      }
+
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        await getUserModel().updateOne({ _id: targetUserId }, { $set: { role } });
+      }
+
+      securityEvent('User role updated', {
+        requestId: req.requestId,
+        targetUserId,
+        actingUserId: req.user.id,
+        actingUsername: req.user.username,
+        newRole: role,
+      });
+
+      res.json({ ok: true, userId: targetUserId, role });
+    } catch (error) {
+      logger.error('Assign role error', { error, requestId: req.requestId, targetUserId: req.params.userId });
+      res.status(500).json({ message: 'Error assigning role' });
+    }
+  });
+
+
+  // Example protected route
+  router.get('/protected', authenticateToken, (req, res) => {
+    res.json({
+      message: 'This is a protected route',
+      user: {
+        id: req.user.id,
+        username: req.user.username,
+        premium: req.user.premiumStatus,
+        devOverride: req.user.developerOverride,
+        role: req.user.role || 'user',
+      },
+    });
+  });
+
+  // Get current user (normalized) with preferences
+  router.get('/users/me', authenticateToken, async (req, res) => {
+    try {
+      let user = req.user;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        const dbUser = await getUserModel().findOne({ _id: req.user.id }).lean();
+        if (dbUser) user = { ...user, ...dbUser, id: dbUser._id.toString() };
+      }
+      res.json({ user: sanitizeUser(user) });
+    } catch (e) {
+      res.status(500).json({ message: 'Error fetching user' });
+    }
+  });
+
+  // Update user profile/settings
+  router.patch('/users/:userId', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const userId = String(req.params.userId);
+      const acting = String(req.user.id || req.user.userId);
+      if (acting !== userId && !req.user.developerOverride) return res.status(403).json({ message: 'Forbidden' });
+
+      // Whitelist fields
+      const b = req.body || {};
+      const set = {};
+      const allow = ['name','displayTag','gender','biography','profileImage'];
+      allow.forEach(k => { if (b[k] !== undefined) set[k] = b[k]; });
+      if (b.carInterests) set.carInterests = Array.isArray(b.carInterests) ? b.carInterests : [];
+      if (b.cars) set.cars = Array.isArray(b.cars) ? b.cars : [];
+      if (b.location) {
+        set.location = { ...req.user.location, ...b.location };
+      }
+      if (b.preferences) {
+        const p = b.preferences;
+        if (p.notifications) set['preferences.notifications'] = p.notifications;
+        if (p.privacy) set['preferences.privacy'] = p.privacy;
+        if (p.display) set['preferences.display'] = p.display;
+        if (p.connections) set['preferences.connections'] = p.connections;
+      }
+
+      // Update in-memory if exists
+      const memIdx = users.findIndex(u => String(u.id) === userId);
+      if (memIdx > -1) {
+        const { ['preferences.notifications']: n, ['preferences.privacy']: pv, ['preferences.display']: d, ['preferences.connections']: c, ...flat } = set;
+        users[memIdx] = { ...users[memIdx], ...flat, preferences: {
+          ...(users[memIdx].preferences || {}),
+          ...(n !== undefined ? { notifications: n } : {}),
+          ...(pv !== undefined ? { privacy: pv } : {}),
+          ...(d !== undefined ? { display: d } : {}),
+          ...(c !== undefined ? { connections: c } : {}),
+        } };
+      }
+      // Update Mongo if connected
+      let updated;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        await getUserModel().updateOne({ _id: userId }, { $set: set });
+        updated = await getUserModel().findById(userId).lean();
+      }
+      const responseUser = updated ? { ...updated, id: updated._id.toString() } : users[memIdx] || { id: userId, ...set };
+      securityEvent('User profile updated', { requestId: req.requestId, userId, actingUserId: acting });
+      res.json({ ok: true, user: sanitizeUser(responseUser) });
+    } catch (e) {
+      logger.error('Update user error', { error: e, requestId: req.requestId, params: { userId } });
+      res.status(500).json({ message: 'Error updating user' });
+    }
+  });
+
+  // Delete account (danger zone)
+  router.delete('/users/:userId', authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const userId = String(req.params.userId);
+      const acting = String(req.user.id || req.user.userId);
+      if (acting !== userId && !req.user.developerOverride) return res.status(403).json({ message: 'Forbidden' });
+      // Remove from memory
+      const idx = users.findIndex(u => String(u.id) === userId);
+      if (idx > -1) users.splice(idx, 1);
+      // Remove from DB
+      if (mongoose.connection.readyState === 1 && getUserModel()) await getUserModel().deleteOne({ _id: userId });
+      securityEvent('User account deleted', { requestId: req.requestId, userId, actingUserId: acting });
+      res.json({ ok: true });
+    } catch (e) {
+      logger.error('Delete user error', { error: e, requestId: req.requestId, params: { userId } });
+      res.status(500).json({ message: 'Error deleting user' });
+    }
+  });
+
+  // Change own password (self only — verifies current password first)
+  router.post('/users/:userId/password', authLimiterMiddleware, authenticateToken, requireWritableStore, async (req, res) => {
+    try {
+      const userId = String(req.params.userId);
+      const acting = String(req.user.id || req.user.userId);
+      if (acting !== userId) return res.status(403).json({ message: 'Forbidden' });
+
+      const { currentPassword, newPassword } = req.body || {};
+      if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: 'currentPassword and newPassword are required' });
+      }
+      const pw = String(newPassword);
+      if (pw.length < REGISTRATION_RULES.password.min || pw.length > REGISTRATION_RULES.password.max) {
+        return res.status(400).json({ message: 'Password must be between 8 and 128 characters' });
+      }
+      if (pw === String(currentPassword)) {
+        return res.status(400).json({ message: 'New password must differ from the current password' });
+      }
+
+      let existingHash = null;
+      let dbDoc = null;
+      if (mongoose.connection.readyState === 1 && getUserModel()) {
+        dbDoc = await getUserModel().findById(userId);
+        if (!dbDoc) return res.status(404).json({ message: 'User not found' });
+        existingHash = dbDoc.password;
+      } else {
+        const mem = users.find(u => String(u.id) === userId);
+        if (!mem) return res.status(404).json({ message: 'User not found' });
+        existingHash = mem.password;
+      }
+
+      const ok = await bcrypt.compare(String(currentPassword), existingHash);
+      if (!ok) {
+        securityEvent('Password change rejected (bad current password)', { requestId: req.requestId, userId, ip: req.ip });
+        return res.status(403).json({ message: 'Current password is incorrect' });
+      }
+
+      const hash = await bcrypt.hash(pw, saltRounds);
+      if (dbDoc) {
+        dbDoc.password = hash;
+        await dbDoc.save();
+      }
+      const mem = users.find(u => String(u.id) === userId);
+      if (mem) mem.password = hash;
+
+      securityEvent('Password changed', { requestId: req.requestId, userId, ip: req.ip });
+      res.json({ ok: true, message: 'Password updated' });
+    } catch (e) {
+      logger.error('Change password error', { error: e, requestId: req.requestId, params: { userId: req.params.userId } });
+      res.status(500).json({ message: 'Error changing password' });
+    }
+  });
+
+
+  return router;
+};
