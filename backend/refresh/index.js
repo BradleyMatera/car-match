@@ -364,7 +364,7 @@ module.exports = function createRefresh(deps) {
 
   // Runs the SerpAPI google_events refresh end-to-end. Long-running (30+
   // upstream calls plus per-event DB writes) — invoked in the background.
-  async function runDiscoveredEventsRefresh(queries, requestId) {
+  async function runDiscoveredEventsRefresh(queries, requestId, opts = {}) {
     const searchUrl = (q) => `https://serpapi.com/search.json?engine=google_events&q=${encodeURIComponent(q)}&gl=us&hl=en&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
 
     const fetchSerpApi = async (query) => ({ query, json: await serpApiFetch(searchUrl(query), query) });
@@ -398,6 +398,15 @@ module.exports = function createRefresh(deps) {
           const stateZip = (parts[1] || '').trim().split(/\s+/);
           state = stateZip[0] || '';
         }
+        // Every outbound posting the source exposes — the real external
+        // listings (facebook.com/events/…, eventbrite, carevents, venue sites).
+        // Previously only the first entry survived; the rest were dropped.
+        const providers = (Array.isArray(ev?.ticket_info) ? ev.ticket_info : [])
+          .filter((t) => t?.link && /^https?:\/\//i.test(t.link))
+          .map((t) => ({ name: t.source || t.link_type || 'Listing', link: t.link }))
+          .filter((t, i, arr) => arr.findIndex((x) => x.link === t.link) === i);
+        const mapLink = /^https?:\/\//i.test(ev?.event_location_map?.link || '') ? ev.event_location_map.link : '';
+        const venueLink = /^https?:\/\//i.test(ev?.venue?.link || '') ? ev.venue.link : '';
         allDocs.push({
           title: ev?.title || 'Untitled event',
           dateText: dateText || '',
@@ -408,6 +417,10 @@ module.exports = function createRefresh(deps) {
             city,
             state,
           },
+          providers,
+          mapLink,
+          venueLink,
+          eventToken: ev?.event_token || '',
           // google_events results carry no top-level link — the outbound
           // listing lives in ticket_info. First entry is the original source
           // (carevents/FB/eventbrite/…); a distinct tickets-type entry is the
@@ -428,6 +441,51 @@ module.exports = function createRefresh(deps) {
         });
       }
       results.push({ query, found: eventsResults.length });
+    }
+
+    // Detail pass: the list payload truncates ticket_info and drops it
+    // entirely on ~20% of results. google_event_details (1 call per event)
+    // returns the full provider list — the real outbound postings. Bounded:
+    // SerpAPI free tier is 250 searches/mo, so cap per run and keep a reserve.
+    const needDetails = allDocs.filter((d) => d.providers.length === 0 && d.eventToken);
+    if (needDetails.length) {
+      const envBudget = Number(opts.detailBudget ?? process.env.REFRESH_DETAIL_BUDGET);
+      let budget = Number.isFinite(envBudget) && envBudget >= 0 ? envBudget : 25;
+      try {
+        const acct = await serpApiFetch(`https://serpapi.com/account.json?api_key=${encodeURIComponent(SERPAPI_KEY)}`, 'account');
+        const left = Number(acct?.total_searches_left);
+        if (Number.isFinite(left)) budget = Math.min(budget, Math.max(0, left - 15));
+      } catch (e) {
+        logger.warn('SerpAPI quota check failed — skipping detail pass', { error: e?.message });
+        budget = 0;
+      }
+      const targets = needDetails.slice(0, budget);
+      logger.info('Event detail pass', { need: needDetails.length, budget, targets: targets.length });
+      const detailFetch = async (doc) => {
+        try {
+          const url = `https://serpapi.com/search.json?engine=google_event_details&event_token=${encodeURIComponent(doc.eventToken)}&api_key=${encodeURIComponent(SERPAPI_KEY)}`;
+          const dj = await serpApiFetch(url, `details:${doc.title.slice(0, 30)}`);
+          const ed = dj?.event_details;
+          if (!ed) return;
+          const ti = (Array.isArray(ed.ticket_info) ? ed.ticket_info : [])
+            .filter((t) => t?.link && /^https?:\/\//i.test(t.link))
+            .map((t) => ({ name: t.source || 'Listing', link: t.link }))
+            .filter((t, i, arr) => arr.findIndex((x) => x.link === t.link) === i);
+          if (ti.length) {
+            doc.providers = ti;
+            doc.link = doc.link || ti[0].link;
+            const alt = ti.find((t) => t.link !== doc.link);
+            if (!doc.ticketLink && alt) doc.ticketLink = alt.link;
+          }
+          if (!doc.description && ed.description) doc.description = ed.description;
+          if (!doc.dateText && ed.date?.when) doc.dateText = ed.date.when;
+          if (!doc.venueLink && /^https?:\/\//i.test(ed.venue?.link || '')) doc.venueLink = ed.venue.link;
+          if (!doc.location.name && ed.venue?.name) doc.location.name = ed.venue.name;
+        } catch (e) {
+          logger.warn('Event detail fetch failed', { title: doc.title, error: e?.message });
+        }
+      };
+      await runPool(targets, detailFetch, 4);
     }
 
     // Incremental ingest: upsert each discovered event by a stable sourceKey
@@ -483,6 +541,7 @@ module.exports = function createRefresh(deps) {
             address: doc.location.address || [],
             city: doc.location.city || undefined,
             state: doc.location.state || undefined,
+            link: doc.venueLink || undefined,
           };
           const existing = await EventModel.findOne({ sourceKey });
           if (existing) {
@@ -497,6 +556,9 @@ module.exports = function createRefresh(deps) {
                 source: 'google_events',
                 sourceUrl: doc.link || existing.sourceUrl || undefined,
                 ticketUrl: doc.ticketLink || (existing.ticketUrl && existing.ticketUrl !== doc.link ? existing.ticketUrl : undefined),
+                providers: doc.providers.length ? doc.providers : (existing.providers || []),
+                mapLink: doc.mapLink || existing.mapLink || undefined,
+                eventToken: doc.eventToken || existing.eventToken || undefined,
                 dateText: doc.dateText || existing.dateText || undefined,
                 venue: venueDoc,
                 description: doc.description || existing.description || '',
@@ -520,6 +582,9 @@ module.exports = function createRefresh(deps) {
             source: 'google_events',
             sourceUrl: doc.link || undefined,
             ticketUrl: doc.ticketLink || undefined,
+            providers: doc.providers,
+            mapLink: doc.mapLink || undefined,
+            eventToken: doc.eventToken || undefined,
             image: doc.thumbnail || '',
             thumbnail: doc.thumbnail || '',
             tags: ['discovered', doc.searchQuery.replace(/\s+/g, '-')],
@@ -674,6 +739,13 @@ module.exports = function createRefresh(deps) {
       runArgs.push(queries);
     }
     runArgs.push(requestId);
+    // Optional per-run override for the google_event_details budget —
+    // secret-gated route, so a manual dispatch can spend more of the month's
+    // quota backfilling source links without an env redeploy.
+    if (isEvents) {
+      const rawBudget = Number(req.query.detailBudget ?? req.body?.detailBudget);
+      runArgs.push({ detailBudget: Number.isFinite(rawBudget) ? Math.min(Math.max(rawBudget, 0), 100) : undefined });
+    }
 
     const finishRun = (fields) => {
       if (!runDoc) return;

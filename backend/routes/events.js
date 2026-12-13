@@ -12,9 +12,24 @@ module.exports = function createEventRoutes({
 }) {
   const router = express.Router();
 
+  // Auto-thread intro body — carries every outbound posting the event has
+  // (provider listings, tickets, maps) so the discussion post is a real
+  // jumping-off point, not a bare date string.
+  const buildEventIntro = (ev) => {
+    const where = [ev.venue?.name, ev.location].filter(Boolean).join(' — ');
+    let body = `When: ${ev.dateText || ev.date || 'Date TBD'}\nWhere: ${where || 'TBA'}`;
+    if (ev.description) body += `\n\n${ev.description}`;
+    const providers = (Array.isArray(ev.providers) ? ev.providers : []).filter((p) => p?.link);
+    if (ev.sourceUrl && !providers.some((p) => p.link === ev.sourceUrl)) providers.unshift({ name: 'Source', link: ev.sourceUrl });
+    if (providers.length) body += `\n\nFind it online:\n${providers.map((p) => `- ${p.name || 'Listing'}: ${p.link}`).join('\n')}`;
+    if (ev.ticketUrl && !providers.some((p) => p.link === ev.ticketUrl)) body += `\nTickets: ${ev.ticketUrl}`;
+    if (ev.mapLink) body += `\nVenue on Google Maps: ${ev.mapLink}`;
+    return body;
+  };
+
   router.post('/events', eventWriteLimiter, authenticateToken, requireWritableStore, async (req, res) => {
     try {
-      const { name, description, date, location, image, thumbnail, schedule = [], tags = [], sourceUrl, ticketUrl, venue, dateText } = req.body;
+      const { name, description, date, location, image, thumbnail, schedule = [], tags = [], sourceUrl, ticketUrl, providers, mapLink, venue, dateText } = req.body;
       const creatorRawId = req.user.id || req.user.userId;
       const ownerObjectId = domain.toObjectId(creatorRawId);
       if (mongoose.connection.readyState === 1 && getEventModel() && !ownerObjectId) {
@@ -42,12 +57,17 @@ module.exports = function createEventRoutes({
         source: 'member',
         sourceUrl: typeof sourceUrl === 'string' && /^https?:\/\//i.test(sourceUrl) ? sourceUrl : undefined,
         ticketUrl: typeof ticketUrl === 'string' && /^https?:\/\//i.test(ticketUrl) ? ticketUrl : undefined,
+        providers: Array.isArray(providers)
+          ? providers.filter((p) => p && typeof p.link === 'string' && /^https?:\/\//i.test(p.link)).map((p) => ({ name: String(p.name || 'Listing').slice(0, 80), link: p.link })).slice(0, 10)
+          : [],
+        mapLink: typeof mapLink === 'string' && /^https?:\/\//i.test(mapLink) ? mapLink : undefined,
         dateText: typeof dateText === 'string' ? dateText.slice(0, 200) : undefined,
         venue: venue && typeof venue === 'object' ? {
           name: typeof venue.name === 'string' ? venue.name.slice(0, 200) : undefined,
           address: Array.isArray(venue.address) ? venue.address.filter(a => typeof a === 'string').slice(0, 6) : [],
           city: typeof venue.city === 'string' ? venue.city.slice(0, 100) : undefined,
           state: typeof venue.state === 'string' ? venue.state.slice(0, 50) : undefined,
+          link: typeof venue.link === 'string' && /^https?:\/\//i.test(venue.link) ? venue.link : undefined,
         } : undefined,
         createdByUserId,
         createdByUsername,
@@ -73,6 +93,8 @@ module.exports = function createEventRoutes({
           source: 'member',
           sourceUrl: newEvent.sourceUrl,
           ticketUrl: newEvent.ticketUrl,
+          providers: newEvent.providers,
+          mapLink: newEvent.mapLink,
           dateText: newEvent.dateText,
           venue: newEvent.venue,
           createdByUserId: ownerObjectId,
@@ -86,7 +108,7 @@ module.exports = function createEventRoutes({
           await getEventModel().updateOne({ _id: saved._id }, { $set: { threadId: thread._id } });
           saved.threadId = thread._id;
           // Introductory forum post
-          const intro = `When: ${newEvent.dateText || date}\nWhere: ${newEvent.location}\n\n${newEvent.description || ''}${newEvent.sourceUrl ? `\n\nSource: ${newEvent.sourceUrl}` : ''}${newEvent.ticketUrl ? `\nTickets: ${newEvent.ticketUrl}` : ''}`;
+          const intro = buildEventIntro(newEvent);
           await ForumPost.create({ threadId: thread._id, authorId: createdByUserId, authorUsername: createdByUsername, body: intro });
         } catch (e) {
           logger.warn('Auto thread create failed', { error: e, requestId: req.requestId, eventId: saved?._id || newEvent.id });
@@ -241,7 +263,7 @@ module.exports = function createEventRoutes({
         await doc.save();
         // Post intro
         try {
-          const intro = `When: ${doc.dateText || doc.date || 'Date TBD'}\nWhere: ${doc.location || 'TBA'}\n\n${doc.description || ''}${doc.sourceUrl ? `\n\nSource: ${doc.sourceUrl}` : ''}${doc.ticketUrl ? `\nTickets: ${doc.ticketUrl}` : ''}`;
+          const intro = buildEventIntro(doc);
           await ForumPost.create({ threadId: thread._id, authorId: doc.createdByUserId, authorUsername: doc.createdByUsername, body: intro });
         } catch (e) {
           logger.warn('Intro post failed', { error: e, requestId: req.requestId, eventId: req.params.eventId });
@@ -433,9 +455,15 @@ module.exports = function createEventRoutes({
       const { ev, source } = await domain.findEventByParam(eventIdParam);
       if (!ev) return res.status(404).json({ message: 'Event not found' });
       const userId = String(req.user.id || req.user.userId);
-      const allowed = ((f) => ({ name: f.name, description: f.description, date: f.date, location: f.location, image: f.image, thumbnail: f.thumbnail, schedule: f.schedule, tags: f.tags, sourceUrl: f.sourceUrl, ticketUrl: f.ticketUrl, dateText: f.dateText, venue: f.venue }))(req.body || {});
+      const allowed = ((f) => ({ name: f.name, description: f.description, date: f.date, location: f.location, image: f.image, thumbnail: f.thumbnail, schedule: f.schedule, tags: f.tags, sourceUrl: f.sourceUrl, ticketUrl: f.ticketUrl, providers: f.providers, mapLink: f.mapLink, dateText: f.dateText, venue: f.venue }))(req.body || {});
       if (allowed.sourceUrl !== undefined && !(typeof allowed.sourceUrl === 'string' && /^https?:\/\//i.test(allowed.sourceUrl))) allowed.sourceUrl = undefined;
       if (allowed.ticketUrl !== undefined && !(typeof allowed.ticketUrl === 'string' && /^https?:\/\//i.test(allowed.ticketUrl))) allowed.ticketUrl = undefined;
+      if (allowed.mapLink !== undefined && !(typeof allowed.mapLink === 'string' && /^https?:\/\//i.test(allowed.mapLink))) allowed.mapLink = undefined;
+      if (allowed.providers !== undefined) {
+        allowed.providers = Array.isArray(allowed.providers)
+          ? allowed.providers.filter((p) => p && typeof p.link === 'string' && /^https?:\/\//i.test(p.link)).map((p) => ({ name: String(p.name || 'Listing').slice(0, 80), link: p.link })).slice(0, 10)
+          : undefined;
+      }
       if (source === 'db') {
         const doc = await getEventModel().findById(ev._id);
         const can = String(doc.createdByUserId) === userId || req.user.developerOverride;

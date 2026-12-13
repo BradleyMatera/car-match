@@ -34,12 +34,16 @@ const EventSchema = new mongoose.Schema({
   source: String, // 'google_events' | 'member' — where this listing came from
   sourceUrl: String, // original listing link (google events / ticket page / organizer site)
   ticketUrl: String, // paid-ticket or registration link when the source exposes one
+  providers: [{ name: String, link: String }], // every outbound posting the source exposed (FB event, Eventbrite, venue site…)
+  mapLink: String, // google maps venue link from the source payload
+  eventToken: String, // upstream detail-fetch token (serpapi google_event_details)
   dateText: String, // human date/time string from the source ("Sat, Dec 20, 9 AM – 2 PM CST")
   venue: { // structured location — name + address parts + parsed city/state
     name: String,
     address: [String],
     city: String,
     state: String,
+    link: String,
   },
   refreshedAt: Date, // last time an ingestion run saw this event
   archived: { type: Boolean, default: false, index: true }, // stale/withdrawn — hidden from lists, never hard-deleted

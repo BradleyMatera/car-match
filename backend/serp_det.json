@@ -1,0 +1,53 @@
+{
+  "search_metadata": {
+    "id": "6b1ef9d8bd62cd189ef9d026",
+    "status": "Success",
+    "json_endpoint": "https://serpapi.com/searches/0sY45MICKoXCwCkhrMcNRb5t9ZR55extkh1pyl_9Q_o/6b1ef9d8bd62cd189ef9d026.json",
+    "markdown_endpoint": "https://serpapi.com/searches/0sY45MICKoXCwCkhrMcNRb5t9ZR55extkh1pyl_9Q_o/6b1ef9d8bd62cd189ef9d026.md",
+    "created_at": "2026-12-13 20:02:32 UTC",
+    "processed_at": "2026-12-13 20:02:32 UTC",
+    "google_event_details_url": "https://www.google.com/async/callback:8243?fc=EowJCswIQUREYldlYktoWjV5NGdZUlU1ejVobzdfSG5UckRjZFM3RkhLR2t0WGZ2dEpBWW0ybTBzRjdmc0dQMXVHRllVVFZhZVBIM0JCUjIxMTFfSGhhRGlQZVI3TThIaDRITEkwMl9fbk9ReTZadFNDYUZNUEtZa0Q5Nk94eDlsS2tLVUthV2ZOU3ZqS1doa19TeHhpX25ITF9YNVVvNXNoTVBWa3VFdTNCbHB1NXdkRG04N09ZSWhLblpUSENlVTh3eXRYbUp0ODJGZzhlM0ZjSmVmcUNua0xnUS1kLTk1UndaME8ybVpuVUxpMDlxbW1FZ3QxZVE4Nk1VMFo4TXdFM3d3UDl0MS1EdmNLTFFlWmk3eU41UkJ4dm5iejBua3Z3Vm9MSFFHUTY1bnNYa2YxNE1WUGZZT05WZFV1Z21sd0xVd1hIeDMxdG8zb3JiUE5mZHJpbHh2cm03OEpxeGowV29KalpfN0ZPQWY3d0JIWFdBYzhTbDhDN0NTUWdoVFFGWlk3aVBPSFc4VzcteDNaNkVJbWlpUmxOeXpJZWY5b2tibDVneGQzMDMtOVlPdnVFd1BxbFBiTzRnOWIySzZGMmYyN0ZVclpPQ3h4T2tsNmpOU2l2UnlUVTFRSWptQUI0LVZHLXlkdkFhZnFZNlZSaTMwQlNqNWpaRUJIWUNWeTRLSkV0cTd4bTdydENpOW9Nam5qY3BRa1BSa2FOT1FXQzBGN09iVUpzWmRqNDYtaG94R2FpV0FsU0RJN3lRdzJtZ0tYSFBYU1h1YmdmUWRPbXhZZnNuZGhOVkU3VTdnUjAzcjNyS0xWSW9PVGlFU1FtdmU5Z2tjcU1JNi1zQkVIR3pCMnc1YTV2eXhLX0ZUUkJRZ3ZGSDRPbVIyUFhDYXZ3aXBUVV9Qd1FmTmw1RXp2SEdacG9BTDRFT256dTRlNWlmQVpLN3g1MUM4WlVOaHUtR3BRZlg1UmVJMWRTcDQxbWRnXzdkZ3dFQmg1YlY3NGR2YzdWYk5Kenh3d2sySFFjeS1mYUJ3ZkN5RW1EbG11a0ZtMlZXajY2WUo2X3QyZkRDQ0ZHWjFkUmRHaTBnY1dTeUF5WmVrcEFyd0tLdmFKRGI0alEtQ1lNREZxNHlxc1piSVVUUFY4SmtjejQybWlMQm5TZjR5WjJqSzNfUEtDemdfeXNDSGVMTGczS01HTms0eDNWTWt3T1dWTlVub2tqRWY2N1VNRXhleThMQVFxU1lqdmNIZ2pPUkMzWV9MaXdhUW9DME1QSm1KbDZNd05rY2lqUU1GT3YydDBsY2V0WUh2TmJQTnNKUlBvaHVtbk9yMS1DU2hRV0RXSFpwNGNPaTZ4aVJyNEtlUjJ6N3dtM2RXdmJfQ0RYTUJpNGROTzhNUjgwcUpzSjlFVW5mVGlCY0VhTzhIYkNwck83TWhfUVZmVVlEQ0RBLUFLV1N5SzhVYllkMmhKQm5rS0VjRDESF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdGRThkSnFrX1pRVkNpbENydFJydVJfNTVONmJB&fcv=3&yv=3&cs=1&hl=en&gl=us&async=_fmt:pc",
+    "raw_html_file": "https://serpapi.com/searches/0sY45MICKoXCwCkhrMcNRb5t9ZR55extkh1pyl_9Q_o/6b1ef9d8bd62cd189ef9d026.html",
+    "prettify_html_file": "https://serpapi.com/searches/0sY45MICKoXCwCkhrMcNRb5t9ZR55extkh1pyl_9Q_o/6b1ef9d8bd62cd189ef9d026.prettify",
+    "total_time_taken": 0.47
+  },
+  "search_parameters": {
+    "event_token": "EowJCswIQUREYldlYktoWjV5NGdZUlU1ejVobzdfSG5UckRjZFM3RkhLR2t0WGZ2dEpBWW0ybTBzRjdmc0dQMXVHRllVVFZhZVBIM0JCUjIxMTFfSGhhRGlQZVI3TThIaDRITEkwMl9fbk9ReTZadFNDYUZNUEtZa0Q5Nk94eDlsS2tLVUthV2ZOU3ZqS1doa19TeHhpX25ITF9YNVVvNXNoTVBWa3VFdTNCbHB1NXdkRG04N09ZSWhLblpUSENlVTh3eXRYbUp0ODJGZzhlM0ZjSmVmcUNua0xnUS1kLTk1UndaME8ybVpuVUxpMDlxbW1FZ3QxZVE4Nk1VMFo4TXdFM3d3UDl0MS1EdmNLTFFlWmk3eU41UkJ4dm5iejBua3Z3Vm9MSFFHUTY1bnNYa2YxNE1WUGZZT05WZFV1Z21sd0xVd1hIeDMxdG8zb3JiUE5mZHJpbHh2cm03OEpxeGowV29KalpfN0ZPQWY3d0JIWFdBYzhTbDhDN0NTUWdoVFFGWlk3aVBPSFc4VzcteDNaNkVJbWlpUmxOeXpJZWY5b2tibDVneGQzMDMtOVlPdnVFd1BxbFBiTzRnOWIySzZGMmYyN0ZVclpPQ3h4T2tsNmpOU2l2UnlUVTFRSWptQUI0LVZHLXlkdkFhZnFZNlZSaTMwQlNqNWpaRUJIWUNWeTRLSkV0cTd4bTdydENpOW9Nam5qY3BRa1BSa2FOT1FXQzBGN09iVUpzWmRqNDYtaG94R2FpV0FsU0RJN3lRdzJtZ0tYSFBYU1h1YmdmUWRPbXhZZnNuZGhOVkU3VTdnUjAzcjNyS0xWSW9PVGlFU1FtdmU5Z2tjcU1JNi1zQkVIR3pCMnc1YTV2eXhLX0ZUUkJRZ3ZGSDRPbVIyUFhDYXZ3aXBUVV9Qd1FmTmw1RXp2SEdacG9BTDRFT256dTRlNWlmQVpLN3g1MUM4WlVOaHUtR3BRZlg1UmVJMWRTcDQxbWRnXzdkZ3dFQmg1YlY3NGR2YzdWYk5Kenh3d2sySFFjeS1mYUJ3ZkN5RW1EbG11a0ZtMlZXajY2WUo2X3QyZkRDQ0ZHWjFkUmRHaTBnY1dTeUF5WmVrcEFyd0tLdmFKRGI0alEtQ1lNREZxNHlxc1piSVVUUFY4SmtjejQybWlMQm5TZjR5WjJqSzNfUEtDemdfeXNDSGVMTGczS01HTms0eDNWTWt3T1dWTlVub2tqRWY2N1VNRXhleThMQVFxU1lqdmNIZ2pPUkMzWV9MaXdhUW9DME1QSm1KbDZNd05rY2lqUU1GT3YydDBsY2V0WUh2TmJQTnNKUlBvaHVtbk9yMS1DU2hRV0RXSFpwNGNPaTZ4aVJyNEtlUjJ6N3dtM2RXdmJfQ0RYTUJpNGROTzhNUjgwcUpzSjlFVW5mVGlCY0VhTzhIYkNwck83TWhfUVZmVVlEQ0RBLUFLV1N5SzhVYllkMmhKQm5rS0VjRDESF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdGRThkSnFrX1pRVkNpbENydFJydVJfNTVONmJB",
+    "engine": "google_event_details",
+    "gl": "us",
+    "hl": "en"
+  },
+  "event_details": {
+    "title": "The Chicago Auto Show’s First Look for Charity 2027",
+    "date": {
+      "start_date": "Feb 12",
+      "when": "Fri, Feb 12, 2027, 6:00 PM"
+    },
+    "local_map": {
+      "image": "https://www.google.com/maps/vt/data=62rXXErVJ4OEVkhmxapkBSFw-BFr0qRalGDtO6u2rx2_fhBOT1I7s9a7_-uKnsXeuqISmccO_HbQXC6Ll3Opo6_JbkkUg2QtwzjrbqMgm4QaB5umuFV6ZyZxwRb0Kh8uzMO1GJNSAxwXn-GuKakL4BHCnWoLfqiKuz63HZ5etGm9-FYbhw"
+    },
+    "description": "Be among the first to view the spectacular by attending the black-tie First Look for Charity, benefiting 18 nonprofits, including ALS United Illinois. Enjoy top-shelf refreshments and hors d’oeuvres from notable Chicago eateries. One lucky attendee will win a brand new vehicle.",
+    "ticket_info": [
+      {
+        "source": "Facebook",
+        "source_icon": "https://encrypted-tbn3.gstatic.com/faviconV2?url=https://www.facebook.com/&client=TTD_EVENTS&type=FAVICON&size=32&fallback_opts=TYPE,SIZE,URL&nfrp=1",
+        "link": "https://www.facebook.com/events/mccormick-place-chicago/chicago-auto-show-first-look-for-charity-with-cals-angels/2329129980993658/?source=ecat"
+      },
+      {
+        "source": "See Tickets",
+        "source_icon": "https://encrypted-tbn3.gstatic.com/faviconV2?url=https://www.eventim.us/&client=TTD_EVENTS&type=FAVICON&size=32&fallback_opts=TYPE,SIZE,URL&nfrp=1",
+        "link": "https://www.eventim.us/event/100-Club-of-Illinois/708382"
+      }
+    ],
+    "venue": {
+      "name": "McCormick Place Lakeside Center, East Building",
+      "type": "Convention center",
+      "description": "Spacious lakeside convention center hosting diverse events and expos.",
+      "thumbnail": "https://lh3.googleusercontent.com/grass-cs/AABkmLfk51N-kiP_yTUfT4YlgpcZRo_5nVrv0HrG49ANRZj4BYoJLK9J04cmmoQm9vCVUmDn5SL4TlGFf9h2M8vUkF590KQ_JQW1hzfDy3-hfSzhiSl1pSTXZa7etFJjU8HVOS5mC-zi=s148-w148-h148-n-k-no",
+      "rating": 4.4,
+      "reviews": 352,
+      "link": "tel:+13127917000"
+    },
+    "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTZDDH0NKi74PS3yiKg_lbOdn092XXYlwrha0qsCIHI2wbZHT6SNCfewJRR-Vv6XBTZJuiy54F0AiDCrxQ"
+  }
+}

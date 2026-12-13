@@ -1,0 +1,454 @@
+{
+  "search_metadata": {
+    "id": "6b1ef9bbf1119efaa0300314",
+    "status": "Success",
+    "json_endpoint": "https://serpapi.com/searches/Ggtmx8RjXE5ySN5fvHazEJ8cpmqHUBYmWahWPkBpiCg/6b1ef9bbf1119efaa0300314.json",
+    "markdown_endpoint": "https://serpapi.com/searches/Ggtmx8RjXE5ySN5fvHazEJ8cpmqHUBYmWahWPkBpiCg/6b1ef9bbf1119efaa0300314.md",
+    "created_at": "2026-12-13 20:02:03 UTC",
+    "processed_at": "2026-12-13 20:02:03 UTC",
+    "google_events_url": "https://www.google.com/search?q=cars+and+coffee+Chicago&udm=54&hl=en&gl=us",
+    "raw_html_file": "https://serpapi.com/searches/Ggtmx8RjXE5ySN5fvHazEJ8cpmqHUBYmWahWPkBpiCg/6b1ef9bbf1119efaa0300314.html",
+    "total_time_taken": 3.67
+  },
+  "search_parameters": {
+    "q": "cars and coffee Chicago",
+    "engine": "google_events"
+  },
+  "search_information": {
+    "events_results_state": "Results for exact spelling"
+  },
+  "events_map": {
+    "image": "https://www.google.com/maps/vt/data=ovAZaopymdoiZ0Dn3sc7IcjhRKcbCDX8DtaJjOUkpu9hMPjDA9D9YRg6K00tYi3lY5DOkeSZydWq46QHXGcjAm45j7iRaGZXmVM9uqV1ydsaNfcrY5SdN_l48g5z9MpOflSYsU0uLedfI9S-U6K2Y1T29VOW-X8gs4SSXgyxWeJivaJZOP86STHfscUSSIBxY-W2UEZNSDFwUtl22szT2R0QOJAgiltnyqILbaAezV7hv5aYGiJAyUj4SO5ikwUfF_1Odih4je_rqerR6zP4o0RB8I5CJIBOc_TtBPNNix4wMyofxsrRkkbLXHoeU1rAzTZsI0CsO4kS_p3uORMuSK9VtOjM5SDEtZS_LjEWef3GoWgX0vJ0ypbHADDhskVcH-gbS7fi1V6hItjCJZ_S4V3CrJ6JJXQI3E4AHJ9FX3DAop87pGlBOYsoFC6xDujGozL9NwIg6bN7F0X5Yt9TVXwEhLxaWLajtcspkMe3eAoBrZQ4SigsbmfJe2_19bsCnCwHJzinfyV4_Zpnngi9_TeNq4C0LbFV_dHUvuFGwzU7P8lj3c6-CNps8IHJ0uKix35CAL7jQoXc-e-BfAP7YkUW0WD6I70c4U82GdGdeCy6ltCvCW6GUbi6Kdd45bbNfyJupdzz3gPjuN4RIr4-eLa_1cjDBX8LZxHO26F-2K6OUOq6CWADRSEynN10TdDHaqNw9g2HdqmmaHmqcqh3zwrSiNvRThmW9UL5NZ8ik-y4tmHbESBjmpKYArUYV0o9OPd18y881HxFshE7OMYF6TTDEzkoA01rizX9GdrnDAylMH45xGdzeP6W-RuX48JeSg8Hck-6WW94OGn_-ckHyAwxIpn4G92xvBhGBVPihjPMmussZju_UXiN6S0ttUDdjSnNReXJ24Il_CyiU2Bp-E6M0SEupHjtwGr-ftAlmurtz1FkEAFCYOWNt95GeyuzQdv-Xg3R5vPOJqnHsqoJ4yXUjeJpYelrDg5Vag_4d5VzLw84QbMu2jauw5Lk1-XY7ax2R_wG5vPWvsDgVMWj1uf-kZONXykiHOP3mHnpGbBtxL7_SWkYJ16SfbAuWcr6oFlNVJANSgdWeUrlW9T9yz4pqVhbCLJoKaVwiHZLYqXZIrMiyw-2xin_ZkXUBLCuAcmbVmuJvZsv8jnt_NIgCo-uHgJxW25AXTvRnJMJ-w8fbF-RthyYXdLHLSL2g3DqBLAPbzABD1T3AMGcgbsKE9QVx6rXKFBmWf9EDayikmK2Ue6muCT8Wf8586fj4-dzmixCXrGaKrHe3LupiLqxWBMM77R0Ue0RQd-O5NkXDDA4Lq7M17Z-IhZbl4LRI86omt6n69JizL3BCHrqtZKAdcSieDJry1SGL26at9HUGdc3tjl0mpk2gk5hMc76XhYkcTtRu-OhNpSlLkz0WEuauYLRyH5megTeqw",
+    "gps_coordinates": {
+      "latitude": 41.91658511622838,
+      "longitude": -87.72857666015625
+    },
+    "zoom": 10
+  },
+  "events_results": [
+    {
+      "title": "The Chicago Auto Show’s First Look for Charity",
+      "type": "Black-tie charity preview",
+      "date": {
+        "start_date": "Feb 12",
+        "when": "Feb 12, 6:00 PM"
+      },
+      "venue": {
+        "name": "McCormick Place Lakeside Center, East Building",
+        "link": "https://www.google.com/search?q=McCormick+Place+Lakeside+Center%2C+East+Building&ludocid=8272204148836850821&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=8272204148836850821&q=McCormick+Place+Lakeside+Center%2C+East+Building"
+      },
+      "address": [
+        "McCormick Place Lakeside Center, East Building",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=B64ZGEmyW1rxKzbp-Bu11-bgXBju92FiLwtr2SNzRBN69cDScEgzsa7IcNurE_I7BjDXty7eYt0FpnstVv4jcQXyRLYQLdkJd7qco8Q3BDARc17KmgE5UsqVjjscmEfWhIC8lXYQXo8FuiUC35xLcRC5sWjfXY0emRqRRcn0gfmeM321Nw",
+        "link": "https://maps.google.com/?cid=8272204148836850821",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=8272204148836850821&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "facebook.com",
+          "link": "https://www.facebook.com/events/mccormick-place-chicago/chicago-auto-show-first-look-for-charity-with-cals-angels/2329129980993658/",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTZDDH0NKi74PS3yiKg_lbOdn092XXYlwrha0qsCIHI2wbZHT6SNCfewJRR-Vv6XBTZJuiy54F0AiDCrxQ",
+      "event_token": "EowJCswIQUREYldlYktoWjV5NGdZUlU1ejVobzdfSG5UckRjZFM3RkhLR2t0WGZ2dEpBWW0ybTBzRjdmc0dQMXVHRllVVFZhZVBIM0JCUjIxMTFfSGhhRGlQZVI3TThIaDRITEkwMl9fbk9ReTZadFNDYUZNUEtZa0Q5Nk94eDlsS2tLVUthV2ZOU3ZqS1doa19TeHhpX25ITF9YNVVvNXNoTVBWa3VFdTNCbHB1NXdkRG04N09ZSWhLblpUSENlVTh3eXRYbUp0ODJGZzhlM0ZjSmVmcUNua0xnUS1kLTk1UndaME8ybVpuVUxpMDlxbW1FZ3QxZVE4Nk1VMFo4TXdFM3d3UDl0MS1EdmNLTFFlWmk3eU41UkJ4dm5iejBua3Z3Vm9MSFFHUTY1bnNYa2YxNE1WUGZZT05WZFV1Z21sd0xVd1hIeDMxdG8zb3JiUE5mZHJpbHh2cm03OEpxeGowV29KalpfN0ZPQWY3d0JIWFdBYzhTbDhDN0NTUWdoVFFGWlk3aVBPSFc4VzcteDNaNkVJbWlpUmxOeXpJZWY5b2tibDVneGQzMDMtOVlPdnVFd1BxbFBiTzRnOWIySzZGMmYyN0ZVclpPQ3h4T2tsNmpOU2l2UnlUVTFRSWptQUI0LVZHLXlkdkFhZnFZNlZSaTMwQlNqNWpaRUJIWUNWeTRLSkV0cTd4bTdydENpOW9Nam5qY3BRa1BSa2FOT1FXQzBGN09iVUpzWmRqNDYtaG94R2FpV0FsU0RJN3lRdzJtZ0tYSFBYU1h1YmdmUWRPbXhZZnNuZGhOVkU3VTdnUjAzcjNyS0xWSW9PVGlFU1FtdmU5Z2tjcU1JNi1zQkVIR3pCMnc1YTV2eXhLX0ZUUkJRZ3ZGSDRPbVIyUFhDYXZ3aXBUVV9Qd1FmTmw1RXp2SEdacG9BTDRFT256dTRlNWlmQVpLN3g1MUM4WlVOaHUtR3BRZlg1UmVJMWRTcDQxbWRnXzdkZ3dFQmg1YlY3NGR2YzdWYk5Kenh3d2sySFFjeS1mYUJ3ZkN5RW1EbG11a0ZtMlZXajY2WUo2X3QyZkRDQ0ZHWjFkUmRHaTBnY1dTeUF5WmVrcEFyd0tLdmFKRGI0alEtQ1lNREZxNHlxc1piSVVUUFY4SmtjejQybWlMQm5TZjR5WjJqSzNfUEtDemdfeXNDSGVMTGczS01HTms0eDNWTWt3T1dWTlVub2tqRWY2N1VNRXhleThMQVFxU1lqdmNIZ2pPUkMzWV9MaXdhUW9DME1QSm1KbDZNd05rY2lqUU1GT3YydDBsY2V0WUh2TmJQTnNKUlBvaHVtbk9yMS1DU2hRV0RXSFpwNGNPaTZ4aVJyNEtlUjJ6N3dtM2RXdmJfQ0RYTUJpNGROTzhNUjgwcUpzSjlFVW5mVGlCY0VhTzhIYkNwck83TWhfUVZmVVlEQ0RBLUFLV1N5SzhVYllkMmhKQm5rS0VjRDESF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdGRThkSnFrX1pRVkNpbENydFJydVJfNTVONmJB",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EowJCswIQUREYldlYktoWjV5NGdZUlU1ejVobzdfSG5UckRjZFM3RkhLR2t0WGZ2dEpBWW0ybTBzRjdmc0dQMXVHRllVVFZhZVBIM0JCUjIxMTFfSGhhRGlQZVI3TThIaDRITEkwMl9fbk9ReTZadFNDYUZNUEtZa0Q5Nk94eDlsS2tLVUthV2ZOU3ZqS1doa19TeHhpX25ITF9YNVVvNXNoTVBWa3VFdTNCbHB1NXdkRG04N09ZSWhLblpUSENlVTh3eXRYbUp0ODJGZzhlM0ZjSmVmcUNua0xnUS1kLTk1UndaME8ybVpuVUxpMDlxbW1FZ3QxZVE4Nk1VMFo4TXdFM3d3UDl0MS1EdmNLTFFlWmk3eU41UkJ4dm5iejBua3Z3Vm9MSFFHUTY1bnNYa2YxNE1WUGZZT05WZFV1Z21sd0xVd1hIeDMxdG8zb3JiUE5mZHJpbHh2cm03OEpxeGowV29KalpfN0ZPQWY3d0JIWFdBYzhTbDhDN0NTUWdoVFFGWlk3aVBPSFc4VzcteDNaNkVJbWlpUmxOeXpJZWY5b2tibDVneGQzMDMtOVlPdnVFd1BxbFBiTzRnOWIySzZGMmYyN0ZVclpPQ3h4T2tsNmpOU2l2UnlUVTFRSWptQUI0LVZHLXlkdkFhZnFZNlZSaTMwQlNqNWpaRUJIWUNWeTRLSkV0cTd4bTdydENpOW9Nam5qY3BRa1BSa2FOT1FXQzBGN09iVUpzWmRqNDYtaG94R2FpV0FsU0RJN3lRdzJtZ0tYSFBYU1h1YmdmUWRPbXhZZnNuZGhOVkU3VTdnUjAzcjNyS0xWSW9PVGlFU1FtdmU5Z2tjcU1JNi1zQkVIR3pCMnc1YTV2eXhLX0ZUUkJRZ3ZGSDRPbVIyUFhDYXZ3aXBUVV9Qd1FmTmw1RXp2SEdacG9BTDRFT256dTRlNWlmQVpLN3g1MUM4WlVOaHUtR3BRZlg1UmVJMWRTcDQxbWRnXzdkZ3dFQmg1YlY3NGR2YzdWYk5Kenh3d2sySFFjeS1mYUJ3ZkN5RW1EbG11a0ZtMlZXajY2WUo2X3QyZkRDQ0ZHWjFkUmRHaTBnY1dTeUF5WmVrcEFyd0tLdmFKRGI0alEtQ1lNREZxNHlxc1piSVVUUFY4SmtjejQybWlMQm5TZjR5WjJqSzNfUEtDemdfeXNDSGVMTGczS01HTms0eDNWTWt3T1dWTlVub2tqRWY2N1VNRXhleThMQVFxU1lqdmNIZ2pPUkMzWV9MaXdhUW9DME1QSm1KbDZNd05rY2lqUU1GT3YydDBsY2V0WUh2TmJQTnNKUlBvaHVtbk9yMS1DU2hRV0RXSFpwNGNPaTZ4aVJyNEtlUjJ6N3dtM2RXdmJfQ0RYTUJpNGROTzhNUjgwcUpzSjlFVW5mVGlCY0VhTzhIYkNwck83TWhfUVZmVVlEQ0RBLUFLV1N5SzhVYllkMmhKQm5rS0VjRDESF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdGRThkSnFrX1pRVkNpbENydFJydVJfNTVONmJB&gl=us&hl=en"
+    },
+    {
+      "title": "Coffee & Commerce With SBAC, Lincoln Park & Lakeview Roscoe Village Chambers",
+      "type": "Business networking mixer",
+      "date": {
+        "start_date": "Dec 16",
+        "when": "Dec 16, 8:30 AM"
+      },
+      "venue": {
+        "name": "Athenaeum Center for Thought & Culture",
+        "link": "https://www.google.com/search?q=Athenaeum+Center+for+Thought+%26+Culture&ludocid=9925476951552306064&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=9925476951552306064&q=Athenaeum+Center+for+Thought+%26+Culture"
+      },
+      "address": [
+        "Athenaeum Center for Thought & Culture",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=mang8UrkOMBr5pwrQdgePjNfLa3kwPqSQItmFcTAECso6P7gfUHRnTSIBKtvxsV4me5oczl58G2syQ8h7NIFbJILOOjUgyvokzB1aCDXxZp7vY2_DNaFgEylX5_wLNolxo_TQTxL6dlSSKYm9WX672SPqaK219XseQ5Mt_TsOuluhOiMIw",
+        "link": "https://maps.google.com/?cid=9925476951552306064",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=9925476951552306064&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "outgoing.world",
+          "link": "https://www.outgoing.world/activity/coffee-commerce-with-sbac-lincoln-park-lakeview-deea52c2b92d",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQHI8vUIx5is8e7xoQkzUdO3jC6MiVJiNm43NfqHrCntAwyK5qlEzV4qdzrFFQXNMhWqe2Thru1Ko2pZ4Q",
+      "event_token": "EowJCswIQUREYldlWVFtV2xIMC1jZTlFclp0aWNpVzZBVE1udXE3SWFMYThHbWpyTkZCT2w1VFNfd19xR2F1NjMwV2VDLWVUZ25kRTg1U3czRnN1eC1BdFp3aWdxODNoS0h4V21DdVVnOF9KWWR4bVo1RmFrUW9kd2pVWmRja2dfQnpldUJGN3Z3SWNUOFJyRmVKRFZMY1VqNFpXdFp1TFZ6amFLcWJvQ2JqQ2pYQmNHSlphSkR1Zm93TGpGYkk3QzVIbktHOE9rcFZPb2xaNm45S0RCTDVXZWVNc3RCSFlnS3hQYUFKaUYtWm1vcUxZRUJqTno0QmJzQnNxck5Oa2s0Wl9sNFNtVzZaLUpSUmNrVENJRHgxTVZ6ZlNXOXRUZDBfZkp1Qm12YTdiYnZxc0JvVDQyOUNVUE9ONlhQb0c0TGZGeEl2aVJRVWNxSnNZY0VmWWN6TmlkMW05NTJjUmFoZXpOLWFwV2UxRnZ0XzlkY3NLU2RxdmdSeWlfa3VjUGRUWEVBbVNKeDRJWERqeW1mTm1sdEJRc2kwcFoyZmdUdFBhLUo0OGdlaTFEMUQtbTFtQm0tRkxXV2RPZWJXU1l6ajBzamdFRHJsSExrcmJ6LVc0ZHNzZmIwazBzbEJud2htNWY0TG1oR19aM05wT3RtVTB1cEZrSjJZNmctOElFcHdmUnpEbm1wRmRvdXhNYWRPdXlIUGlyLTFMbVBBNWJQRlBpZFpkUzUxNmtyRk1aTDh6dF8zYkJCelFWeWktTmxfQ1ZUVHMyRWZJYmVwUEl3WURDTFlFOWlEWVJuUWhiZWhIRDVTR2t2ZFFYbmxIWG9HRVlsZ2gxb0FBc19TbmU5dlhSY1IzWjh5Wlo4WkJ1VTF2Q29IZHlFX21MZy1kSUtPR2tmNlgtLWlDeUpEbVhkSlFEellIc1RNZWJGWHROTHVMUjhCbzFWRjhIeXZNZkF5VF96MXdyWFFTZXVFazcxZVFuTm45cXVHVTJoSWdEUVR0WDdtQVQ2TEJNUzIzaWdORGQxNE9oeWpuS3gxcEdsazVJa1g1MGJUbnZveDZhUFhNc1JWUWRWRV9sLUtZM2xxUzJsX2ExM1lmYVl3Y0l4Y3dfbmdsa004MTlPYmpwckRfb25QZmJ6a0tmUVAxdXh3eW1INXMxR1RHNU1KSjNMRF9nMWo2UTFfOTlGNVN6RmMzYk5GWWwzTWNsV0lSWWRqU29Nc3VVYlp3anZBdWtFY3dKaFJqM3NpSW84aEpXYWJEdGtLTHBoZjN4STU4RGVqaUJDUVAxTjFiM2g2dXF3aFJTcWpoblVQdkNTcGpmV1h4d1BIV2V1XzBRdjhVT2xsdEpldzlfWVRXbnpqNkUxNkd2cnBvZ3NWX2REdjRaaU5uckhHSmJDX1d5ZFZOZS1lMG40RUNQV0RMMUJPZXdMbG02WDVBT0NDUzBJMGNMa1BndkR0aVBSNkVzZG85RlUSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdIcWRIVXE4dERObHZDV2FDTFUxMUhiMGRUQWl3",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EowJCswIQUREYldlWVFtV2xIMC1jZTlFclp0aWNpVzZBVE1udXE3SWFMYThHbWpyTkZCT2w1VFNfd19xR2F1NjMwV2VDLWVUZ25kRTg1U3czRnN1eC1BdFp3aWdxODNoS0h4V21DdVVnOF9KWWR4bVo1RmFrUW9kd2pVWmRja2dfQnpldUJGN3Z3SWNUOFJyRmVKRFZMY1VqNFpXdFp1TFZ6amFLcWJvQ2JqQ2pYQmNHSlphSkR1Zm93TGpGYkk3QzVIbktHOE9rcFZPb2xaNm45S0RCTDVXZWVNc3RCSFlnS3hQYUFKaUYtWm1vcUxZRUJqTno0QmJzQnNxck5Oa2s0Wl9sNFNtVzZaLUpSUmNrVENJRHgxTVZ6ZlNXOXRUZDBfZkp1Qm12YTdiYnZxc0JvVDQyOUNVUE9ONlhQb0c0TGZGeEl2aVJRVWNxSnNZY0VmWWN6TmlkMW05NTJjUmFoZXpOLWFwV2UxRnZ0XzlkY3NLU2RxdmdSeWlfa3VjUGRUWEVBbVNKeDRJWERqeW1mTm1sdEJRc2kwcFoyZmdUdFBhLUo0OGdlaTFEMUQtbTFtQm0tRkxXV2RPZWJXU1l6ajBzamdFRHJsSExrcmJ6LVc0ZHNzZmIwazBzbEJud2htNWY0TG1oR19aM05wT3RtVTB1cEZrSjJZNmctOElFcHdmUnpEbm1wRmRvdXhNYWRPdXlIUGlyLTFMbVBBNWJQRlBpZFpkUzUxNmtyRk1aTDh6dF8zYkJCelFWeWktTmxfQ1ZUVHMyRWZJYmVwUEl3WURDTFlFOWlEWVJuUWhiZWhIRDVTR2t2ZFFYbmxIWG9HRVlsZ2gxb0FBc19TbmU5dlhSY1IzWjh5Wlo4WkJ1VTF2Q29IZHlFX21MZy1kSUtPR2tmNlgtLWlDeUpEbVhkSlFEellIc1RNZWJGWHROTHVMUjhCbzFWRjhIeXZNZkF5VF96MXdyWFFTZXVFazcxZVFuTm45cXVHVTJoSWdEUVR0WDdtQVQ2TEJNUzIzaWdORGQxNE9oeWpuS3gxcEdsazVJa1g1MGJUbnZveDZhUFhNc1JWUWRWRV9sLUtZM2xxUzJsX2ExM1lmYVl3Y0l4Y3dfbmdsa004MTlPYmpwckRfb25QZmJ6a0tmUVAxdXh3eW1INXMxR1RHNU1KSjNMRF9nMWo2UTFfOTlGNVN6RmMzYk5GWWwzTWNsV0lSWWRqU29Nc3VVYlp3anZBdWtFY3dKaFJqM3NpSW84aEpXYWJEdGtLTHBoZjN4STU4RGVqaUJDUVAxTjFiM2g2dXF3aFJTcWpoblVQdkNTcGpmV1h4d1BIV2V1XzBRdjhVT2xsdEpldzlfWVRXbnpqNkUxNkd2cnBvZ3NWX2REdjRaaU5uckhHSmJDX1d5ZFZOZS1lMG40RUNQV0RMMUJPZXdMbG02WDVBT0NDUzBJMGNMa1BndkR0aVBSNkVzZG85RlUSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdIcWRIVXE4dERObHZDV2FDTFUxMUhiMGRUQWl3&gl=us&hl=en"
+    },
+    {
+      "title": "Auto Show",
+      "type": "Automobile exhibition",
+      "date": {
+        "start_date": "Feb 21",
+        "when": "Feb 21, 5:59 PM"
+      },
+      "venue": {
+        "name": "McCormick Place",
+        "link": "https://www.google.com/search?q=McCormick+Place&ludocid=16020702514603619810&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=16020702514603619810&q=McCormick+Place"
+      },
+      "address": [
+        "McCormick Place",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=yTAWm9X900C5eYtP1K1rwT5GXdc5NpiYkSmAYfg1lBZ0xMrWkcCaWcYEA7K2djNaoytx23ueKkDJMcN6svQIy5I24RdRJmbCYbqZyk9uS0u7FCbSS7wuYMKpJBwR-RQbSyV1SGd0JvmvxQat4f_2hQ0GHRa53CLm7C76z3WvBXN0EVyI5Q",
+        "link": "https://maps.google.com/?cid=16020702514603619810",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=16020702514603619810&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "timeout.com",
+          "link": "https://www.timeout.com/chicago/things-to-do/chicago-auto-show",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSvnXApIZfSb1e1lfnW8AS7C51lGVYBKxEY6KJnLTysUXNoyqTxa0y1V3WRdst1rs_ivNaLDzmc0O5d738",
+      "event_token": "EowHCswGQUREYldlWXgzcUwzNF9xUFVUSDJvd3lsS1VVNW5fM0YzMm1heUMwT1BDMVBFUkxjaW5ObEFJRDdncUdOZTA1NUh4YWtWUVIwR3lob1JURGpjUUl2dmJselA1MGxfbVozOExhNWFiU0ItV0M5M0JscnNtWk5jSEhNUHBaZ1ZXb2ZDR2dfbzVRZlhhMmVoWjk5S0V2RllKS0s1dUpBS2NRSjlWalIzLU9EVFBTVFk4NmVFcVMzdklFd21nUUt0OTB5ZURPaWpnUnZpQUNUX3dvX3FwRTl6SDFMLS12TGRzTjBqOWh2TXZuSGoyYWJjUS1VUnNDTFZfQzNlNVJzMWFNVzhScDMzRUFfYXc0VFRUWjJfU09lVnQ4NldvUUZ2WWRSQmFUU2tvcC1IUzctS1N1WjMwdFBBcHZLemtPczJMVC1zbFNuaXhLNFgydWp3bno2bUdKVDZkUFNqTFpucS1DeE51YUFHVnRRVzFrN1ZFX1E0N2JSeHk2cjMxeDkxQS1jNl95ZVFPdU0tSkFSd2NKZTB0UWwtWnJnQ25JdVNTb2VHSURUeUNHZzhQZTkxYzFQc1dCeXNIUzNtQk9MRFR5eVU1cUFYNExPWldkc3BzemFRQ0xhc0UxUWN0RjZ4WFhEakhGRFpoYVI4NW1JdHlEaUtDS0V6UWJ3V0ZfRzRISzZJdldVNV94S3lyRU9yc0NxejZrc0J0cHdIYXdvZlI2X05lV0gxV2JUcTZBZzlyUzZQMkRmYlFrSEREX1FCd002aXFfcnppbFZyRE1wcjhxWDhsRW9WMHFrSnd1dmFUcnZ2NW0yc2dBbWhTeldla0F1emdhSW9TT3VaZFdlNHd3a3Yxd0t2OUpkaXVtbzB2UTR2VzZ4MVRzVFhWYmhwXzhlY0V1N1BQQzBDVHdBNzhXUUtSdWUtaTNuTzFRVU1GSzNsY2dKb1FOdVN2OHlDQmxfcGJ2WmhGeF9aVUg3c05XSFFSOW1xbFpaOFFxODRvMGFsdWN3dVVUU2hWUzlyelBHVG4tcU1WQm1JdU1yX0U2Z0dMM2VDV3U5TlZjYlhQV1ZuU1VyUUxlY0M2dmlWb0F4UW9RbWxzYkZ4bEFpb1BwWXhlblFMVmJQM2paaxIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0dlRW9SYUlEVU54RlRRS3FoMFg0SXlPRFNCVXc",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EowHCswGQUREYldlWXgzcUwzNF9xUFVUSDJvd3lsS1VVNW5fM0YzMm1heUMwT1BDMVBFUkxjaW5ObEFJRDdncUdOZTA1NUh4YWtWUVIwR3lob1JURGpjUUl2dmJselA1MGxfbVozOExhNWFiU0ItV0M5M0JscnNtWk5jSEhNUHBaZ1ZXb2ZDR2dfbzVRZlhhMmVoWjk5S0V2RllKS0s1dUpBS2NRSjlWalIzLU9EVFBTVFk4NmVFcVMzdklFd21nUUt0OTB5ZURPaWpnUnZpQUNUX3dvX3FwRTl6SDFMLS12TGRzTjBqOWh2TXZuSGoyYWJjUS1VUnNDTFZfQzNlNVJzMWFNVzhScDMzRUFfYXc0VFRUWjJfU09lVnQ4NldvUUZ2WWRSQmFUU2tvcC1IUzctS1N1WjMwdFBBcHZLemtPczJMVC1zbFNuaXhLNFgydWp3bno2bUdKVDZkUFNqTFpucS1DeE51YUFHVnRRVzFrN1ZFX1E0N2JSeHk2cjMxeDkxQS1jNl95ZVFPdU0tSkFSd2NKZTB0UWwtWnJnQ25JdVNTb2VHSURUeUNHZzhQZTkxYzFQc1dCeXNIUzNtQk9MRFR5eVU1cUFYNExPWldkc3BzemFRQ0xhc0UxUWN0RjZ4WFhEakhGRFpoYVI4NW1JdHlEaUtDS0V6UWJ3V0ZfRzRISzZJdldVNV94S3lyRU9yc0NxejZrc0J0cHdIYXdvZlI2X05lV0gxV2JUcTZBZzlyUzZQMkRmYlFrSEREX1FCd002aXFfcnppbFZyRE1wcjhxWDhsRW9WMHFrSnd1dmFUcnZ2NW0yc2dBbWhTeldla0F1emdhSW9TT3VaZFdlNHd3a3Yxd0t2OUpkaXVtbzB2UTR2VzZ4MVRzVFhWYmhwXzhlY0V1N1BQQzBDVHdBNzhXUUtSdWUtaTNuTzFRVU1GSzNsY2dKb1FOdVN2OHlDQmxfcGJ2WmhGeF9aVUg3c05XSFFSOW1xbFpaOFFxODRvMGFsdWN3dVVUU2hWUzlyelBHVG4tcU1WQm1JdU1yX0U2Z0dMM2VDV3U5TlZjYlhQV1ZuU1VyUUxlY0M2dmlWb0F4UW9RbWxzYkZ4bEFpb1BwWXhlblFMVmJQM2paaxIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0dlRW9SYUlEVU54RlRRS3FoMFg0SXlPRFNCVXc&gl=us&hl=en"
+    },
+    {
+      "title": "1 Million Cups",
+      "type": "Entrepreneur networking",
+      "date": {
+        "start_date": "Dec 23",
+        "when": "Dec 23, 9:00 AM"
+      },
+      "venue": {
+        "name": "TeamWorking by TechNexus",
+        "link": "https://www.google.com/search?q=TeamWorking+by+TechNexus&ludocid=16447775574759256141&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=16447775574759256141&q=TeamWorking+by+TechNexus"
+      },
+      "address": [
+        "TeamWorking by TechNexus",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=HaVL4Vfgii5eRCethdTeHftmjDAlHhlv2kb2w6Mi751HbnsxJAcApZhxqBebDT_FWvpM7XjPfcv2EgouPEZ3iQSM2qsfDUY2JwbWCPJpTjbbswPTQmBg-7_u3QHcJ5WTSZ0nchfqsky9_WX7u1j_n6nvNzrrn85r3MKJlRH4u-Ft8utg3Q",
+        "link": "https://maps.google.com/?cid=16447775574759256141",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=16447775574759256141&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "facebook.com",
+          "link": "https://www.facebook.com/events/teamworking-by-technexus-20-north-wacker-drive-chicago-il-60606-us/%EF%B8%8F-1-million-cups-chicago-%EF%B8%8F/29595347020058895/",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSMppF18Br75NNS0sEox37c5RJTJFCCkop5yKTh0ont7eXD_EdLjCRs-F-GZF1IXMydvt1U6KmyIwXXtKQ",
+      "event_token": "ErcICvcHQUREYldlWXVSbk5mcjlXRGhUWFIzOVRTNlNqWG1DblB2VDNnRWQ5bFdrMmh0RGlETEZ4UVA0cm55Q1ZkazhiWnNhX3k5SGMyNm81bXhaNW9uTUtIMUFpX0NzMFk5bV9rTUtndGhkbHRBRThzYUNuVnV4TlBuanZqcTFaUHhHZXJSS0tFWVY5bHJZZmRvbDNSV3pCaU5SbGNZRjNqMkU5OVktZUFweUFRcTJzNmJ5Umk3TTNYa0FfY0x5YWFaYlUtTGdsSEhzZHJWSGdxT2xhSVNGWE5kWlpPUE1VV3I5WVBzbU9FclJKMjZsaDA0SG9zYVM4UGg3ZDBNMFJjcjViRWRqbjA2NkxnTDljQk1CZjlFc05oaGZXLWdvbExhbVpxZEc1NkU0VEFiZHkyR2JCOG11Uk9jbndCbmtPRzMtSndtUWRURG5ZZXhPMURWTEd2dzVLd0RscDlOSU9jYVZXbUhITWNzUzh2UHdtQ1NCdC05SklvenJHYWs0eU5vd2JrNEpja0JCTy1HS1U5UUpVLXE2M0NUemhZdC1tUVF1QlNkem94MzY1NXFiMUY3VEF5dl9VWnBfTkZJUGFoUjRfVFlFekFPaDFmdVhQck5JVjR4VEhBVXhiVERDMTZrU2ZNb3p2TktNNEdkaG10Y0ExZDFVUjM5Z1lUb2xaQ3BSc0J6WUJRRjRMSTNyWUZiY29QcUtRUGVEa1pmYzlNcjBIOWYzaVpmaE1mYXVHQ1J5aC1DQWFVdmdHX3VOT09BZXVUalg0TGE2SE9KTmRscXFfRkFKM3puNzhTdnRmZW1JT2ZhSHNaanlsVDljQ0M1d0ZOd3lMbEJQR2FMemRxbDk4VmdrQ2VrVXRMSEM3RlFMSjlKMFF3by1YS2Q0b2lFWFFYVC1LUUhBWHoybnBTazlRUHB6cXlETjB4enlQMXFhc09ndm4yWGdtR2hMamJhTkN1QVBpYXc2OE5QbUQtUTZPUEN3Ylh1OW1TYk1VbElWT1hVVVI3WHFabzlobjllOEt1RGcycHpuY2lyYUpncU5BaUhTb2xva2tEbWdNa3NHemM0aGNQZnlQTVZGSlBSeGhCSnNvV2xGNUVfZnJncEtBVkdLRHZ0QV82N1dCbjRGYmhDSEdIX0k0cWFFUjFhZXJKU2xYOEVDQmpZUjAwMmdadUw2eU93OWVUYXA2VWdkbjVkRXFaU3owUlVuTnluNUpKcnNCZ3MwNEswa2Ewc0FWS3NwVzVQRTZ6NTdZWGlhQTR1c2paYUZ4NEpCMmFOY0FMMWI4b2hIaDRaT1I0YlZNYWlRVWVHWDgzYk83eGNoNHNveVpWelpOUGR6T0ZnVjZTSlZCRlQ2YxIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0ZsSjg4YjhDcWhFVGM0RGc1X1ByM2l1OTJTTmc",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=ErcICvcHQUREYldlWXVSbk5mcjlXRGhUWFIzOVRTNlNqWG1DblB2VDNnRWQ5bFdrMmh0RGlETEZ4UVA0cm55Q1ZkazhiWnNhX3k5SGMyNm81bXhaNW9uTUtIMUFpX0NzMFk5bV9rTUtndGhkbHRBRThzYUNuVnV4TlBuanZqcTFaUHhHZXJSS0tFWVY5bHJZZmRvbDNSV3pCaU5SbGNZRjNqMkU5OVktZUFweUFRcTJzNmJ5Umk3TTNYa0FfY0x5YWFaYlUtTGdsSEhzZHJWSGdxT2xhSVNGWE5kWlpPUE1VV3I5WVBzbU9FclJKMjZsaDA0SG9zYVM4UGg3ZDBNMFJjcjViRWRqbjA2NkxnTDljQk1CZjlFc05oaGZXLWdvbExhbVpxZEc1NkU0VEFiZHkyR2JCOG11Uk9jbndCbmtPRzMtSndtUWRURG5ZZXhPMURWTEd2dzVLd0RscDlOSU9jYVZXbUhITWNzUzh2UHdtQ1NCdC05SklvenJHYWs0eU5vd2JrNEpja0JCTy1HS1U5UUpVLXE2M0NUemhZdC1tUVF1QlNkem94MzY1NXFiMUY3VEF5dl9VWnBfTkZJUGFoUjRfVFlFekFPaDFmdVhQck5JVjR4VEhBVXhiVERDMTZrU2ZNb3p2TktNNEdkaG10Y0ExZDFVUjM5Z1lUb2xaQ3BSc0J6WUJRRjRMSTNyWUZiY29QcUtRUGVEa1pmYzlNcjBIOWYzaVpmaE1mYXVHQ1J5aC1DQWFVdmdHX3VOT09BZXVUalg0TGE2SE9KTmRscXFfRkFKM3puNzhTdnRmZW1JT2ZhSHNaanlsVDljQ0M1d0ZOd3lMbEJQR2FMemRxbDk4VmdrQ2VrVXRMSEM3RlFMSjlKMFF3by1YS2Q0b2lFWFFYVC1LUUhBWHoybnBTazlRUHB6cXlETjB4enlQMXFhc09ndm4yWGdtR2hMamJhTkN1QVBpYXc2OE5QbUQtUTZPUEN3Ylh1OW1TYk1VbElWT1hVVVI3WHFabzlobjllOEt1RGcycHpuY2lyYUpncU5BaUhTb2xva2tEbWdNa3NHemM0aGNQZnlQTVZGSlBSeGhCSnNvV2xGNUVfZnJncEtBVkdLRHZ0QV82N1dCbjRGYmhDSEdIX0k0cWFFUjFhZXJKU2xYOEVDQmpZUjAwMmdadUw2eU93OWVUYXA2VWdkbjVkRXFaU3owUlVuTnluNUpKcnNCZ3MwNEswa2Ewc0FWS3NwVzVQRTZ6NTdZWGlhQTR1c2paYUZ4NEpCMmFOY0FMMWI4b2hIaDRaT1I0YlZNYWlRVWVHWDgzYk83eGNoNHNveVpWelpOUGR6T0ZnVjZTSlZCRlQ2YxIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0ZsSjg4YjhDcWhFVGM0RGc1X1ByM2l1OTJTTmc&gl=us&hl=en"
+    },
+    {
+      "title": "Chicago Auto Show",
+      "type": "Auto exhibition",
+      "date": {
+        "start_date": "Feb 14",
+        "when": "Feb 14, 5:59 PM"
+      },
+      "venue": {
+        "name": "McCormick Place",
+        "link": "https://www.google.com/search?q=McCormick+Place&ludocid=16020702514603619810&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=16020702514603619810&q=McCormick+Place"
+      },
+      "address": [
+        "McCormick Place",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "link": "https://maps.google.com/?cid=16020702514603619810",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=16020702514603619810&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "thumbnail": "https://serpapi.com/searches/6b1ef9bbf1119efaa0300314/images/2wh-8LzvMCBfsIHTQnLmrPZYGMaF8BAtOqpSx1oCL88.jpg",
+      "event_token": "EqIHCuIGQUREYldlWVo3NXVCc2ZXaVc2Q1QxRGJLd0ZfdzN0TzdoVDZTV3RQQkp2VkZFX0RfbmQ1MlE4YjF3Q0J1OUVfOXI5WVZ4bXJPcTNWNkliNWEwUjVjMWRaNnZ6OVZXdXdsSzVwalcyVnRLTHBkd1dyOV9aa0lSR0FUcVBjUWItdVlqOUFsZ1hVSlVqcDlGdnNiclBlQTVJb0lrS09MSmFQNmhBYUVzVGo1SDI0bXRiY1pzMzI2QWR5YVlqenZRdGFUSnp5cFhJdEdyUGtldlVaQXhsT2VIclo4NWJDS2x3Yno0VWpmMERBRnNHRFp6Q29xYXJILXluTHprMlFhQW1pNFp0RU84VDdxZ1RoM21MZW0yNUVEOHY3QXNoZThFZFhFSVhLcXZMajhCcldWeEhYRFVqTmo4dTZ3TnlHWTRsOXZXZk5UUy1wOUdVSWNfaFZjTnBlRkJndDNER1Ayd0Vfbk9fejlJR2NMUFFMR1B3Y0dydUg3V0t5NHVfSmtfeXhlX1VLRU8wLXNDMlR6SjN4RWlhSDQxODlIZDZRQ0h3N1lpdV92QXBIQmFuV05Pa0pmMUVqTEJ2MGU3d1I4VEUtRG50NlNYUHJfNTU0b1c2Um1ob0Fwd0REZ0RuZ0FoQjZISWUzREs4alEtd3FGSlRrV2pXSmtmUnA3aDBLSG03NDF4MHl6VzJnNWhiTkYweFphMEJOazNUb1lNQy12RkZEN2V2TFRRRm5PMWJmcV9yREw4ZjVMQjl2YWFNWDh4ZVllcW5waXdRa1NVSnpJbnN6dUZ5Unh2dEtXWGlUZEphU3g4Ui1zN3doaHBMaWJhVGNlSktnWGhJbktVcXFCdE4yTkF1WjRkbWlITXBINkdEWjlWekFPeFY1Rzdkd2JVMTEwUnZ4U29UNndfb0J3M1VERXZZQUc3NEc4S3ZvOGVRU0ZqWFA2bE5WcDgxSXJLQUtIaEN6SGM5Z0RES2NCZkFsRFNnSUNjbWVIMnVlWlJxR1VUOXBTem55cVF4akU5UU1hZ3ZGU2FqeTg0QlF5eVc1SHBHM2ZRZ0dpQ3N2N2lEREhyQVJEajZNMXlUSmJGTUFWSUQtMnNqV0kySndRbzdkenZUbjAyYjVQd2h0cGJxX1NsRFQ1NHk2MkU2TnJHb0dQWHcSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdGaGlXTzduLTZCUWxISmVJbk0yWjNnME50b0tR",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EqIHCuIGQUREYldlWVo3NXVCc2ZXaVc2Q1QxRGJLd0ZfdzN0TzdoVDZTV3RQQkp2VkZFX0RfbmQ1MlE4YjF3Q0J1OUVfOXI5WVZ4bXJPcTNWNkliNWEwUjVjMWRaNnZ6OVZXdXdsSzVwalcyVnRLTHBkd1dyOV9aa0lSR0FUcVBjUWItdVlqOUFsZ1hVSlVqcDlGdnNiclBlQTVJb0lrS09MSmFQNmhBYUVzVGo1SDI0bXRiY1pzMzI2QWR5YVlqenZRdGFUSnp5cFhJdEdyUGtldlVaQXhsT2VIclo4NWJDS2x3Yno0VWpmMERBRnNHRFp6Q29xYXJILXluTHprMlFhQW1pNFp0RU84VDdxZ1RoM21MZW0yNUVEOHY3QXNoZThFZFhFSVhLcXZMajhCcldWeEhYRFVqTmo4dTZ3TnlHWTRsOXZXZk5UUy1wOUdVSWNfaFZjTnBlRkJndDNER1Ayd0Vfbk9fejlJR2NMUFFMR1B3Y0dydUg3V0t5NHVfSmtfeXhlX1VLRU8wLXNDMlR6SjN4RWlhSDQxODlIZDZRQ0h3N1lpdV92QXBIQmFuV05Pa0pmMUVqTEJ2MGU3d1I4VEUtRG50NlNYUHJfNTU0b1c2Um1ob0Fwd0REZ0RuZ0FoQjZISWUzREs4alEtd3FGSlRrV2pXSmtmUnA3aDBLSG03NDF4MHl6VzJnNWhiTkYweFphMEJOazNUb1lNQy12RkZEN2V2TFRRRm5PMWJmcV9yREw4ZjVMQjl2YWFNWDh4ZVllcW5waXdRa1NVSnpJbnN6dUZ5Unh2dEtXWGlUZEphU3g4Ui1zN3doaHBMaWJhVGNlSktnWGhJbktVcXFCdE4yTkF1WjRkbWlITXBINkdEWjlWekFPeFY1Rzdkd2JVMTEwUnZ4U29UNndfb0J3M1VERXZZQUc3NEc4S3ZvOGVRU0ZqWFA2bE5WcDgxSXJLQUtIaEN6SGM5Z0RES2NCZkFsRFNnSUNjbWVIMnVlWlJxR1VUOXBTem55cVF4akU5UU1hZ3ZGU2FqeTg0QlF5eVc1SHBHM2ZRZ0dpQ3N2N2lEREhyQVJEajZNMXlUSmJGTUFWSUQtMnNqV0kySndRbzdkenZUbjAyYjVQd2h0cGJxX1NsRFQ1NHk2MkU2TnJHb0dQWHcSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdGaGlXTzduLTZCUWxISmVJbk0yWjNnME50b0tR&gl=us&hl=en"
+    },
+    {
+      "title": "Hollywood Chills: Creatives Coffee Meet",
+      "type": "Creative networking meetup",
+      "date": {
+        "start_date": "Dec 19",
+        "when": "Dec 19, 1:00 PM"
+      },
+      "venue": {
+        "name": "3 Arts Club Cafe at RH Chicago",
+        "link": "https://www.google.com/search?q=3+Arts+Club+Cafe+at+RH+Chicago&ludocid=13316710239109148509&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=13316710239109148509&q=3+Arts+Club+Cafe+at+RH+Chicago"
+      },
+      "address": [
+        "3 Arts Club Cafe at RH Chicago",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=BRo0CUz1jDsyueL-2jgh0GTcmVknifSEzpeopVbgwp9L8mM_2Lev9vAlJUHNrbMcqsKo25YnY56ESRFrmtaB1d6IW_-UowIw_5DY733qrGEuvp3-p67xJosLSEDGBQCeNDxGCPL-edDWHg41EHcSGzWVZCajIDGfsRC4ug0CvbICk0QFBg",
+        "link": "https://maps.google.com/?cid=13316710239109148509",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=13316710239109148509&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "eventbrite.com",
+          "link": "https://www.eventbrite.com/e/2002118142259?aff=ebdiglgoogleliveevents",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRXxwMEGUdwgYUmpyDBc2G2fvU1dupLiIGRMI2TYO-H9Nl-AquKj7uPeEOAAPqc_AOMIPUnhrm3_jmPMFA",
+      "event_token": "EowICswHQUREYldlWUZsVXJ3cXBDUHhFQzlkNE5iLVRkcFFpVFlFVlRDQzd4R2YxeW9LalB0VVF3WmxjTnZ0ZTlBaHYxYmhqOGU4XzNhOHNyOVRMelRwZ3Qwb1Z3d1JjQ3piNWxQaEpVOVlmeWpSMjVVenpXVXVxU2JEY0tscXhuX0Eza1kyV1EwZ2xLcEYyVkVQUXBYYkZIVnpuRlIzVUFkMGh2Sm93aS1XTWRIanZmblBSN2o4enNGUFVtRXNlVzF0RGI0NWtqaDhVS0RLZ2xydUN4bno4SFFJcF9XRWYtY2gySkVfVm1NbjVraEJ2a2VfSTZmLXV5X0xNZ3M3eldxVjV5ZTBybXlrOGlNYlFhMnBhYkJXN2hndGJzTDhVT0ROQUJFSy1yNUY4TzRFeFhfNngzVDhEX1pUQ1p4YnpWUjFJTUh1cmZOZUxxVUZKUGV6ZXZuSkl3dXJlSzRBM0h0RE9GX3lBQVpxQVFmVGIzdHlybVVEdU5vYTFadVh3LVp3QXV3bU5NSXMtajlZcUZGMkF3UC1OcWllOG1IcTJENWFhZ1ZTX00zV1Z6Ym5pSlJ1MUp1Smg4S25OU0xDY0xYeHhWN3Z5LVFvT0UtQ2Z0QmlvUGRncUxTazU1U1RNYllvUDJWWjRrRmhnbTVjUGF4ZHVBMXlTLXlMTXhSWUlnanFHbENjcnJRYkJUcG5pdjFLRnpTYW5pS1lzOTVEeWY1cmlsSldVSkw0T0ljM3ZRd2haS3RjZ2xwd3VtYXZ3UVlTSVFOdzlUQW84dUtUemJZdW9JVGYtVVdwaENja280UG9sVldpZHNKZk5tNDRaMUxWT285aXhub2laUlZ0TnZ6ckF0Y1ZrLXFZdDVqWHdBd0QxdTNja0wwbHN6eE5YM1ktS1hlSmNOcWdrWmhqZGZtVEE3V1VkOVV0ZWQ1MHl2ZTNrb3dhQlUySnFyUDVvMmZNcHJuazJOaS1VRG5tcDFfbnRFZExCTGcwbjNCVGlici0wQWRWRTBFcElRT0REd1U5OEt1aHlRcGNwRHVBaVUyUms4Nl9Qbzh3UWJlajBmZGdYQU9ITjJzNUZWSzJBQzNSZkk4N0huYUNyX2VtQ3c5MnZyWVYyMGJiaEliNkZQV3FLS3RxanJEOGFDQnhHNC10cFlxUVFlenVrOHFiaHRpN3FaTDhPbjlOd1FSVGN3Vm1xYUVzak1CZDNMNHZObWdFbEdEREVsaHBvVzRtd2Qyck9hOGxBS1prTVpqdm9OVm0ySWFta2hLcy14UlZudE5UNmgxZ1BKSHRNbVZRRjZmEhd2ZmtlYTkzaUxJU2RoYklQMllubjZBTRoiQUhOMEU3RVRxRzcyTEtTYVhEdmtfYTJPb0VnVjJRc2V2QQ",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EowICswHQUREYldlWUZsVXJ3cXBDUHhFQzlkNE5iLVRkcFFpVFlFVlRDQzd4R2YxeW9LalB0VVF3WmxjTnZ0ZTlBaHYxYmhqOGU4XzNhOHNyOVRMelRwZ3Qwb1Z3d1JjQ3piNWxQaEpVOVlmeWpSMjVVenpXVXVxU2JEY0tscXhuX0Eza1kyV1EwZ2xLcEYyVkVQUXBYYkZIVnpuRlIzVUFkMGh2Sm93aS1XTWRIanZmblBSN2o4enNGUFVtRXNlVzF0RGI0NWtqaDhVS0RLZ2xydUN4bno4SFFJcF9XRWYtY2gySkVfVm1NbjVraEJ2a2VfSTZmLXV5X0xNZ3M3eldxVjV5ZTBybXlrOGlNYlFhMnBhYkJXN2hndGJzTDhVT0ROQUJFSy1yNUY4TzRFeFhfNngzVDhEX1pUQ1p4YnpWUjFJTUh1cmZOZUxxVUZKUGV6ZXZuSkl3dXJlSzRBM0h0RE9GX3lBQVpxQVFmVGIzdHlybVVEdU5vYTFadVh3LVp3QXV3bU5NSXMtajlZcUZGMkF3UC1OcWllOG1IcTJENWFhZ1ZTX00zV1Z6Ym5pSlJ1MUp1Smg4S25OU0xDY0xYeHhWN3Z5LVFvT0UtQ2Z0QmlvUGRncUxTazU1U1RNYllvUDJWWjRrRmhnbTVjUGF4ZHVBMXlTLXlMTXhSWUlnanFHbENjcnJRYkJUcG5pdjFLRnpTYW5pS1lzOTVEeWY1cmlsSldVSkw0T0ljM3ZRd2haS3RjZ2xwd3VtYXZ3UVlTSVFOdzlUQW84dUtUemJZdW9JVGYtVVdwaENja280UG9sVldpZHNKZk5tNDRaMUxWT285aXhub2laUlZ0TnZ6ckF0Y1ZrLXFZdDVqWHdBd0QxdTNja0wwbHN6eE5YM1ktS1hlSmNOcWdrWmhqZGZtVEE3V1VkOVV0ZWQ1MHl2ZTNrb3dhQlUySnFyUDVvMmZNcHJuazJOaS1VRG5tcDFfbnRFZExCTGcwbjNCVGlici0wQWRWRTBFcElRT0REd1U5OEt1aHlRcGNwRHVBaVUyUms4Nl9Qbzh3UWJlajBmZGdYQU9ITjJzNUZWSzJBQzNSZkk4N0huYUNyX2VtQ3c5MnZyWVYyMGJiaEliNkZQV3FLS3RxanJEOGFDQnhHNC10cFlxUVFlenVrOHFiaHRpN3FaTDhPbjlOd1FSVGN3Vm1xYUVzak1CZDNMNHZObWdFbEdEREVsaHBvVzRtd2Qyck9hOGxBS1prTVpqdm9OVm0ySWFta2hLcy14UlZudE5UNmgxZ1BKSHRNbVZRRjZmEhd2ZmtlYTkzaUxJU2RoYklQMllubjZBTRoiQUhOMEU3RVRxRzcyTEtTYVhEdmtfYTJPb0VnVjJRc2V2QQ&gl=us&hl=en"
+    },
+    {
+      "title": "Hollywood Chills | Creatives Coffee Meet",
+      "type": "Creative networking",
+      "date": {
+        "start_date": "Dec 26",
+        "when": "Dec 26, 1:00 PM"
+      },
+      "venue": {
+        "name": "3 Arts Club Cafe at RH Chicago",
+        "link": "https://www.google.com/search?q=3+Arts+Club+Cafe+at+RH+Chicago&ludocid=13316710239109148509&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=13316710239109148509&q=3+Arts+Club+Cafe+at+RH+Chicago"
+      },
+      "address": [
+        "3 Arts Club Cafe at RH Chicago",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "link": "https://maps.google.com/?cid=13316710239109148509",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=13316710239109148509&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "thumbnail": "https://serpapi.com/searches/6b1ef9bbf1119efaa0300314/images/QEWe-Y4NKeHdJaiPeUazZf-TtXHiWljsgUFlNZjfoBA.png",
+      "event_token": "EowICswHQUREYldlWWpWOW03VXd5LXVBRHdvYkRPMWtLd2VrNldZcG8zdDd4V1U2OFpmakdadGhWemg0OVh1cUxzTXQxWTI5a1pabnNxVGVKMmd3YWFrLVNBOS1ac2tKT0NTdmNwNE1QVWE1NW5FWGk2MW5BckRGZVdic3Z3UWwwTmxTOHZsNnVVNUpKMXNDc1pVUUd0cXc1UW9RTkxMYk1hT2gtZGVMOFl0bjJhSndNOHFJQm5tazRKYlY3a0poRm51SlBoMnVwdGNKa1N3bEdqRlpJWEdtc25Kbk9Zem9aWmVySU11a3VzTHd6b2ZrWDFCMk9oNWhiTU1iYldkckpqd2Q2aTU4cjBDSVB6VUt3R0RTSDFhRzU0d1ZoaUxUdFZvVTlTQmh0eDRHdlZoR3RHLVpYXy0yNWtRa1hIM25ENVJ1WFZQdXNpb0EyT3ZuTDB6UThqNTRPZXZqQVNBNURtelpkZEUwb0hpcklBYzV4aklSMEpxV3A2eUd0REoxUTBseXVxdzFhMURDSE5odld6VUQzUXdJbk5vMFdjQ3NOVFE1ZGlsYmFneVBGeW16a0RseVpya2dOWU5FNERwTmpXT2VHcy05SmtuSmVYZW9RbFdHWVB4QU83aTliS3lCLW40RTlPdEpscGVKYjV3dGY4MmJkbEVoVnBlUkRxWmk2a3AxZnRmRUFVWVJKQlY0bnRqVHpTc1RBNG5JWUpJclJJNUJkbS1iUGpXS05kbjQ1bGV6RThUeDVzSXVVbEFIZUVybFVvMUhkNDNGYjlwZ0o1UkdGYzJOeVhsaXlPb3NMbVR1Z3BHNW1OYWJWTmNtd0FGRjRVaU9ObzZoYjFuSlRSOTBqdXJOSzF0bEVLMllueHdfV1B0X2xQNlljT0JsWGpXY0FJaU03TXR4OHk4dUE4YzJSakhrV3BIRm1nRVVPeVFrTVM4dTZsNGN0Vm5HRG9SX2F1QzR3MGlLMnhqTkoyb1hLWGltUkVDallSWVRqZF9TR1RIZWQ5WG04U0V3MnVMelNCdUthcnZHLWlNa3N3d2h6SG53TWQyd2tsQk1SWmQ1TmdQRG5DR0x1SW5zYWwwTTBzeW54cUJBZjdNRjl3SUZQWjNJSnBCMWJhNFF1WmhQSGlhM21yTUFiQTloUkNGcGxkTWJTaXBrdnVmWU1DUExFcnB6YmYzTXBhNTd6U2dWR3BQamRIZEJMaGhJZ0xST1JHLWxnRXN5VmRTbnlyYlpsY09STzZjS2VoTDR2TUdJWXVBc25mNUxyaFRmaC1RdEFHbUZKY18wM1dmTTJUEhd2ZmtlYTkzaUxJU2RoYklQMllubjZBTRoiQUhOMEU3RjVXelRfSUZUd0FOUmFBVFNiWlJoNnd3NVdydw",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EowICswHQUREYldlWWpWOW03VXd5LXVBRHdvYkRPMWtLd2VrNldZcG8zdDd4V1U2OFpmakdadGhWemg0OVh1cUxzTXQxWTI5a1pabnNxVGVKMmd3YWFrLVNBOS1ac2tKT0NTdmNwNE1QVWE1NW5FWGk2MW5BckRGZVdic3Z3UWwwTmxTOHZsNnVVNUpKMXNDc1pVUUd0cXc1UW9RTkxMYk1hT2gtZGVMOFl0bjJhSndNOHFJQm5tazRKYlY3a0poRm51SlBoMnVwdGNKa1N3bEdqRlpJWEdtc25Kbk9Zem9aWmVySU11a3VzTHd6b2ZrWDFCMk9oNWhiTU1iYldkckpqd2Q2aTU4cjBDSVB6VUt3R0RTSDFhRzU0d1ZoaUxUdFZvVTlTQmh0eDRHdlZoR3RHLVpYXy0yNWtRa1hIM25ENVJ1WFZQdXNpb0EyT3ZuTDB6UThqNTRPZXZqQVNBNURtelpkZEUwb0hpcklBYzV4aklSMEpxV3A2eUd0REoxUTBseXVxdzFhMURDSE5odld6VUQzUXdJbk5vMFdjQ3NOVFE1ZGlsYmFneVBGeW16a0RseVpya2dOWU5FNERwTmpXT2VHcy05SmtuSmVYZW9RbFdHWVB4QU83aTliS3lCLW40RTlPdEpscGVKYjV3dGY4MmJkbEVoVnBlUkRxWmk2a3AxZnRmRUFVWVJKQlY0bnRqVHpTc1RBNG5JWUpJclJJNUJkbS1iUGpXS05kbjQ1bGV6RThUeDVzSXVVbEFIZUVybFVvMUhkNDNGYjlwZ0o1UkdGYzJOeVhsaXlPb3NMbVR1Z3BHNW1OYWJWTmNtd0FGRjRVaU9ObzZoYjFuSlRSOTBqdXJOSzF0bEVLMllueHdfV1B0X2xQNlljT0JsWGpXY0FJaU03TXR4OHk4dUE4YzJSakhrV3BIRm1nRVVPeVFrTVM4dTZsNGN0Vm5HRG9SX2F1QzR3MGlLMnhqTkoyb1hLWGltUkVDallSWVRqZF9TR1RIZWQ5WG04U0V3MnVMelNCdUthcnZHLWlNa3N3d2h6SG53TWQyd2tsQk1SWmQ1TmdQRG5DR0x1SW5zYWwwTTBzeW54cUJBZjdNRjl3SUZQWjNJSnBCMWJhNFF1WmhQSGlhM21yTUFiQTloUkNGcGxkTWJTaXBrdnVmWU1DUExFcnB6YmYzTXBhNTd6U2dWR3BQamRIZEJMaGhJZ0xST1JHLWxnRXN5VmRTbnlyYlpsY09STzZjS2VoTDR2TUdJWXVBc25mNUxyaFRmaC1RdEFHbUZKY18wM1dmTTJUEhd2ZmtlYTkzaUxJU2RoYklQMllubjZBTRoiQUhOMEU3RjVXelRfSUZUd0FOUmFBVFNiWlJoNnd3NVdydw&gl=us&hl=en"
+    },
+    {
+      "title": "World of Wheels",
+      "type": "Custom car exhibition",
+      "date": {
+        "start_date": "Mar 14",
+        "when": "Mar 14, 7:00 PM"
+      },
+      "venue": {
+        "name": "Donald E. Stephens Convention Center",
+        "link": "https://www.google.com/search?q=Donald+E.+Stephens+Convention+Center&ludocid=17696394262377918763&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=17696394262377918763&q=Donald+E.+Stephens+Convention+Center"
+      },
+      "address": [
+        "Donald E. Stephens Convention Center",
+        "Rosemont, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=Fh2pMMwCJuOPDmxKq8UVJqaC0GU4guNs8QIyhaFu-tlMeQIymrYuRV-jzv8dZIIq2Mo-PpumqdaEu3cGm0uNlQTE-0mZlfPKSFd0FPlVh42D2vOGuR1HPPvdXOll-ttVLDmyALuNk6KaD_GSvFHGkd89RC6LBr4jDjs9EEsPnU-wE5qo2A",
+        "link": "https://maps.google.com/?cid=17696394262377918763",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=17696394262377918763&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "do312.com",
+          "link": "https://do312.com/events/2027/3/14/world-of-wheels-tickets",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcQgI3uL8QqJ9zzCEyUiLs43XsEKxTgm1c3RU1gufT_mDEVIEYFARgwFQtGeg3alrvaH-wOX7M0piANw8Sc",
+      "event_token": "ErcHCvcGQUREYldlWld0WnQtUDZ2eFdxYXFIX2ZPd21uYkQ3TlhHYnVMOEg1REtZVmVnVUEwUkhRVlFjR09wUEc0ejYyOHQydHExVEl3bjRwdl9nUkpJNkJjcUZLbnBnVWZFMThfZjUtS04xVG96YkZqTjVQN1J4QzdHMmgzd3pJbHJ2RV9sTEw1YVRvSmQxU0NyMXhOeDd0NGdyRzBSUHRVMEJnLXFzT1lHWTBYRUpDbEVCTERmbnBTYVFfMGNETDgtSWJNUGt6c041S0VCTFozUnlFLVZ4Z3FKVEpuTHk5NnFlZkhXVUZqeDlBQWs3U2ZIeTV5UUNaeGE4RW9scXViMTgtOV9PNklnUk9ETXp4Ui1uRmNFYk1PWWFQZDUwbHNIR042WDJZdllRVzBpbmJSV2VROFhqZVA0ZXVJa3h5MDdtMDVyTzZOeUcxRVNjdDBXMlNhcFI3bm5yenMyeVhEYlUxNlBpNkR5aDk0NWRYdl9KeHVGY3JlWjNYSjlGZ3YzZGxMYl9pcGRrcTJYWkpLTkVpR3NCQ09JVFdiWXljZzdrcFV6YU14YWVrM3ZpSGc4ckpvNkp6UlRLUE9rQi1PU01kam54cFZVaV9oVHlUV2VTVWwxSXN4VjF0bkQ1dmVUX3FlcGZUd0tkOHZDSXk0Z3E4a2kzRjA1M1lDempjZk5Tc2RFemFtVmdiLWplcDBkT0h4RTA1aEFidGFVc3l3R2txd2NCV3FhZ2ExZ1BDczBsdnhFU0l4Ylhka2U5M01KdmkyS3pTcWVHcVJIQV91TDg1V3oxQTNpT1ljS2k0RWMtanpnVmJ2aWhHbFJGbm5zaWNuOUZ5QkZnM1hXMWdDYms2akRNdHF5cE9ZYmdNM21pYXV0cXZ5VGFGdmY1Z09LeTVjVU9FM3FjbWVodVl4OHZ6d1JIb0I1a3FBYTJrVDB6X2NYNTBaamI3YWZqN2UwQ2VlT2tvaklIQWVrNHF5SktRMXJieUVTWE1icFpOellwTUI5c3pxdEFpZUlJekVxY3N4d0otYjE4UFc2RG9oOGtUc3lpVEJ1WF9ydzJIXzNDdHpxd0tJOEZBZVYzTThibkFQcllhM2tKbzBmUVIzRXRkckpkU2k2Xzlkb2RiY0JrNWFCQU1SYVJRTkVkanMzRG9Qc1gzSzRyajBMUFUwdlFjZXZMZ3poUU0SF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdFTnhhek1iYVc1cWIxSGZ4OG1CVDRtR0JUWGRn",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=ErcHCvcGQUREYldlWld0WnQtUDZ2eFdxYXFIX2ZPd21uYkQ3TlhHYnVMOEg1REtZVmVnVUEwUkhRVlFjR09wUEc0ejYyOHQydHExVEl3bjRwdl9nUkpJNkJjcUZLbnBnVWZFMThfZjUtS04xVG96YkZqTjVQN1J4QzdHMmgzd3pJbHJ2RV9sTEw1YVRvSmQxU0NyMXhOeDd0NGdyRzBSUHRVMEJnLXFzT1lHWTBYRUpDbEVCTERmbnBTYVFfMGNETDgtSWJNUGt6c041S0VCTFozUnlFLVZ4Z3FKVEpuTHk5NnFlZkhXVUZqeDlBQWs3U2ZIeTV5UUNaeGE4RW9scXViMTgtOV9PNklnUk9ETXp4Ui1uRmNFYk1PWWFQZDUwbHNIR042WDJZdllRVzBpbmJSV2VROFhqZVA0ZXVJa3h5MDdtMDVyTzZOeUcxRVNjdDBXMlNhcFI3bm5yenMyeVhEYlUxNlBpNkR5aDk0NWRYdl9KeHVGY3JlWjNYSjlGZ3YzZGxMYl9pcGRrcTJYWkpLTkVpR3NCQ09JVFdiWXljZzdrcFV6YU14YWVrM3ZpSGc4ckpvNkp6UlRLUE9rQi1PU01kam54cFZVaV9oVHlUV2VTVWwxSXN4VjF0bkQ1dmVUX3FlcGZUd0tkOHZDSXk0Z3E4a2kzRjA1M1lDempjZk5Tc2RFemFtVmdiLWplcDBkT0h4RTA1aEFidGFVc3l3R2txd2NCV3FhZ2ExZ1BDczBsdnhFU0l4Ylhka2U5M01KdmkyS3pTcWVHcVJIQV91TDg1V3oxQTNpT1ljS2k0RWMtanpnVmJ2aWhHbFJGbm5zaWNuOUZ5QkZnM1hXMWdDYms2akRNdHF5cE9ZYmdNM21pYXV0cXZ5VGFGdmY1Z09LeTVjVU9FM3FjbWVodVl4OHZ6d1JIb0I1a3FBYTJrVDB6X2NYNTBaamI3YWZqN2UwQ2VlT2tvaklIQWVrNHF5SktRMXJieUVTWE1icFpOellwTUI5c3pxdEFpZUlJekVxY3N4d0otYjE4UFc2RG9oOGtUc3lpVEJ1WF9ydzJIXzNDdHpxd0tJOEZBZVYzTThibkFQcllhM2tKbzBmUVIzRXRkckpkU2k2Xzlkb2RiY0JrNWFCQU1SYVJRTkVkanMzRG9Qc1gzSzRyajBMUFUwdlFjZXZMZ3poUU0SF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdFTnhhek1iYVc1cWIxSGZ4OG1CVDRtR0JUWGRn&gl=us&hl=en"
+    },
+    {
+      "title": "O'Reilly Auto Parts World of Wheels",
+      "type": "Custom car show",
+      "date": {
+        "start_date": "Mar 12",
+        "when": "Mar 12, 3:00 PM"
+      },
+      "venue": {
+        "name": "Donald E. Stephens Convention Center",
+        "link": "https://www.google.com/search?q=Donald+E.+Stephens+Convention+Center&ludocid=17696394262377918763&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=17696394262377918763&q=Donald+E.+Stephens+Convention+Center"
+      },
+      "address": [
+        "Donald E. Stephens Convention Center",
+        "Rosemont, IL"
+      ],
+      "event_location_map": {
+        "link": "https://maps.google.com/?cid=17696394262377918763",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=17696394262377918763&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "thumbnail": "https://serpapi.com/searches/6b1ef9bbf1119efaa0300314/images/8NpL4-T3Lc7V5IX856dHNlmevz76tXQUUiz1JrZCbT4.jpg",
+      "event_token": "ErcICvcHQUREYldlYnZGX1JfVmZNdEJyNkFxeWRpVzdJeGk3X1VCWE40dXN4NjhfMG9NVDhQZV9YbmhvdUVHQlZpR05POWswc29pZUZDYTBZVXhtbDdySUFYd085VVFjUmVyZXJEZzdUTm1hZHlSaVEzcGtQSExrb05INFRmdUlmRzdrYkFSVWdfTDFoaEFsNWc5dVUtci1FamhtaENxYTBiQnpTcEdvSHZfWlFHSGprMmlsRVhDbHIweEZCSFlMWkxDb04yakl2Wk4zNDh0R2FmUHF1N0JhOWhxcHZJTWNyRmFlNWgxSDg1aWc0S3ZpcWVUbTg5VEZVQ0xOeUhadWgtOENEQ0VPZm9pT3RZanZSSDF3N1VNU21sVTRZWXJ1bEtpb1lubkNiMWRPbFZZVTFCM3djak0zLWVuX0ZxU1dkNEVUUFpaQmpDakYyd3FsZUV2V093LWZLMnBVUUNscFZ1T010S2NsLUNoX3VDaFZ4WERsbzZlT1FWV0ZKVEJWYU1fdk02SXNRd2NtZWpla2dyUVlPem5HNlB4SnNkNjEtT1EwU2hwRTR0S2t1SVFfLWpLd0MwdTVQQnVxUnVYNDNBU2pVT2tadE8yMHZMU0NSdU5QMmhzemNQVUpKeHlxX0Q1Qml6NXRhaEViSG1xOUdfdE5Kc0dudmdtN2NaMXF4Rng2SXFMeENNOER2T3BwUWtMS21YS3cwMXczWjBOM2FOZzliMU14Q0ozU3V6cHNDRXBoRm12QkxSMmdST1BFQnhqTUJVSkctcWdJZmVWLWozelFiZ2FaVWdwNUZTcG54SXhKWW9UX2ZLdVdPeWg0X016LXNqVi1WZkp1UzB0a2pXcTB4UE1OV1JKdENwbl80SVBuYjJBMTRFd3dSalk4YWNsbzJtNWJ2RHRYTV9IY09zVzNHd3AtTnRpTUJaSFpYOEVFOWszUVdpQ0R4T295cXBONzVoN2pkR25abjFudl85RnpDbXZCYlVXcW9XRFVjY1lqS2w3SnRCLVRLdHF4QnlZRmRvd3pGRlAtZ1RtbjdES3h4VFY2aHRidWc4d2tJQkUtaTE4eG1XcmI4enUxTl9MWVg1QlJvaGdrQ2RCUllmQWMyTzBGcURZbjFrc2MxMTluZE1veDQ1b3ZKSEJyeERfY3Z6bUdzWmFXU0NqX19tRjE3N0xyelFJNFlmUlpQQWJEaDZ6ekduWkNiS3cyd2dpMzhoRXgxNnNDanBldDRsN1hJWVpuZ2h5WTZadno4QnVFbm1ySzJ6eVdzWUJuLVBhT0RkM0RTTzhsOEZjODcydThLU3JJd0NpUDNTMlUxTnJ0YTcwYmJ5VnlvR09jVUtyZjUyZXJ0ZzI0SRIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0ZtYUlqLXg1MmxMTlNfdmRUSUpJbmJ4bWQzOVE",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=ErcICvcHQUREYldlYnZGX1JfVmZNdEJyNkFxeWRpVzdJeGk3X1VCWE40dXN4NjhfMG9NVDhQZV9YbmhvdUVHQlZpR05POWswc29pZUZDYTBZVXhtbDdySUFYd085VVFjUmVyZXJEZzdUTm1hZHlSaVEzcGtQSExrb05INFRmdUlmRzdrYkFSVWdfTDFoaEFsNWc5dVUtci1FamhtaENxYTBiQnpTcEdvSHZfWlFHSGprMmlsRVhDbHIweEZCSFlMWkxDb04yakl2Wk4zNDh0R2FmUHF1N0JhOWhxcHZJTWNyRmFlNWgxSDg1aWc0S3ZpcWVUbTg5VEZVQ0xOeUhadWgtOENEQ0VPZm9pT3RZanZSSDF3N1VNU21sVTRZWXJ1bEtpb1lubkNiMWRPbFZZVTFCM3djak0zLWVuX0ZxU1dkNEVUUFpaQmpDakYyd3FsZUV2V093LWZLMnBVUUNscFZ1T010S2NsLUNoX3VDaFZ4WERsbzZlT1FWV0ZKVEJWYU1fdk02SXNRd2NtZWpla2dyUVlPem5HNlB4SnNkNjEtT1EwU2hwRTR0S2t1SVFfLWpLd0MwdTVQQnVxUnVYNDNBU2pVT2tadE8yMHZMU0NSdU5QMmhzemNQVUpKeHlxX0Q1Qml6NXRhaEViSG1xOUdfdE5Kc0dudmdtN2NaMXF4Rng2SXFMeENNOER2T3BwUWtMS21YS3cwMXczWjBOM2FOZzliMU14Q0ozU3V6cHNDRXBoRm12QkxSMmdST1BFQnhqTUJVSkctcWdJZmVWLWozelFiZ2FaVWdwNUZTcG54SXhKWW9UX2ZLdVdPeWg0X016LXNqVi1WZkp1UzB0a2pXcTB4UE1OV1JKdENwbl80SVBuYjJBMTRFd3dSalk4YWNsbzJtNWJ2RHRYTV9IY09zVzNHd3AtTnRpTUJaSFpYOEVFOWszUVdpQ0R4T295cXBONzVoN2pkR25abjFudl85RnpDbXZCYlVXcW9XRFVjY1lqS2w3SnRCLVRLdHF4QnlZRmRvd3pGRlAtZ1RtbjdES3h4VFY2aHRidWc4d2tJQkUtaTE4eG1XcmI4enUxTl9MWVg1QlJvaGdrQ2RCUllmQWMyTzBGcURZbjFrc2MxMTluZE1veDQ1b3ZKSEJyeERfY3Z6bUdzWmFXU0NqX19tRjE3N0xyelFJNFlmUlpQQWJEaDZ6ekduWkNiS3cyd2dpMzhoRXgxNnNDanBldDRsN1hJWVpuZ2h5WTZadno4QnVFbm1ySzJ6eVdzWUJuLVBhT0RkM0RTTzhsOEZjODcydThLU3JJd0NpUDNTMlUxTnJ0YTcwYmJ5VnlvR09jVUtyZjUyZXJ0ZzI0SRIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0ZtYUlqLXg1MmxMTlNfdmRUSUpJbmJ4bWQzOVE&gl=us&hl=en"
+    },
+    {
+      "title": "NASCAR Chicago Street Race",
+      "type": "Stock car racing",
+      "date": {
+        "start_date": "Jul 5",
+        "when": "Jul 5"
+      },
+      "venue": {
+        "name": "Grant Park",
+        "link": "https://www.google.com/search?q=Grant+Park&ludocid=4443567755212328116&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=4443567755212328116&q=Grant+Park"
+      },
+      "address": [
+        "Grant Park",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=t3sPISOdrFKdZbHyyaPme_gaMz5hvk5V1fixf8x-U4A25bbv2rC-x5xfDqxJUyvP6ZzA7FmWjKmKEyNmuSgCARK_PQLJT6PaNVye7QHGRS9YSLZVIdwBQGnOXQ78ialZgnCq6VB0kFmz-GhjjreepFO9bSIfzALkLmoWoQSAJM0Mr65RpA",
+        "link": "https://maps.google.com/?cid=4443567755212328116",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=4443567755212328116&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "eventseeker.com",
+          "link": "https://eventseeker.com/chicago/505220622-nascar-chicago-street-race?page=2",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSn0szyh1JDFAfqweLhRC6SHr87bRsVH6mE-qKm7TJudQ2sX8gAb1uvG9B8-MXIcgxHezfgYkxsX1bbNe4",
+      "event_token": "ErcHCvcGQUREYldlWnJLT0NBeDdHM2x0Mi1xX3RVSHhZZHpCOGR1N3AwSzZweVhkYzk2QlFIQ0JrN2t1SU9DNHVCRjgtYkhEbFFIb3pJbGZpdVBtdjdSa0Y2THU1SVExbG42X2tHMllpQ283UGtmZGdjbWNIQnJNbURtT2wyeVpDT3R0NWtiQUp1Y1ZEckVuOUhLZk5wbVgxX1J3MVpua2ZNQWFoVW03VjUzTVpaYTZYU1IyczNFNkhDYWo4eEVyMjF2d0J0c1pjakIyYWE5Y01JUXhXb0RXWVlaWkY1bnZzTzByTWdTNVAwdUpsN0FFRHFQVDlpTHAxbG1rM01pcEJlOFNwdzVmXy05Z3ZKNjVvN3B3TFd3NU9uZWJyT0ljTHhRT2Jmbldjbk9fNzFLemNKdWlBMGQ2d251MnhaREJoUkJFTkpKSElaNlJRWE1nYkFaa0EwdHd0STh2VXpKbE1fVGxSNGd1R2s0TUd3djlVcXdTY3M0TW5YQkk3WG1QY0d6ajM3WWRySkptQk92N1VOaHBrQ2p0akc3Z3huQ2dpcnZLVlFfU1FXYl9XQ2tjOThrZ1VvSExGRzdmM21IYlBybDF5MlE1NUN0azUtd2R1WGxYdGRlcC1IckdCT2NtTm56ZVV1MThMTmJJMVAxRXpneEZXelYxM1A2UHZ0Qmt1TzRoaDZYUWt6ZV9SaTYwcmEtTkEyNktxTk5TQ2ZFdW42UjFXX3dUbEFKM3UxbkNpa3FtdkpPWGUtTHhTZ2hvWkg5LVc0Tm1seUdGdkpEOElJcG1WR3NiWHFfbjJxNnhab2szb2t4ZGlzVGlSZGJnTEpfTGZiT1BEejZMRjJ0VnRfTVBWbGI5M0NkQ1o5ZEdKSWp2bjh6QWVJRWh1MDBMTjhoVkM1dFBEOFV5dzFfMnBULU14ZGpnM1JuVWlDMDZPU0Z4Q1N6WklZSnMtZy1BUVVLTGhQQjZ5T1JpblhMSUZGTUpXOEtrYnlJekFzSlgtZ0VIT1NDejBFZzZvX0NoZUNiZXFHeklSYmpyZzNxUE50MGdVUVZMYU85Y2VWa0VNTHJHek9BV3dBUFJORWd2RmpCaVVZSXJ2V2RKdWM3UGdCYjU4U0F6bWhpN01ialNqOHowUWtvcHQ3NHVkdkU5cXcyVTBodEJ4d2xDRXZwWTU3T3J2Ymhjbzc2VkESF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdFVUtBZFN0ejFBUGNTZGk3RGJDcm0yc25aWWJB",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=ErcHCvcGQUREYldlWnJLT0NBeDdHM2x0Mi1xX3RVSHhZZHpCOGR1N3AwSzZweVhkYzk2QlFIQ0JrN2t1SU9DNHVCRjgtYkhEbFFIb3pJbGZpdVBtdjdSa0Y2THU1SVExbG42X2tHMllpQ283UGtmZGdjbWNIQnJNbURtT2wyeVpDT3R0NWtiQUp1Y1ZEckVuOUhLZk5wbVgxX1J3MVpua2ZNQWFoVW03VjUzTVpaYTZYU1IyczNFNkhDYWo4eEVyMjF2d0J0c1pjakIyYWE5Y01JUXhXb0RXWVlaWkY1bnZzTzByTWdTNVAwdUpsN0FFRHFQVDlpTHAxbG1rM01pcEJlOFNwdzVmXy05Z3ZKNjVvN3B3TFd3NU9uZWJyT0ljTHhRT2Jmbldjbk9fNzFLemNKdWlBMGQ2d251MnhaREJoUkJFTkpKSElaNlJRWE1nYkFaa0EwdHd0STh2VXpKbE1fVGxSNGd1R2s0TUd3djlVcXdTY3M0TW5YQkk3WG1QY0d6ajM3WWRySkptQk92N1VOaHBrQ2p0akc3Z3huQ2dpcnZLVlFfU1FXYl9XQ2tjOThrZ1VvSExGRzdmM21IYlBybDF5MlE1NUN0azUtd2R1WGxYdGRlcC1IckdCT2NtTm56ZVV1MThMTmJJMVAxRXpneEZXelYxM1A2UHZ0Qmt1TzRoaDZYUWt6ZV9SaTYwcmEtTkEyNktxTk5TQ2ZFdW42UjFXX3dUbEFKM3UxbkNpa3FtdkpPWGUtTHhTZ2hvWkg5LVc0Tm1seUdGdkpEOElJcG1WR3NiWHFfbjJxNnhab2szb2t4ZGlzVGlSZGJnTEpfTGZiT1BEejZMRjJ0VnRfTVBWbGI5M0NkQ1o5ZEdKSWp2bjh6QWVJRWh1MDBMTjhoVkM1dFBEOFV5dzFfMnBULU14ZGpnM1JuVWlDMDZPU0Z4Q1N6WklZSnMtZy1BUVVLTGhQQjZ5T1JpblhMSUZGTUpXOEtrYnlJekFzSlgtZ0VIT1NDejBFZzZvX0NoZUNiZXFHeklSYmpyZzNxUE50MGdVUVZMYU85Y2VWa0VNTHJHek9BV3dBUFJORWd2RmpCaVVZSXJ2V2RKdWM3UGdCYjU4U0F6bWhpN01ialNqOHowUWtvcHQ3NHVkdkU5cXcyVTBodEJ4d2xDRXZwWTU3T3J2Ymhjbzc2VkESF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdFVUtBZFN0ejFBUGNTZGk3RGJDcm0yc25aWWJB&gl=us&hl=en"
+    },
+    {
+      "title": "Chicago Auto Show",
+      "type": "Automotive exhibition",
+      "date": {
+        "start_date": "Feb 21",
+        "when": "Feb 21, 11:59 PM"
+      },
+      "venue": {
+        "name": "McCormick Place - East Building / Lake Side Center",
+        "link": "https://www.google.com/search?q=McCormick+Place+-+East+Building+%2F+Lake+Side+Center&ludocid=2210993451500907260&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=2210993451500907260&q=McCormick+Place+-+East+Building+%2F+Lake+Side+Center"
+      },
+      "address": [
+        "McCormick Place - East Building / Lake Side Center",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=NydbGQLSM9ZOiGW5fJfByGxJe_FFOnvEF08fflal1ZYr3dmslXJo1Oq3ekB7-GKliASujp448RMNuKvl68VNlIioMsqLsVrD9Sxv7TeFVcocn6DFG8QoLDVI4rggttUuxy1jyr73uXHywXeeixGXr2vKMqVS6tmUkj_QL3tcQtpRM0DnLQ",
+        "link": "https://maps.google.com/?cid=2210993451500907260",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=2210993451500907260&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "vividseats.com",
+          "link": "https://www.vividseats.com/chicago-auto-show-tickets-mccormick-place-2-21-2027--sports-motorsports/production/6798178?utm_content={GOOGLE-ADS-CLICK-SOURCE}&utm_medium=google-events-feed",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn3.gstatic.com/images?q=tbn:ANd9GcTOuWUlFLVKYM76LsmCHTWFUbvMrVuSUQs-pzUNf1EuOX9dVy3ltmFPLgBLZrHawwQ94Bsu2Pn_NrSTpas",
+      "event_token": "EowJCswIQUREYldlWlhfSGg0MHd2YWxnNmthb1JjLXZrdnV6UUhGcUhFY1F6YlJWQmhRWDkwV3E3SmpmUkdNdUZCMmJMLW15a1NveUp0TE1SS1doT3ZrY1c1UTViQ2pvTWVFM1lNZm5ZaWMwVWVhcktlOW8xNHVrSE1kU0lQWGhvc1U3T28xM244RVNHZldsNnJOV0V1MWVqZlYtSVZYVnhXZkdDTEtISmZZZHR0Yk5YdGNMS0VndmVHdm1fdFRTRXIwUFFYczZWcE1mN0VPVTRib25Lb1drSWNRN2Rjb0t0QUJNZGdWODhnWEFWWWJ4b05GdE1FeWF6dmpQYmJsUm81WjdMQ2JBc1BlckdMcmdRc0ZxTUZiYlB1Z3czUFN2ZHU1djF2V1pOdU52eHRqeTAtQmRjZkh6cnV1YldhTWhUX2JENm9hMVhRay0zSlROSDF3Rk5xZHFqV2hkM1c0WDJfUlM4em00al9IRExkekVIYVlCOGowZ3RXdklTWjRtUURWRkFrdDNudFdNelV2SGJ4T09yRE5oVURkczNTOG51cVJkc3NlNDJ0N2pRSlZIZmtYOUhiRXlBaV9iSF9iQmRUdVh6UnhUWmZ6MENXemszWHdIN1VaRVdmNFpmbjJKaTJCSC1aMkdCOUswal9OZ2tRUU5BWnpMQmNNSmVueE9DWmp3SXlwb000VmZrTzZhSDF3cjFDWGhOZ2VUSGZQekFrcXJxdTgtZDVMWVRIelMwTHdfZ3JfUWJkbWppcENJY0lrSWZfQkgxNjFXMXp2Vk9abU5pdzFRTHh0VDVDNk00RHhnWnpfSFlrclpaYzFXcVJEUjlrc29YVnZ4M2N4Skh3NWYyVEswNE8zLS1MR2paUWhFcU1aSlk1bldwSUxsaXRhdFdUNjlBMWdGVWt4ZGpvQUV5VDlVYVZiWjlIWHRHZ2cyUXhBeVQzR3R5eUtxVEZzZWJ5NUZXM0JoYkJsamdUY0IzWUVWY0tUOFMyOHJfMkJWWWQ3dTJ5UGRNb29UOENnQXplM2QtaV92V21MSlN3a3ZoYTNhR1hfS3ZuTzZmUURqYzVwMWh1WEMzMG10M1RtWE1WVlQ4V2lXcE1wcDBvNDBQZnlDYkdhNU83QVpDYXB1Z1QtcHRCQmx6VXoxMGotelltU3hOdUxQTk5UZGw5MTBmV1hKeGl0VUZmQ0xNeWNlTkFYa2psczhNTTU1M25CamthSkJDaGJlTGZ2R05aVUFWdXR5dmhwYjRqRTZDUjluaWJTV3g2VTNPNlkzM2NNZDM2QS1fSjhIdlhyNFVkZXBoQ0pGc0FXZWh0WjV5WFUyVWM4cW1XYS10Nm96RlhXbXZ5M2NYRjJQbE1KSkVfTnVnRHFmZ0trSTF1TjdKVEtVeGcwUnNYZUtEX2hmQXFMNHZ5S2xpQjhxUl91Z0JVcHRMMkhYV3ByaXg2QUUtX3dVNWVqcVpnZEVTckprZkQSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdFZEltdGlkQkhWbHUyM1Q5S01LTFdFQndyekhn",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EowJCswIQUREYldlWlhfSGg0MHd2YWxnNmthb1JjLXZrdnV6UUhGcUhFY1F6YlJWQmhRWDkwV3E3SmpmUkdNdUZCMmJMLW15a1NveUp0TE1SS1doT3ZrY1c1UTViQ2pvTWVFM1lNZm5ZaWMwVWVhcktlOW8xNHVrSE1kU0lQWGhvc1U3T28xM244RVNHZldsNnJOV0V1MWVqZlYtSVZYVnhXZkdDTEtISmZZZHR0Yk5YdGNMS0VndmVHdm1fdFRTRXIwUFFYczZWcE1mN0VPVTRib25Lb1drSWNRN2Rjb0t0QUJNZGdWODhnWEFWWWJ4b05GdE1FeWF6dmpQYmJsUm81WjdMQ2JBc1BlckdMcmdRc0ZxTUZiYlB1Z3czUFN2ZHU1djF2V1pOdU52eHRqeTAtQmRjZkh6cnV1YldhTWhUX2JENm9hMVhRay0zSlROSDF3Rk5xZHFqV2hkM1c0WDJfUlM4em00al9IRExkekVIYVlCOGowZ3RXdklTWjRtUURWRkFrdDNudFdNelV2SGJ4T09yRE5oVURkczNTOG51cVJkc3NlNDJ0N2pRSlZIZmtYOUhiRXlBaV9iSF9iQmRUdVh6UnhUWmZ6MENXemszWHdIN1VaRVdmNFpmbjJKaTJCSC1aMkdCOUswal9OZ2tRUU5BWnpMQmNNSmVueE9DWmp3SXlwb000VmZrTzZhSDF3cjFDWGhOZ2VUSGZQekFrcXJxdTgtZDVMWVRIelMwTHdfZ3JfUWJkbWppcENJY0lrSWZfQkgxNjFXMXp2Vk9abU5pdzFRTHh0VDVDNk00RHhnWnpfSFlrclpaYzFXcVJEUjlrc29YVnZ4M2N4Skh3NWYyVEswNE8zLS1MR2paUWhFcU1aSlk1bldwSUxsaXRhdFdUNjlBMWdGVWt4ZGpvQUV5VDlVYVZiWjlIWHRHZ2cyUXhBeVQzR3R5eUtxVEZzZWJ5NUZXM0JoYkJsamdUY0IzWUVWY0tUOFMyOHJfMkJWWWQ3dTJ5UGRNb29UOENnQXplM2QtaV92V21MSlN3a3ZoYTNhR1hfS3ZuTzZmUURqYzVwMWh1WEMzMG10M1RtWE1WVlQ4V2lXcE1wcDBvNDBQZnlDYkdhNU83QVpDYXB1Z1QtcHRCQmx6VXoxMGotelltU3hOdUxQTk5UZGw5MTBmV1hKeGl0VUZmQ0xNeWNlTkFYa2psczhNTTU1M25CamthSkJDaGJlTGZ2R05aVUFWdXR5dmhwYjRqRTZDUjluaWJTV3g2VTNPNlkzM2NNZDM2QS1fSjhIdlhyNFVkZXBoQ0pGc0FXZWh0WjV5WFUyVWM4cW1XYS10Nm96RlhXbXZ5M2NYRjJQbE1KSkVfTnVnRHFmZ0trSTF1TjdKVEtVeGcwUnNYZUtEX2hmQXFMNHZ5S2xpQjhxUl91Z0JVcHRMMkhYV3ByaXg2QUUtX3dVNWVqcVpnZEVTckprZkQSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdFZEltdGlkQkhWbHUyM1Q5S01LTFdFQndyekhn&gl=us&hl=en"
+    },
+    {
+      "title": "Tasting at Ten",
+      "type": "Free coffee tasting",
+      "date": {
+        "start_date": "Feb 5",
+        "when": "Feb 5, 10:00 AM"
+      },
+      "venue": {
+        "name": "Counter Culture Coffee Training Center",
+        "link": "https://www.google.com/search?q=Counter+Culture+Coffee+Training+Center&ludocid=10493159921987156294&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=10493159921987156294&q=Counter+Culture+Coffee+Training+Center"
+      },
+      "address": [
+        "Counter Culture Coffee Training Center",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=pLmox0Cp-QwFrZECwj9u6ykOncq0x5cdmlUpfajF1mnraRVV2rlHX0AK2gzxWBoBeqhVN27G2I_N75CZHV-w6Lakyo9GAFQ3xJka_8G9pmtoaulQ03qrLvEjZYrGR0PzvYfG2RsFDTsKq9HPjy-TJ3zaoXv1ABFuIo40MYszgEA77zl_6g",
+        "link": "https://maps.google.com/?cid=10493159921987156294",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=10493159921987156294&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "facebook.com",
+          "link": "https://www.facebook.com/events/counter-culture-coffee-177-n-ada-st-chicago-il-60607-us/tasting-at-ten-chicago/1823525552194823/",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSGCooZxuwsLRNjOaAbr7BmSvxZI21NQ8SM27QBKvfbus0Phvj4DxLWED0eKBHFoPzsAkVuusK7wi7aygw",
+      "event_token": "EqIICuIHQUREYldlWVFYZzB4ZXctSDhwMUtTWV9lQ1U3SnVETktwY0E0WFNwRDFlRG54Zl9KazhqSl9ZMHdVVVBLWVpxVm5Ob2pQTGgtSWprREFIeVA0R2QtRUxaVmJVdnBIQnFIWWpLWWdCSVdtTnc4TVczemZkOUZhSFIwbEJZZ0EyT1IyOHNKZGhGam5uOUkzQXZuY001aWdGcHFpT2JubHlGOWZJMHN6eVR1c05lRGpOVV9UNU9Xby1fTnlkNDNJcmc4QlU5MlkxUWxDQjV3NE9Rak5BcmpqY0FCQThMMXAta3dEeXdmTW55Y1NYdDNLaXV3aC1uTjg5WEJqYVJoRkhWT1VmME5IVE0tS0IyOTFkWFNNeGdONWhwNEM2eWtFaFVhekpSbXp0c05GN3NrUDJtU18zMFl0SmkyTVVsV3F2bmpHNkU4U3VWR2VWa0FTRUZ5bUh3eDNHRDE1dm9RRExQekhmQ1hZbVRoZE1fdElyTDhJdmdoQ2pOcWw5NmZIRl9sTWgxWXhWUWRocDVwQzdkNnM2Y01MYk5FS3hDdXVtdkhsZERqOFhUSG9peGFkRWxRQ3E3MFMxeW9aNVJkU2hmZjRiOTl2TDd5d0RqcGUwUWRSUlJ5N0FXdlo5d2tzZnVpanZzUk5NbkZMUU5CeHVUWEJRM2ZGYnBPTTRRdXF3Um5QQzE5bGx4RkJzbDh3MjdmalFqREtaeENxNE9pUDA4Z3JsNTNaWng4R1lyQUlUWUtCRVVpb2FGMllmaXpfbHktRDg0ajdES3hzOUFpajZkMnNIY2dncWRGMy01eThWRktGQy1vb1U5N05BX1J5M01pYXUwaDJsaHFLQzVpQlBNSWpVdEs3dVR1X0VnQjQyeWlBY2ZPZnFLY0lFa2tXRldZemRGMWk0RjNwaHB1dEJuaFBJbjZsNzV3M1RqWEw0QW80aVNIWkJ5c1ZyakxCT3M3cVJ4T0t5RTZ0aFIzdlVCeE0xeUU2dVFTdkFqeWYxZzFVSllVRi1zT185N3lSN2JJS21tTTRoQ0xWWG00TEhMUlJYb0I2VmprVHRRR3kyOE1xSUJVT1BTSkFrUTNscEJncnZUVmF5MTNfQlRjamlwc0VIbGVZUUFiNEtidC1SOVEwb081cFBYcTFiWWpKaG1ITHhZNlVYUWpiVEI5UTdLUVJSdHF0LW0tNVBLa1gyUGFsdnczX29sRXVnM1JqYTJ6ZUxVQVlXdmpreHJsZ29TWklpZXRoVHNfdF81VUVaX1NoOHcxR3VQeVo3ajB1b19VYk8zV1JXdTNLa2dQTUJtc1FoUUZZRFRWblJZcXRyYTc3QRIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0VmYm1FQVBpR1VrSXlIc0lhMVpLTF9JNDBCaHc",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EqIICuIHQUREYldlWVFYZzB4ZXctSDhwMUtTWV9lQ1U3SnVETktwY0E0WFNwRDFlRG54Zl9KazhqSl9ZMHdVVVBLWVpxVm5Ob2pQTGgtSWprREFIeVA0R2QtRUxaVmJVdnBIQnFIWWpLWWdCSVdtTnc4TVczemZkOUZhSFIwbEJZZ0EyT1IyOHNKZGhGam5uOUkzQXZuY001aWdGcHFpT2JubHlGOWZJMHN6eVR1c05lRGpOVV9UNU9Xby1fTnlkNDNJcmc4QlU5MlkxUWxDQjV3NE9Rak5BcmpqY0FCQThMMXAta3dEeXdmTW55Y1NYdDNLaXV3aC1uTjg5WEJqYVJoRkhWT1VmME5IVE0tS0IyOTFkWFNNeGdONWhwNEM2eWtFaFVhekpSbXp0c05GN3NrUDJtU18zMFl0SmkyTVVsV3F2bmpHNkU4U3VWR2VWa0FTRUZ5bUh3eDNHRDE1dm9RRExQekhmQ1hZbVRoZE1fdElyTDhJdmdoQ2pOcWw5NmZIRl9sTWgxWXhWUWRocDVwQzdkNnM2Y01MYk5FS3hDdXVtdkhsZERqOFhUSG9peGFkRWxRQ3E3MFMxeW9aNVJkU2hmZjRiOTl2TDd5d0RqcGUwUWRSUlJ5N0FXdlo5d2tzZnVpanZzUk5NbkZMUU5CeHVUWEJRM2ZGYnBPTTRRdXF3Um5QQzE5bGx4RkJzbDh3MjdmalFqREtaeENxNE9pUDA4Z3JsNTNaWng4R1lyQUlUWUtCRVVpb2FGMllmaXpfbHktRDg0ajdES3hzOUFpajZkMnNIY2dncWRGMy01eThWRktGQy1vb1U5N05BX1J5M01pYXUwaDJsaHFLQzVpQlBNSWpVdEs3dVR1X0VnQjQyeWlBY2ZPZnFLY0lFa2tXRldZemRGMWk0RjNwaHB1dEJuaFBJbjZsNzV3M1RqWEw0QW80aVNIWkJ5c1ZyakxCT3M3cVJ4T0t5RTZ0aFIzdlVCeE0xeUU2dVFTdkFqeWYxZzFVSllVRi1zT185N3lSN2JJS21tTTRoQ0xWWG00TEhMUlJYb0I2VmprVHRRR3kyOE1xSUJVT1BTSkFrUTNscEJncnZUVmF5MTNfQlRjamlwc0VIbGVZUUFiNEtidC1SOVEwb081cFBYcTFiWWpKaG1ITHhZNlVYUWpiVEI5UTdLUVJSdHF0LW0tNVBLa1gyUGFsdnczX29sRXVnM1JqYTJ6ZUxVQVlXdmpreHJsZ29TWklpZXRoVHNfdF81VUVaX1NoOHcxR3VQeVo3ajB1b19VYk8zV1JXdTNLa2dQTUJtc1FoUUZZRFRWblJZcXRyYTc3QRIXdmZrZWE5M2lMSVNkaGJJUDJZbm42QU0aIkFITjBFN0VmYm1FQVBpR1VrSXlIc0lhMVpLTF9JNDBCaHc&gl=us&hl=en"
+    },
+    {
+      "title": "The Muscle Car and Corvette Nationals",
+      "type": "Classic auto show",
+      "date": {
+        "start_date": "Nov 20",
+        "when": "Nov 20, 9:00 AM"
+      },
+      "venue": {
+        "name": "The Muscle Car and Corvette Nationals",
+        "link": "https://www.google.com/search?q=The+Muscle+Car+and+Corvette+Nationals&ludocid=13292554080646762776&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=13292554080646762776&q=The+Muscle+Car+and+Corvette+Nationals"
+      },
+      "address": [
+        "The Muscle Car and Corvette Nationals",
+        "Rosemont, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=LY7WuVuQdszUWajr3Mqq0U-YhdVBgZBf59SlAnQSKqprrb9Tfr-Yoy5Nv3RHA7Ux2DKC6D-ZTfJBQ3CFTpz3Au_9bpkLM678Nln9KyHl5S28BeiOdrwimjmNz-czzXt4phxhGV7pNSYjlgZgV2e-b22sMSSx8cCmsVcUA2wlwA-O8qhN5Q",
+        "link": "https://maps.google.com/?cid=13292554080646762776",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=13292554080646762776&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "mcacn.com",
+          "link": "https://www.mcacn.com/judging-classes/day-2-cars",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR1MHQhQrIAdjxxI0oVx5lqPijm3HhSfPKB8UdbReCwccalxVJ0imbZpxURUXpN3eBxAn27mumux8F6YjY",
+      "event_token": "EuIHCqIHQUREYldlWTh5VTRrbGFES1hzTkluSkE0YVMwU3VkRVhxSGdVcVRjMzF0dXh1Ujg0Mzd4ZVRNWXNFTzRGX0xyd0loSlBzRWlwMlh4Y3VLRFAtTlA1eHoxMG5TQ0tjUWpKLWFiOHVHNEM2WUgyTHlzbmhUeUhJUjdOeWZYMEFLMElRTHo1YjhHeWxfWV9DQTFKalE0STl5RVN5Y21FYmRGbTlPYTNkMXlHTjlNQlZnR1BSMUNYRDhuUFBSQnAwX1RxejY0YmxpcXpQdG9iUV9zR1hMVDlDQkZDTnA1N1N4c0c2X1J6QVlFMTRCQl9WbmJjTGdwNjJjU2Zuay1fNjVHRDRCd0V3ZHNwRjBpemxKVVV6LUZpbmhsSjRyR2s1LVF2UW9aUTJJVUJDemVZYUpGQ2J5VHZGN09uTWxpVU4zQ0UtMjNhQS05eUlJZV85Yk8yeXhUNk5oSnl6Mk45Z3gwMTk0UTlwMGpkY0xEY18xMHFDTDVtU2Fqb3VyenFvNUV0X0tkbl9CVTFYdlRtb2Z5Mndmck9uSWctVHJJejV1OUZLcUQzUVU1dkhXQTF0Yk5nNWVTUnU5UUZsWEhUR2JCeVBXQWk4WGVvbzlzN0dTMy1nS3phSmNuNy1qZ0R3d0p3dXRySS1ISXRWWF9XeEJqczhXN1c4WDZUOE1mejV5eU9WV3ZuRTc2SWJfWkl3RFVlV1p0VTI0UFF4YjZzXzcySnJyaWVaeWk5S292VEk0Z1FuMFpidnFuMTdicTU4a0kyOWY5RFN0Y0N6Y2d0YWpPTjFKWVNXTnBpN1RwMmw1WTl6bG5EcDhoLWtNX3puZUdmWHVodVctdlYyRlNnaG5sd0VYZTNYSlI0UklRN29NS1NtaXdYekw4QlotemcwTmRxV21RSHB0SmdJaVlaU1NPd2NtM19IWWE2Z3pCdjljSHpFODVpYWw4MUNjeVhqR2NXcG9OQ3lEeVBjUFZobEg2MXlYaUgzMHhUY2o5bmU5RVc0eW5SdjdjbC05QzRYYlZ5LXpscUFvUW9OUzRXbUl2N0FKenpsbWlnU2praWVEQURFY0xKa2Y4enhqTnN5X2xuVE5VUU81aXl4SkhMWWxYQVdwOG1lbW9fMDBiNjNxZ2w0aFlPTTgyLThETzNsTVVHM3pLUjE0aUNuTGVsLWxQQzdKMm5qUnZDTFhXOFBjdnRtd1FuaGVuVGY2Wk9xZHhxVmszTjRDMzk1X3Zaa2FkUWlBEhd2ZmtlYTkzaUxJU2RoYklQMllubjZBTRoiQUhOMEU3SFVnNXdyY0plc2xjS01UQjNLQ0lkSS1fNWpldw",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EuIHCqIHQUREYldlWTh5VTRrbGFES1hzTkluSkE0YVMwU3VkRVhxSGdVcVRjMzF0dXh1Ujg0Mzd4ZVRNWXNFTzRGX0xyd0loSlBzRWlwMlh4Y3VLRFAtTlA1eHoxMG5TQ0tjUWpKLWFiOHVHNEM2WUgyTHlzbmhUeUhJUjdOeWZYMEFLMElRTHo1YjhHeWxfWV9DQTFKalE0STl5RVN5Y21FYmRGbTlPYTNkMXlHTjlNQlZnR1BSMUNYRDhuUFBSQnAwX1RxejY0YmxpcXpQdG9iUV9zR1hMVDlDQkZDTnA1N1N4c0c2X1J6QVlFMTRCQl9WbmJjTGdwNjJjU2Zuay1fNjVHRDRCd0V3ZHNwRjBpemxKVVV6LUZpbmhsSjRyR2s1LVF2UW9aUTJJVUJDemVZYUpGQ2J5VHZGN09uTWxpVU4zQ0UtMjNhQS05eUlJZV85Yk8yeXhUNk5oSnl6Mk45Z3gwMTk0UTlwMGpkY0xEY18xMHFDTDVtU2Fqb3VyenFvNUV0X0tkbl9CVTFYdlRtb2Z5Mndmck9uSWctVHJJejV1OUZLcUQzUVU1dkhXQTF0Yk5nNWVTUnU5UUZsWEhUR2JCeVBXQWk4WGVvbzlzN0dTMy1nS3phSmNuNy1qZ0R3d0p3dXRySS1ISXRWWF9XeEJqczhXN1c4WDZUOE1mejV5eU9WV3ZuRTc2SWJfWkl3RFVlV1p0VTI0UFF4YjZzXzcySnJyaWVaeWk5S292VEk0Z1FuMFpidnFuMTdicTU4a0kyOWY5RFN0Y0N6Y2d0YWpPTjFKWVNXTnBpN1RwMmw1WTl6bG5EcDhoLWtNX3puZUdmWHVodVctdlYyRlNnaG5sd0VYZTNYSlI0UklRN29NS1NtaXdYekw4QlotemcwTmRxV21RSHB0SmdJaVlaU1NPd2NtM19IWWE2Z3pCdjljSHpFODVpYWw4MUNjeVhqR2NXcG9OQ3lEeVBjUFZobEg2MXlYaUgzMHhUY2o5bmU5RVc0eW5SdjdjbC05QzRYYlZ5LXpscUFvUW9OUzRXbUl2N0FKenpsbWlnU2praWVEQURFY0xKa2Y4enhqTnN5X2xuVE5VUU81aXl4SkhMWWxYQVdwOG1lbW9fMDBiNjNxZ2w0aFlPTTgyLThETzNsTVVHM3pLUjE0aUNuTGVsLWxQQzdKMm5qUnZDTFhXOFBjdnRtd1FuaGVuVGY2Wk9xZHhxVmszTjRDMzk1X3Zaa2FkUWlBEhd2ZmtlYTkzaUxJU2RoYklQMllubjZBTRoiQUhOMEU3SFVnNXdyY0plc2xjS01UQjNLQ0lkSS1fNWpldw&gl=us&hl=en"
+    },
+    {
+      "title": "Coffee & Conversation",
+      "type": "Community social gathering",
+      "date": {
+        "start_date": "Jan 21",
+        "when": "Jan 21, 9:30 AM"
+      },
+      "venue": {
+        "name": "Little Brothers - Friends of the Elderly (LBFE), Chicago",
+        "link": "https://www.google.com/search?q=Little+Brothers+-+Friends+of+the+Elderly+%28LBFE%29%2C+Chicago&ludocid=11554719972228801031&gl=us&hl=en&ibp=gwp;0,7",
+        "serpapi_link": "https://serpapi.com/search.json?device=desktop&engine=google&google_domain=google.com&ludocid=11554719972228801031&q=Little+Brothers+-+Friends+of+the+Elderly+%28LBFE%29%2C+Chicago"
+      },
+      "address": [
+        "Little Brothers - Friends of the Elderly (LBFE), Chicago",
+        "Chicago, IL"
+      ],
+      "event_location_map": {
+        "image": "https://www.google.com/maps/vt/data=mrc1HLqa3HUKthxiSoulc72hc1y55_6Fjuswv5KcQm6bDJ9HJOG0PM_ujGynkf0coW3m3QLhIy432AnylmOY0qg_lXhLVPfmLzyrlC_GYE3ffaXo4NH1I5bC_zo6cbe8DN3NVioBoonIf5iG50Ekal4PrdJcgBxzC5U6_qbvRNvcwcpBDA",
+        "link": "https://maps.google.com/?cid=11554719972228801031",
+        "serpapi_link": "https://serpapi.com/search.json?data_cid=11554719972228801031&engine=google_maps&google_domain=google.com&hl=en&type=search"
+      },
+      "ticket_info": [
+        {
+          "source": "lbfechicago.org",
+          "link": "https://lbfechicago.org/support/",
+          "link_type": "tickets"
+        }
+      ],
+      "thumbnail": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSGnU_9eM9P3RKlDeb0jxP5HCP2B8LVd3HXNX1aT71viopND4fxGZhBFnwCksZnuCu0tpUm4DFrxDWi6GQ",
+      "event_token": "EswHCowHQUREYldlYm1QY0t5blB5VGNhdVZhVTdZTm9VSmxXbE9tcVg1LUY4Y3FiWnN4RWtsY3hDV2JfOHA1UXp0TFBHT05rVzlkZDhTT2xRYVZ0Rzk0MDJrNi1idjNXVG9rOWRMTThEWW5zaDhnRjR4Z3FWTVdIaUhqeERYT2FNcUpiWV92aUc4akw5V2RyS2Y1dGFlU2M1VDgzcDZJWW1yZjBac1ZoOXEwOTM1ZF9lcGNadVdJeGdXNkRRWGtQT2hnd3d3RHhGQlZWNndzTDZNV0JsSjJISTZsQmVkVERSZ0ZEQnVkNnM0QzF3bHQ2WVptV25QanlMUEZnY09oUTd2c3IzNlNvNElJbEdpbnlQVzNBOTV6ZDZaYU5Ha1N4RkhRbDBJUUs4LTlaYzU0bC00QnU1M1UyMFh1bm1ncHkwYjR3Mk1BWGxWa1RoVmNOMDcyN0RLb3hpNWxyY0hfR09KcmZ4RlQ1emhzM3lid3FGUmNTOFRISE0yMGxzMWJMcjJITGd4WW5vTnpfVkVQZ0l1cFZ2QUNkblFpLTg2NE5xd3dVMHVHQWRmMkp4aVRuNGZ2bGtNYl8wYTltbWFWX3NBV2pHTTlKX3NzTmlxX3ptT0RKbDlRR2wtMy1XVnRmOGxtRHpHY0FMc2I1N2NlQ0RoT0M2MzNWNzZuR25fa25RN0RkVldUSHY1NEdCY2k1bGFJN3IxU3Jma0hZUFZLQlltSGJ4bzJ3MmdFWVBPcjRDcEowcWx1VVdqRXJ5S280VWFqUWtBalBlZXNQckZ0eTVaUVlsVF92c0tCUXozMmdEQlFMWmxUX0l1NWFfQ3Q1ejJGbWNqUEN0NC04SG5XVmtjSnkzaTQyMTl3bXl5VElESGs2TDZMQzlOMEY3bTZVZW5hdFk1OGUzZ2t0ellBdXJ1cjZUUWhkeEpGZGFOYXI0Y3Q2XzdIZHdSR3FFWGlMMXQ2OGJPUWtscjhyeHpMeGtkWUdBdlpfQXVWc0Zna0l5Nk5JbWp4SmszVHM1aEotWF8wcEdfUzFTa3NNRml6aDRqaFU3ZFctWTlOdXpRSndkTklOWkYyWm53MUljQlVuMnlkbS1UQS1QSWNKWEtocUc5ZWl6TUMzRXNseGNDUHZBRl93c3ZraWh0bkoxa0xIVHM5N3N3UW8tUzRGNU1yYVVKTk1EMllxMldPS2k4czBJVnEySWg2ZEx3ZWhyT1Y4c2kSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdIeGFNZnQ3STNneHY1ZnJsTENsQ3pJWDZXaWZR",
+      "serpapi_event_details_link": "https://serpapi.com/search.json?engine=google_event_details&event_token=EswHCowHQUREYldlYm1QY0t5blB5VGNhdVZhVTdZTm9VSmxXbE9tcVg1LUY4Y3FiWnN4RWtsY3hDV2JfOHA1UXp0TFBHT05rVzlkZDhTT2xRYVZ0Rzk0MDJrNi1idjNXVG9rOWRMTThEWW5zaDhnRjR4Z3FWTVdIaUhqeERYT2FNcUpiWV92aUc4akw5V2RyS2Y1dGFlU2M1VDgzcDZJWW1yZjBac1ZoOXEwOTM1ZF9lcGNadVdJeGdXNkRRWGtQT2hnd3d3RHhGQlZWNndzTDZNV0JsSjJISTZsQmVkVERSZ0ZEQnVkNnM0QzF3bHQ2WVptV25QanlMUEZnY09oUTd2c3IzNlNvNElJbEdpbnlQVzNBOTV6ZDZaYU5Ha1N4RkhRbDBJUUs4LTlaYzU0bC00QnU1M1UyMFh1bm1ncHkwYjR3Mk1BWGxWa1RoVmNOMDcyN0RLb3hpNWxyY0hfR09KcmZ4RlQ1emhzM3lid3FGUmNTOFRISE0yMGxzMWJMcjJITGd4WW5vTnpfVkVQZ0l1cFZ2QUNkblFpLTg2NE5xd3dVMHVHQWRmMkp4aVRuNGZ2bGtNYl8wYTltbWFWX3NBV2pHTTlKX3NzTmlxX3ptT0RKbDlRR2wtMy1XVnRmOGxtRHpHY0FMc2I1N2NlQ0RoT0M2MzNWNzZuR25fa25RN0RkVldUSHY1NEdCY2k1bGFJN3IxU3Jma0hZUFZLQlltSGJ4bzJ3MmdFWVBPcjRDcEowcWx1VVdqRXJ5S280VWFqUWtBalBlZXNQckZ0eTVaUVlsVF92c0tCUXozMmdEQlFMWmxUX0l1NWFfQ3Q1ejJGbWNqUEN0NC04SG5XVmtjSnkzaTQyMTl3bXl5VElESGs2TDZMQzlOMEY3bTZVZW5hdFk1OGUzZ2t0ellBdXJ1cjZUUWhkeEpGZGFOYXI0Y3Q2XzdIZHdSR3FFWGlMMXQ2OGJPUWtscjhyeHpMeGtkWUdBdlpfQXVWc0Zna0l5Nk5JbWp4SmszVHM1aEotWF8wcEdfUzFTa3NNRml6aDRqaFU3ZFctWTlOdXpRSndkTklOWkYyWm53MUljQlVuMnlkbS1UQS1QSWNKWEtocUc5ZWl6TUMzRXNseGNDUHZBRl93c3ZraWh0bkoxa0xIVHM5N3N3UW8tUzRGNU1yYVVKTk1EMllxMldPS2k4czBJVnEySWg2ZEx3ZWhyT1Y4c2kSF3Zma2VhOTNpTElTZGhiSVAyWW5uNkFNGiJBSE4wRTdIeGFNZnQ3STNneHY1ZnJsTENsQ3pJWDZXaWZR&gl=us&hl=en"
+    }
+  ]
+}

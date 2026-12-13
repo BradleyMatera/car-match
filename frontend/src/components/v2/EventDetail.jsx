@@ -220,6 +220,9 @@ const EventDetail = ({ eventId }) => {
                 {(ev.location || ev.venue?.name) && (
                   <a className="v2-extlink" href={directionsUrl(ev.venue, ev.location)} target="_blank" rel="noreferrer">Directions　↗</a>
                 )}
+                {ev.venue?.link && /^https?:\/\//i.test(ev.venue.link) && (
+                  <a className="v2-extlink" href={ev.venue.link} target="_blank" rel="noreferrer" style={{ marginLeft: 14 }}>Venue profile　↗</a>
+                )}
               </div>
             </div>
             {(ev.ticketUrl || ev.sourceUrl) && (
@@ -235,12 +238,27 @@ const EventDetail = ({ eventId }) => {
             <div className="v2-glance-row">
               <span className="v2-eyebrow"><Icon name="link" size={13} /> Source</span>
               <div>
-                {ev.sourceUrl
-                  ? <a className="v2-extlink" href={ev.sourceUrl} target="_blank" rel="noreferrer">View the original listing　↗</a>
-                  : discovered
-                    ? <a className="v2-extlink" href={searchUrl} target="_blank" rel="noreferrer">Find this listing on Google　↗</a>
-                    : <p>Posted by a member</p>}
-                {discovered && <p style={{ fontSize: 13, opacity: .7 }}>Pulled in by CarMatch discovery — {ev.sourceUrl ? 'verify details at the source' : 'the original listing didn’t expose a link, so verify details online'} before you go.</p>}
+                {(() => {
+                  const providers = (Array.isArray(ev.providers) ? ev.providers : []).filter((p) => p?.link && /^https?:\/\//i.test(p.link));
+                  const seen = new Set();
+                  const links = providers.filter((p) => !seen.has(p.link) && seen.add(p.link));
+                  if (ev.sourceUrl && !seen.has(ev.sourceUrl)) links.unshift({ name: 'Original listing', link: ev.sourceUrl });
+                  if (ev.ticketUrl && !seen.has(ev.ticketUrl)) links.push({ name: 'Tickets', link: ev.ticketUrl });
+                  if (ev.mapLink && !seen.has(ev.mapLink)) links.push({ name: 'Venue on Google Maps', link: ev.mapLink });
+                  if (links.length === 0) {
+                    return discovered
+                      ? <a className="v2-extlink" href={searchUrl} target="_blank" rel="noreferrer">Find this listing on Google　↗</a>
+                      : <p>Posted by a member</p>;
+                  }
+                  return (
+                    <ul className="v2-sourcelist">
+                      {links.map((p) => (
+                        <li key={p.link}><a className="v2-extlink" href={p.link} target="_blank" rel="noreferrer">{p.name || 'Listing'}　↗</a></li>
+                      ))}
+                    </ul>
+                  );
+                })()}
+                {discovered && <p style={{ fontSize: 13, opacity: .7 }}>Pulled in by CarMatch discovery — verify details at the source before you go.</p>}
               </div>
             </div>
             <div className="v2-glance-row">

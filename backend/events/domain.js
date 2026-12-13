@@ -108,6 +108,10 @@ module.exports = function createEventsDomain({ events, getEventModel, ephemeralA
       source: doc.source,
       sourceUrl: doc.sourceUrl,
       ticketUrl: doc.ticketUrl,
+      providers: Array.isArray(doc.providers)
+        ? doc.providers.map((p) => ({ name: p?.name, link: p?.link })).filter((p) => p.link)
+        : [],
+      mapLink: doc.mapLink,
       dateText: doc.dateText,
       venue: doc.venue,
       organizerUsername: doc.organizerUsername,
