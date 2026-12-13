@@ -54,11 +54,18 @@ export const V2Header = ({ home = false }) => {
   useEffect(() => {
     const on = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); }
-      else if (e.key === 'Escape') { setOpen(false); setMenu(false); }
+      else if (e.key === 'Escape') { setOpen(false); setMenu(false); setPalette(false); }
     };
     document.addEventListener('keydown', on);
     return () => document.removeEventListener('keydown', on);
   }, []);
+
+  useEffect(() => {
+    if (!menu) return;
+    const on = (e) => { if (!e.target.closest('.v2-acct')) setMenu(false); };
+    document.addEventListener('mousedown', on);
+    return () => document.removeEventListener('mousedown', on);
+  }, [menu]);
 
   useEffect(() => { setOpen(false); setMenu(false); }, [location.pathname, location.search]);
 

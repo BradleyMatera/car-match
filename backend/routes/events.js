@@ -241,7 +241,7 @@ module.exports = function createEventRoutes({
         await doc.save();
         // Post intro
         try {
-          const intro = `Event: ${title}\nDate: ${doc.date}\nLocation: ${doc.location}\n\n${doc.description || ''}`;
+          const intro = `When: ${doc.dateText || doc.date || 'Date TBD'}\nWhere: ${doc.location || 'TBA'}\n\n${doc.description || ''}${doc.sourceUrl ? `\n\nSource: ${doc.sourceUrl}` : ''}${doc.ticketUrl ? `\nTickets: ${doc.ticketUrl}` : ''}`;
           await ForumPost.create({ threadId: thread._id, authorId: doc.createdByUserId, authorUsername: doc.createdByUsername, body: intro });
         } catch (e) {
           logger.warn('Intro post failed', { error: e, requestId: req.requestId, eventId: req.params.eventId });
@@ -412,9 +412,13 @@ module.exports = function createEventRoutes({
         events.splice(events.findIndex((e) => String(e.id) === String(eventIdParam)), 1);
         return res.json({ ok: true });
       }
-      // Memory fallback
+      // Memory fallback — same owner check as the db path
       const idx = events.findIndex(e => String(e.id) === String(eventIdParam));
-      if (idx > -1) events.splice(idx, 1);
+      if (idx === -1) return res.status(404).json({ message: 'Event not found' });
+      const memEv = events[idx];
+      const canMem = String(memEv.createdByUserId || memEv.createdBy) === userId || req.user.developerOverride;
+      if (!canMem) return res.status(403).json({ message: 'Forbidden' });
+      events.splice(idx, 1);
       securityEvent('Event deleted', { requestId: req.requestId, eventId: eventIdParam, userId });
       res.json({ ok: true });
     } catch (e) {
@@ -429,13 +433,13 @@ module.exports = function createEventRoutes({
       const { ev, source } = await domain.findEventByParam(eventIdParam);
       if (!ev) return res.status(404).json({ message: 'Event not found' });
       const userId = String(req.user.id || req.user.userId);
+      const allowed = ((f) => ({ name: f.name, description: f.description, date: f.date, location: f.location, image: f.image, thumbnail: f.thumbnail, schedule: f.schedule, tags: f.tags, sourceUrl: f.sourceUrl, ticketUrl: f.ticketUrl, dateText: f.dateText, venue: f.venue }))(req.body || {});
+      if (allowed.sourceUrl !== undefined && !(typeof allowed.sourceUrl === 'string' && /^https?:\/\//i.test(allowed.sourceUrl))) allowed.sourceUrl = undefined;
+      if (allowed.ticketUrl !== undefined && !(typeof allowed.ticketUrl === 'string' && /^https?:\/\//i.test(allowed.ticketUrl))) allowed.ticketUrl = undefined;
       if (source === 'db') {
         const doc = await getEventModel().findById(ev._id);
         const can = String(doc.createdByUserId) === userId || req.user.developerOverride;
         if (!can) return res.status(403).json({ message: 'Forbidden' });
-        const allowed = ((f) => ({ name: f.name, description: f.description, date: f.date, location: f.location, image: f.image, thumbnail: f.thumbnail, schedule: f.schedule, tags: f.tags, sourceUrl: f.sourceUrl, ticketUrl: f.ticketUrl, dateText: f.dateText, venue: f.venue }))(req.body || {});
-        if (allowed.sourceUrl !== undefined && !(typeof allowed.sourceUrl === 'string' && /^https?:\/\//i.test(allowed.sourceUrl))) allowed.sourceUrl = undefined;
-        if (allowed.ticketUrl !== undefined && !(typeof allowed.ticketUrl === 'string' && /^https?:\/\//i.test(allowed.ticketUrl))) allowed.ticketUrl = undefined;
         const oldName = doc.name || doc.title;
         Object.assign(doc, allowed);
         await doc.save();
@@ -458,10 +462,13 @@ module.exports = function createEventRoutes({
         domain.syncEventCache(normalized);
         return res.json({ message: 'Event updated successfully', data: normalized });
       }
-      // Memory fallback
+      // Memory fallback — same field whitelist + owner check as the db path
       const idx = events.findIndex(e => String(e.id) === String(eventIdParam));
       if (idx === -1) return res.status(404).json({ message: 'Event not found' });
-      Object.assign(events[idx], req.body || {});
+      const memEv = events[idx];
+      const canMem = String(memEv.createdByUserId || memEv.createdBy) === userId || req.user.developerOverride;
+      if (!canMem) return res.status(403).json({ message: 'Forbidden' });
+      Object.assign(memEv, allowed);
       securityEvent('Event updated', { requestId: req.requestId, eventId: eventIdParam, userId });
       res.json({ message: 'Event updated successfully', data: domain.normalizeEventRecord(events[idx]) });
     } catch (e) {

@@ -32,7 +32,7 @@ const formatPost = (raw) => {
   let html = esc.split('\n').map(l => l.startsWith('&gt; ') ? `<blockquote>${l.slice(5)}</blockquote>` : l).join('\n');
   html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/_(.+?)_/g, '<em>$1</em>');
   html = html.replace(/\[img\]\((https?:[^\s)]+)\)/gi, (m, u) => safeUrl(u) ? `<img src="${u}" alt="post attachment" style="max-width:100%" />` : m);
-  html = html.replace(/(https?:\/\/[^\s<]+)/g, (m) => `<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`);
+  html = html.replace(/(?<![="'])https?:\/\/[^\s<)"']+/g, (m) => `<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`);
   html = html.replace(/\n/g, '<br/>');
   return html;
 };

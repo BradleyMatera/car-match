@@ -4,7 +4,7 @@
 //
 // Requires --no-cpu-throttling on Cloud Run: after the 202 response the
 // instance's CPU is throttled to near-zero otherwise and jobs stall.
-const { createHash, randomBytes } = require('crypto');
+const { createHash, randomBytes, timingSafeEqual } = require('crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcrypt');
 const mongoose = require('mongoose');
@@ -21,7 +21,9 @@ const INSTANCE_ID = `${process.env.K_REVISION || 'local'}-${randomBytes(3).toStr
 // Auth check shared by the refresh trigger + status endpoints:
 // shared secret (GitHub Actions cron) OR admin JWT.
 const checkRefreshAuth = (req, res) => {
-  const hasRefreshSecret = REFRESH_SECRET && req.headers['x-refresh-secret'] === REFRESH_SECRET;
+  const provided = String(req.headers['x-refresh-secret'] || '');
+  const hasRefreshSecret = Boolean(REFRESH_SECRET) && provided.length === REFRESH_SECRET.length
+    && timingSafeEqual(Buffer.from(provided), Buffer.from(REFRESH_SECRET));
   if (hasRefreshSecret) return true;
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

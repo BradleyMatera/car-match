@@ -121,8 +121,8 @@ const BusinessesV2 = () => {
                 {row(b, [b.city, b.state].filter(Boolean).join(', ') || '—')}
               </Reveal>
             ))}
-            {nearby.length === 0 && businesses.length > 1 === false && !loading && businesses.length === 0 && null}
             {nearby.length === 0 && featured && <p style={{ fontSize: 15 }}>Only one result matched.</p>}
+            {nearby.length === 0 && !featured && !loading && <p style={{ fontSize: 15 }}>{error || 'No shops listed yet.'}</p>}
           </aside>
         </div>
 

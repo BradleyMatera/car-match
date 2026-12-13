@@ -9,6 +9,7 @@ const Scene = lazy(() => import('./GarageScene'));
 const GarageDiorama = ({ fallback }) => {
   const reduce = useReducedMotion();
   const host = useRef(null);
+  const [seen, setSeen] = useState(false);
   const [inView, setInView] = useState(false);
   const [webgl] = useState(() => {
     try { return !!document.createElement('canvas').getContext('webgl'); }
@@ -17,7 +18,10 @@ const GarageDiorama = ({ fallback }) => {
 
   useEffect(() => {
     if (!host.current) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { rootMargin: '120px' });
+    const io = new IntersectionObserver(([e]) => {
+      setInView(e.isIntersecting);
+      if (e.isIntersecting) setSeen(true);
+    }, { rootMargin: '120px' });
     io.observe(host.current);
     return () => io.disconnect();
   }, []);
@@ -25,9 +29,9 @@ const GarageDiorama = ({ fallback }) => {
   if (!webgl || reduce) return fallback;
   return (
     <div ref={host} className="v2-diorama" aria-hidden="true">
-      {inView && (
+      {seen && (
         <Suspense fallback={fallback}>
-          <Scene animate />
+          <Scene animate={inView} />
         </Suspense>
       )}
     </div>

@@ -95,6 +95,13 @@ const EventDetail = ({ eventId }) => {
   const when = useMemo(() => (ev ? fmtWhen(ev) : ''), [ev]);
   const whereLines = useMemo(() => (ev ? venueLines(ev) : []), [ev]);
   const desc = useMemo(() => cleanDescription(ev?.description), [ev]);
+  // Last-resort outbound for discovered events whose upstream listing exposed
+  // no link — a Google search for the title + venue is still a real path to it.
+  const searchUrl = useMemo(() => {
+    if (!ev) return '';
+    const q = [ev.title || ev.name, ev.venue?.name, ev.venue?.city, ev.venue?.state].filter(Boolean).join(' ');
+    return `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  }, [ev]);
 
   const toggleRsvp = async () => {
     if (!currentUser) { navigate('/login', { state: { from: `${location.pathname}${location.search}` } }); return; }
@@ -230,8 +237,10 @@ const EventDetail = ({ eventId }) => {
               <div>
                 {ev.sourceUrl
                   ? <a className="v2-extlink" href={ev.sourceUrl} target="_blank" rel="noreferrer">View the original listing　↗</a>
-                  : <p>{discovered ? 'Discovered via Google Events' : 'Posted by a member'}</p>}
-                {discovered && <p style={{ fontSize: 13, opacity: .7 }}>Pulled in by CarMatch discovery — verify details at the source before you go.</p>}
+                  : discovered
+                    ? <a className="v2-extlink" href={searchUrl} target="_blank" rel="noreferrer">Find this listing on Google　↗</a>
+                    : <p>Posted by a member</p>}
+                {discovered && <p style={{ fontSize: 13, opacity: .7 }}>Pulled in by CarMatch discovery — {ev.sourceUrl ? 'verify details at the source' : 'the original listing didn’t expose a link, so verify details online'} before you go.</p>}
               </div>
             </div>
             <div className="v2-glance-row">
@@ -248,7 +257,9 @@ const EventDetail = ({ eventId }) => {
           {desc ? desc.split(/\n{2,}/).map((para, i) => <p key={i} className="v2-ev-desc">{para}</p>) : (
             <p className="v2-ev-desc">
               {discovered
-                ? 'The source listing has the full details — times, admission and any last-minute changes live there.'
+                ? (ev.sourceUrl
+                  ? 'The source listing has the full details — times, admission and any last-minute changes live there.'
+                  : 'This listing was pulled in automatically and didn’t include a description or an outbound link. Search for the event name online to confirm times and admission before you go.')
                 : 'Details coming soon.'}
             </p>
           )}

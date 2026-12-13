@@ -387,7 +387,7 @@ const Forums = () => {
     // [img](url)
     html = html.replace(/\[img\]\((https?:[^\s)]+)\)/gi, (m, u) => safeUrl(u) ? `<img src="${u}" alt="image" />` : m);
     // autolink
-    html = html.replace(/(https?:\/\/[^\s<]+)/g, (m)=>`<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`);
+    html = html.replace(/(?<![="'])https?:\/\/[^\s<)"']+/g, (m)=>`<a href="${m}" target="_blank" rel="noreferrer">${m}</a>`);
     // line breaks
     html = html.replace(/\n/g,'<br/>');
     return html;
